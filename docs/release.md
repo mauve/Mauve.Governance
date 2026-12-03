@@ -130,7 +130,11 @@ validation and promotion. All 12 public NuGet packages restored from a fresh
 cache, their repository signatures verified, and their unsigned payloads
 matched the release bundle. A hosted consumer restore remains unverified.
 The 0.15.0 bundle did not retain product TRX reports; its traceability index
-is source-only and must not be presented as executed test evidence.
+is source-only and must not be presented as executed test evidence. The
+[0.15.0 release](https://github.com/mauve/Mauve.Governance/releases/tag/v0.15.0)
+also includes separately labeled, redacted retrospective local test reports.
+Those are not the original hosted release run and have no build-provenance
+attestation.
 
 Future bundles retain the six core product-suite TRX files, the Tool's merged
 test-evidence report, a per-ledger-requirement observation report and the
