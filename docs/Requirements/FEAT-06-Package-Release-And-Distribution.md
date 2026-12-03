@@ -6,13 +6,13 @@
 package-manifest verification, multi-target Tool packaging and the tagged
 release workflow are implemented. The workflow is opt-in and requires
 GitHub Packages access plus NuGet Trusted Publishing and a protected
-`nuget-staging` environment. No hosted release, package publication or
-staging promotion has been verified.
+`nuget-staging` environment. The hosted 0.15.0 run published GitHub packages
+and uploaded the staging set; validation and promotion remain unverified.
 
 ## Capability
 
 Create a versioned, reviewable release bundle for the Governance package set,
-publish it to the private package feed, and stage the same package bytes for
+publish it to GitHub Packages, and stage the same package bytes for
 explicit NuGet.org promotion.
 
 ## Context
@@ -50,7 +50,7 @@ release-evidence tests cover SPDX dependencies and fail on reported
 vulnerabilities. Repeated fixed-timestamp packing MUST produce identical
 package hashes.
 
-**Security:** private publication MUST use a repository-scoped credential.
+**Security:** GitHub publication MUST use a repository-scoped credential.
 Public NuGet packages MUST first enter staging through a staging-only
 Trusted Publishing policy; promotion MUST remain an explicit maintainer
 decision. Long-lived NuGet credentials and automatic public promotion are
@@ -70,16 +70,19 @@ unknown manifest fields and CLI option documentation.
 symbols. Local unit tests and package verification do not establish that
 GitHub Packages, NuGet Trusted Publishing, staging validation or public
 promotion succeeded; those require protected hosted execution and maintainer
-review.
+review. The 0.15.0 hosted run uploaded the packages and symbols to staging;
+maintainer validation and promotion remain separate.
 
 ## Diagrams
 
 ```mermaid
 flowchart LR
     Tag["Annotated release tag"] --> Build["Build, test and attest"]
-    Build --> Private["Private GitHub Packages"]
+    Build --> GitHub["GitHub Packages"]
     Build --> Stage["NuGet staging group"]
+    Stage --> Draft["Draft GitHub Release"]
     Stage --> Review["Maintainer review and promotion"]
-    Private --> Draft["Draft GitHub Release"]
-    Review --> Draft
+    GitHub --> Draft
+    Draft --> Publish["Publish GitHub Release"]
+    Review --> Publish
 ```

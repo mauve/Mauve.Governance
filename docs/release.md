@@ -2,8 +2,9 @@
 
 `Directory.Build.props` versions the .NET Tool, libraries, analyzers and
 framework adapters together. The current bundle is `0.15.0`. This repository
-can build and pack packages locally; no Governance package release has yet
-been published or verified. The release workflow is opt-in and requires
+can build and pack packages locally. Version 0.15.0 was published to public
+GitHub Packages and uploaded to NuGet staging; promotion remains unverified.
+The release workflow is opt-in and requires
 external feed, identity and environment configuration before it can run.
 
 ## Local package consumer check
@@ -72,12 +73,16 @@ never substitutes for executed test metadata and outcomes.
 The tag-triggered `.github/workflows/release.yml` builds and verifies the
 complete 12-package set, records dependency and vulnerability inventories,
 checksums and build-provenance attestations, then publishes package archives
-to the private GitHub Packages feed and stages them on NuGet.org in the
+to GitHub Packages and stages them on NuGet.org in the
 `mauve-governance-VERSION` group. It does not publish directly to the public
 NuGet feed. NuGet staged publishing is a private review checkpoint, not a
 package restore source; NuGet's staging command also stages a matching
 sibling `.snupkg` with its `.nupkg`. GitHub Packages receives the primary
 archives without symbol uploads; symbols remain in the release bundle.
+The 0.15.0 GitHub packages are public, not a private feed. GitHub Packages
+requires authentication to restore them even when public. The 0.15.0 release
+bundle's `privateFeed` field names this public feed; future bundles use
+`githubFeed` instead.
 
 The `release-evidence` Tool command reads the package manifest and the
 `dotnet package list` dependency and vulnerability JSON reports. It rejects
@@ -112,16 +117,16 @@ from a detached checkout does not change archive hashes.
 
 Review the artifact bundle, provenance and package contents. Check every
 package's NuGet staging validation status, and verify all versions in the
-private feed. An authorized maintainer must explicitly promote the staging
+GitHub feed. An authorized maintainer must explicitly promote the staging
 group on NuGet.org. Group promotion is not atomic; confirm all packages are
 public and restorable before publishing the draft GitHub Release. If either
 feed operation is partial or fails, stop and inspect its state before retrying;
 do not bypass staging or reuse an already-published version.
 
-The `release.yml` workflow is still opt-in and no hosted release run, package
-publication, stage promotion or consumer restore has been verified. A local
-package or passing repository tests do not establish any of these external
-release outcomes.
+The [0.15.0 hosted release run](https://github.com/mauve/Mauve.Governance/actions/runs/47070160460)
+uploaded all 12 packages and symbols to NuGet staging and published the 12
+primary packages to GitHub Packages. Staging validation, promotion and a
+hosted consumer restore remain unverified.
 
 The external policy job is disabled unless the Actions variable
 `GOVERNANCE_HOSTED_ENABLED` is exactly `true`. Update PR automation is

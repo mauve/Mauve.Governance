@@ -150,7 +150,7 @@ jobs:
             --name Mauve.Governance --repository "https://github.com/$GITHUB_REPOSITORY"
           jq -n --arg version "$VERSION" --arg commit "$GITHUB_SHA" \
             --arg repository "$GITHUB_REPOSITORY" \
-            '{version:$version,commit:$commit,repository:$repository,packageCount:12,nugetFeed:"https://api.nuget.org/v3/index.json",privateFeed:"https://nuget.pkg.github.com/mauve/index.json"}' \
+            '{version:$version,commit:$commit,repository:$repository,packageCount:12,nugetFeed:"https://api.nuget.org/v3/index.json",githubFeed:"https://nuget.pkg.github.com/mauve/index.json"}' \
             > artifacts/release/release-manifest.json
           cd artifacts/release
           sha256sum ./*.nupkg ./*.snupkg ./*.json ./release-notes.md > SHA256SUMS
@@ -167,7 +167,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-  private-feed:
+  github-feed:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -208,7 +208,7 @@ jobs:
           done
 
   stage-nuget:
-    needs: [build, private-feed]
+    needs: [build, github-feed]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: nuget-staging
@@ -251,7 +251,7 @@ jobs:
           done
 
   draft:
-    needs: [build, private-feed, stage-nuget]
+    needs: [build, github-feed, stage-nuget]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
