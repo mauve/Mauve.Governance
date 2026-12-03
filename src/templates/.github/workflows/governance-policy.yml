@@ -19,6 +19,10 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: '10.0.404'
+      - if: hashFiles('global.json') != ''
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          global-json-file: global.json
       - if: github.repository == 'mauve/Mauve.Governance'
         run: |
           dotnet restore src/Mauve.Governance.Tool --locked-mode
@@ -27,7 +31,7 @@ jobs:
         run: dotnet tool restore
       - run: |
           if [[ "$GITHUB_REPOSITORY" == 'mauve/Mauve.Governance' ]]; then
-            governance() { dotnet run --project src/Mauve.Governance.Tool -c Release --no-build -- "$@"; }
+            governance() { dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- "$@"; }
           else
             governance() { dotnet tool run governance -- "$@"; }
           fi
@@ -43,7 +47,7 @@ jobs:
       - if: github.event_name == 'pull_request'
         run: |
           if [[ "$GITHUB_REPOSITORY" == 'mauve/Mauve.Governance' ]]; then
-            governance() { dotnet run --project src/Mauve.Governance.Tool -c Release --no-build -- "$@"; }
+            governance() { dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- "$@"; }
           else
             governance() { dotnet tool run governance -- "$@"; }
           fi

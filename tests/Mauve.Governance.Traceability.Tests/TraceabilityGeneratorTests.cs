@@ -423,6 +423,64 @@ public sealed class TraceabilityGeneratorTests
         });
     }
 
+    [Fact]
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-002")]
+    public void DirectoryScanUsesProjectLanguageVersionFrameworkSymbolsAndDefines()
+    {
+        InFixtureDirectory(root =>
+        {
+            File.WriteAllText(Path.Combine(root, "test.csproj"),
+                """
+                <Project>
+                  <PropertyGroup>
+                    <TargetFramework>net11.0</TargetFramework>
+                    <LangVersion>15.0</LangVersion>
+                    <DefineConstants>PROJECT_FEATURE</DefineConstants>
+                  </PropertyGroup>
+                  <ItemGroup><Using Include="Xunit" /></ItemGroup>
+                </Project>
+                """);
+            File.WriteAllText(Path.Combine(root, "test.cs"),
+                """
+                #if PROJECT_FEATURE && NET11_0_OR_GREATER
+                class C {
+                    [Fact] [Trait("Feature", "FEAT-11")]
+                    [Trait("Requirement", "FEAT-11-001")]
+                    void Included() {}
+                }
+                #endif
+                internal readonly union Choice(int, string);
+                """);
+
+            var report = TraceabilityGenerator.GenerateFromDirectory(root);
+
+            Assert.True(report.IsValid, report.ToJson());
+            Assert.EndsWith(".Included()", Assert.Single(report.Tests).Id, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-002")]
+    public void DirectoryScanRejectsConditionalProjectParseSettings()
+    {
+        InFixtureDirectory(root =>
+        {
+            File.WriteAllText(Path.Combine(root, "test.csproj"),
+                """
+                <Project>
+                  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+                    <LangVersion>15.0</LangVersion>
+                  </PropertyGroup>
+                </Project>
+                """);
+            File.WriteAllText(Path.Combine(root, "test.cs"), "class C {}");
+
+            Assert.Throws<InvalidDataException>(() => TraceabilityGenerator.GenerateFromDirectory(root));
+        });
+    }
+
     private static void InFixtureDirectory(Action<string> verify)
     {
         var root = Path.Combine(Directory.GetCurrentDirectory(),

@@ -36,5 +36,5 @@ trx_args=()
 for file in "${files[@]}"; do
     trx_args+=(--trx "$file")
 done
-dotnet run --project src/Mauve.Governance.Tool -c Release --no-build -- \
+dotnet run --project src/Mauve.Governance.Tool -f net10.0 -c Release --no-build -- \
     test-results "${trx_args[@]}" --output "$results/evidence.json"

@@ -21,6 +21,9 @@ deterministic source-only index without pretending they ran.
 MSTest, xUnit v2, xUnit v3 and NUnit expose different attribute APIs. Their
 native annotations and verified convenience forms share one metadata
 vocabulary. A static index is a planning/traceability aid, not run evidence.
+Project-scoped parsing uses declared language versions, target frameworks and
+preprocessor constants when they are statically resolvable; explicit CLI
+overrides support loose sources and exceptional consumers.
 
 ## Requirements
 
@@ -55,7 +58,10 @@ parameterized/dynamic descriptors, duplicate identities, invalid
 metadata, deterministic output, bounded source traversal, active versus
 planned requirement inventory, missing declarations, alternative
 procedures and expired waivers. CI uploads the index and a PR
-base/head declaration delta as source-only review artifacts.
+base/head declaration delta as source-only review artifacts. Project-aware
+parsing tests cover C# 15 union syntax, framework and project symbols,
+language/define overrides and rejection of conditional or unresolved
+settings.
 
 **Security:** a source-only index MUST NOT fill metadata omitted by a TRX
 runner or claim that an unobserved scenario passed.
@@ -77,6 +83,8 @@ skipped outcomes and distinct reruns without making the normal suite fail.
 source to enrich results, and imports fail closed when Feature is absent.
 
 ## Metrics Impact
+
+**Instruments:** none - no runtime instruments are added.
 
 No runtime instruments are added; the generator reports declared test
 and feature counts only.

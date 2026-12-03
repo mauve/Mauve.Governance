@@ -1,13 +1,10 @@
 # Package, consumer and release readiness
 
 `Directory.Build.props` versions the .NET Tool, libraries, analyzers and
-framework adapters together. The current bundle is `0.13.0`. This repository
-can build and pack packages locally; a local package is not a published or
-trusted release. NuGet publication, hosted consumer checks that need a
-published Tool, and App-authorized update PR automation are deferred. Do not
-represent those hosted paths as operational or a release as available until
-the package feed, release identity and required hosted runs have been
-verified.
+framework adapters together. The current bundle is `0.15.0`. This repository
+can build and pack packages locally; no Governance package release has yet
+been published or verified. The release workflow is opt-in and requires
+external feed, identity and environment configuration before it can run.
 
 ## Local package consumer check
 
@@ -42,11 +39,12 @@ consumer, a hosted workflow run, package publication, or protected branch
 evidence. The first chosen product consumer still requires its own framework,
 analyzer, diagnostics, evidence and required-gate review.
 
-The current Tool, Requirements library, MSTest metadata adapter and TRX
-logger target `net10.0`; those consumer paths require .NET 10. The two
-analyzer packages target `netstandard2.0`. No earlier target framework is
-verified by the end-to-end local consumer check. This repository pins .NET
-SDK `10.0.404`; local validation uses that SDK and the .NET 10 runtime.
+The Tool targets `net10.0` and `net11.0`; the Requirements library, MSTest
+metadata adapter and TRX logger target `net10.0`, while the two analyzer
+packages target `netstandard2.0`. No earlier target framework is verified by
+the end-to-end local consumer check. This repository pins SDK `11.0.100`;
+the hosted workflows also install SDK/runtime `10.0.404` for .NET 10 builds
+and test execution.
 
 ## Using packages from a local feed
 
@@ -69,14 +67,61 @@ emitted TRX using `governance test-results`. Run `governance generate`
 separately for source-only declaration traceability. The generated index
 never substitutes for executed test metadata and outcomes.
 
-## Hosted publication and updates (deferred)
+## Tagged publication and staging
 
-Repository workflow definitions are not proof that publishing or hosted
-updates have run. Before enabling hosted NuGet-dependent jobs, publish the
-exact Tool and required packages to an approved feed and verify restore using
-the intended source mapping. Any release should identify its packages and
-artifacts unambiguously and record provenance and security review; those
-release-evidence controls are not claimed as complete here.
+The tag-triggered `.github/workflows/release.yml` builds and verifies the
+complete 12-package set, records dependency and vulnerability inventories,
+checksums and build-provenance attestations, then publishes package archives
+to the private GitHub Packages feed and stages them on NuGet.org in the
+`mauve-governance-VERSION` group. It does not publish directly to the public
+NuGet feed. NuGet staged publishing is a private review checkpoint, not a
+package restore source; NuGet's staging command also stages a matching
+sibling `.snupkg` with its `.nupkg`. GitHub Packages receives the primary
+archives without symbol uploads; symbols remain in the release bundle.
+
+The `release-evidence` Tool command reads the package manifest and the
+`dotnet package list` dependency and vulnerability JSON reports. It rejects
+reported vulnerabilities and missing release-package license expressions,
+then writes a license inventory and SPDX SBOM. The inventory includes
+resolved dependencies; SBOM dependency links currently cover release package
+dependencies whose declared versions exactly match an inventoried package.
+Missing links do not establish that a dependency is absent.
+
+Before enabling `RELEASE_HOSTED_ENABLED`, configure:
+
+- GitHub Packages with owner `mauve`, and Actions `packages:write` permission.
+- A `nuget-staging` Actions environment with required reviewers and deployment
+  limited to release tags.
+- A NuGet Trusted Publishing policy owned by `mauvezero`, scoped to this
+  repository and `release.yml`, with the same environment and staging-only
+  permission for the Governance package IDs. The workflow obtains a
+  short-lived staging credential through `NuGet/login`; do not store or
+  configure a long-lived NuGet API key.
+- Artifact attestations and draft-release permissions for the repository.
+
+Prepare a release by moving the appropriate `Unreleased` entries in
+`CHANGELOG.md` to one dated `## [VERSION] - YYYY-MM-DD` section, merging the
+reviewed commit to `main`, and pushing an annotated `vVERSION` tag. The Tool
+requires the tag to point at the checked-out commit, be annotated and be on
+`main`; it also requires exactly one nonempty, dated matching changelog
+section. The release workflow derives the package version from that tag and
+fails closed if the package manifest does not describe exactly 12 packages.
+It fixes package repository-branch metadata to `refs/heads/main` after
+checking that the tagged commit is on main, so packaging the same source
+from a detached checkout does not change archive hashes.
+
+Review the artifact bundle, provenance and package contents. Check every
+package's NuGet staging validation status, and verify all versions in the
+private feed. An authorized maintainer must explicitly promote the staging
+group on NuGet.org. Group promotion is not atomic; confirm all packages are
+public and restorable before publishing the draft GitHub Release. If either
+feed operation is partial or fails, stop and inspect its state before retrying;
+do not bypass staging or reuse an already-published version.
+
+The `release.yml` workflow is still opt-in and no hosted release run, package
+publication, stage promotion or consumer restore has been verified. A local
+package or passing repository tests do not establish any of these external
+release outcomes.
 
 The external policy job is disabled unless the Actions variable
 `GOVERNANCE_HOSTED_ENABLED` is exactly `true`. Update PR automation is

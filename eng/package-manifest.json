@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "packages": [
+    {
+      "id": "Mauve.Governance.Logging.Analyzers",
+      "requireSymbols": true,
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
+      "licenseExpression": "MIT",
+      "requiredFiles": ["analyzers/dotnet/cs/netstandard2.0/*.dll"],
+      "forbiddenFiles": ["lib/**", "ref/**"]
+    },
+    {
+      "id": "Mauve.Governance.Requirements",
+      "requireSymbols": true,
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
+      "licenseExpression": "MIT",
+      "requiredFiles": ["lib/net10.0/Mauve.Governance.Requirements.dll"],
+      "dependencies": [{ "id": "Markdig", "version": "1.4.0" }]
+    },
+    {
+      "id": "Mauve.Governance.TestResults",
+      "requireSymbols": true,
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
+      "licenseExpression": "MIT",
+      "requiredFiles": ["lib/net10.0/Mauve.Governance.TestResults.dll"]
+    },
+    {
+      "id": "Mauve.Governance.Testing",
+      "requireSymbols": true,
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
+      "licenseExpression": "MIT",
+      "requiredFiles": ["lib/netstandard2.0/Mauve.Governance.Testing.dll"]
+    },
+    {
+      "id": "Mauve.Governance.Testing.Analyzers",
+      "requireSymbols": true,
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
+      "licenseExpression": "MIT",
+      "requiredFiles": ["analyzers/dotnet/cs/netstandard2.0/*.dll"],
+      "forbiddenFiles": ["lib/**", "ref/**"]
+    },
+    {
+      "id": "Mauve.Governance.Testing.MSTest",
+      "requireSymbols": true,
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
+      "licenseExpression": "MIT",
+      "requiredFiles": ["lib/net10.0/Mauve.Governance.Testing.MSTest.dll"],
+      "dependencies": [
+        { "id": "Mauve.Governance.Testing", "version": "0.15.0" },
+        { "id": "MSTest.TestFramework", "version": "4.5.1" }
+      ]
+    },
+    {
+      "id": "Mauve.Governance.Testing.NUnit",
+      "requireSymbols": true,
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
+      "licenseExpression": "MIT",
+      "requiredFiles": ["lib/net10.0/Mauve.Governance.Testing.NUnit.dll"],
+      "dependencies": [
+        { "id": "Mauve.Governance.Testing", "version": "0.15.0" },
+        { "id": "NUnit", "version": "4.6.1" }
+      ]
+    },
+    {
+      "id": "Mauve.Governance.Testing.TrxLogger",
+      "requireSymbols": true,
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
+      "licenseExpression": "MIT",
+      "requiredFiles": ["lib/net10.0/Mauve.Governance.Testing.testlogger.dll"],
+      "dependencies": [{ "id": "Microsoft.TestPlatform.ObjectModel", "version": "17.14.1" }]
+    },
+    {
+      "id": "Mauve.Governance.Testing.XunitV2",
+      "requireSymbols": true,
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
+      "licenseExpression": "MIT",
+      "requiredFiles": ["lib/netstandard2.0/Mauve.Governance.Testing.XunitV2.dll"],
+      "dependencies": [
+        { "id": "Mauve.Governance.Testing", "version": "0.15.0" },
+        { "id": "xunit", "version": "2.9.3" }
+      ]
+    },
+    {
+      "id": "Mauve.Governance.Testing.XunitV3",
+      "requireSymbols": true,
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
+      "licenseExpression": "MIT",
+      "requiredFiles": ["lib/net10.0/Mauve.Governance.Testing.XunitV3.dll"],
+      "dependencies": [
+        { "id": "Mauve.Governance.Testing", "version": "0.15.0" },
+        { "id": "xunit.v3.extensibility.core", "version": "4.0.2" }
+      ]
+    },
+    {
+      "id": "Mauve.Governance.Tool",
+      "requireSymbols": true,
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
+      "licenseExpression": "MIT",
+      "requiredFiles": [
+        "tools/net10.0/any/Mauve.Governance.Tool.dll",
+        "tools/net11.0/any/Mauve.Governance.Tool.dll"
+      ]
+    },
+    {
+      "id": "Mauve.Governance.Traceability",
+      "requireSymbols": true,
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
+      "licenseExpression": "MIT",
+      "requiredFiles": ["lib/net10.0/Mauve.Governance.Traceability.dll"],
+      "dependencies": [{ "id": "Microsoft.CodeAnalysis.CSharp", "version": "5.12.0" }]
+    }
+  ]
+}
