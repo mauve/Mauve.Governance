@@ -105,6 +105,9 @@ requires the tag to point at the checked-out commit, be annotated and be on
 `main`; it also requires exactly one nonempty, dated matching changelog
 section. The release workflow derives the package version from that tag and
 fails closed if the package manifest does not describe exactly 12 packages.
+It fixes package repository-branch metadata to `refs/heads/main` after
+checking that the tagged commit is on main, so packaging the same source
+from a detached checkout does not change archive hashes.
 
 Review the artifact bundle, provenance and package contents. Check every
 package's NuGet staging validation status, and verify all versions in the
