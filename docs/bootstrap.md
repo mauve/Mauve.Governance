@@ -181,15 +181,15 @@ source-only and is not execution evidence. Verify the actual chosen
 consumer's framework, analyzers, restore sources, diagnostics and required
 gates separately before claiming product readiness.
 
-## Published/hosted bootstrap (not yet verified)
+## Published/hosted bootstrap
 
-The planned private feed is GitHub Packages:
-`https://nuget.pkg.github.com/mauve/index.json`. Once a package version is
-published there, grant the consumer access, configure that source and install
-the exact `Mauve.Governance.Tool` version using the same `init --check`,
-review and `validate` sequence described above. NuGet.org staging is not a
-restore feed; its staged packages must be promoted before a public NuGet
-restore can use them.
+GitHub Packages hosts the public 0.15.0 packages at
+`https://nuget.pkg.github.com/mauve/index.json`. Configure an authenticated
+source and install the exact `Mauve.Governance.Tool` version using the same
+`init --check`, review and `validate` sequence described above. NuGet.org
+staging is not a restore feed; its staged packages must be promoted before a
+NuGet.org restore can use them. Version 0.15.0 is available on NuGet.org; a
+hosted consumer restore remains unverified.
 
 Hosted NuGet-dependent policy checks are disabled unless the Actions variable
 `GOVERNANCE_HOSTED_ENABLED` is exactly `true`. Update PR automation is

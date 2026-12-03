@@ -61,6 +61,16 @@ document structure when `docs/Requirements/` exists**, not the full
 Mauve.Governance Policy. A full policy validator, verified hosted update
 automation remain planned; framework PR gates do not establish consumer readiness.
 
+With NuGet.org configured as a package source, install the Tool with:
+
+```sh
+dotnet tool install --global Mauve.Governance.Tool --version 0.15.0
+governance --help
+```
+
+GitHub Packages requires an authenticated package source. Its generic
+`dotnet add package` instruction is for library references, not this Tool.
+
 To enroll an existing directory, use
 `governance init --root <path> --profile core --bundle-version 0.15.0`
 (or add `--check` to preview). This installs a version-pinned
@@ -77,8 +87,8 @@ The copied policy and governance documentation link to the
 [original policy source](src/templates/docs/governance.md) and explicitly say not to edit
 managed copies; consumer-specific guidance belongs in separate files.
 Known 0.2.0 through 0.14.0 manifests migrate; unmanaged collisions block
-migration and are never adopted implicitly. No Governance package publication,
-NuGet stage promotion or hosted update run is currently verified. The
+migration and are never adopted implicitly. Hosted update runs remain
+unverified. The
 [`Mauve.Governance.MSTest.Example`](examples/Mauve.Governance.MSTest.Example/)
 directory demonstrates repository-local copied agent and skill assets; it
 is not a substitute for full policy validation. The managed workflow checks owned files, present feature documents and

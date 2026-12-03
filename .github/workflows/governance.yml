@@ -39,6 +39,7 @@ jobs:
       - run: bash tests/verify-metadata-filters.sh
       - run: bash tests/verify-trx-metadata.sh
       - run: bash tests/verify-trx-outcomes.sh
+      - run: bash tests/verify-requirement-evidence.sh
       - run: |
           echo 'The observed-run-fixtures artifact contains synthetic real-run fixtures. The outcome fixtures intentionally fail and produce Mixed evidence; they are not framework test failures or a release pass verdict. No protected provenance is claimed.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

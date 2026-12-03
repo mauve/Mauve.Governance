@@ -15,7 +15,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   overrides.
 - Tool commands for release-note validation, package-manifest verification and
   SPDX/license release evidence.
-- Tag-driven release workflow for private GitHub Packages publishing and
+- Tag-driven release workflow for GitHub Packages publishing and
   NuGet.org staging with build provenance.
 - Improved doctor capability reports and consumer SDK provisioning in managed
   workflows.
