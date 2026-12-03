@@ -103,7 +103,7 @@ tool manifest then cannot restore, so keep hosted validation disabled:
 
 ```sh
 dotnet run --project /path/to/Mauve.Governance/src/Mauve.Governance.Tool \
-  -c Release -- validate --root /path/to/your/repository
+  -f net11.0 -c Release -- validate --root /path/to/your/repository
 ```
 
 `init --profile core-requirements` creates any missing

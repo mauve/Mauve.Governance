@@ -31,7 +31,7 @@ jobs:
         run: dotnet tool restore
       - run: |
           if [[ "$GITHUB_REPOSITORY" == 'mauve/Mauve.Governance' ]]; then
-            governance() { dotnet run --project src/Mauve.Governance.Tool -c Release --no-build -- "$@"; }
+            governance() { dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- "$@"; }
           else
             governance() { dotnet tool run governance -- "$@"; }
           fi
@@ -47,7 +47,7 @@ jobs:
       - if: github.event_name == 'pull_request'
         run: |
           if [[ "$GITHUB_REPOSITORY" == 'mauve/Mauve.Governance' ]]; then
-            governance() { dotnet run --project src/Mauve.Governance.Tool -c Release --no-build -- "$@"; }
+            governance() { dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- "$@"; }
           else
             governance() { dotnet tool run governance -- "$@"; }
           fi
