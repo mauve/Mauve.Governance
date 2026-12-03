@@ -7,7 +7,7 @@ package-manifest verification, multi-target Tool packaging and the tagged
 release workflow are implemented. The workflow is opt-in and requires
 GitHub Packages access plus NuGet Trusted Publishing and a protected
 `nuget-staging` environment. The hosted 0.15.0 run published GitHub packages
-and uploaded the staging set; validation and promotion remain unverified.
+and uploaded the staging set; all 12 packages are available on NuGet.org.
 
 ## Capability
 
@@ -71,7 +71,8 @@ symbols. Local unit tests and package verification do not establish that
 GitHub Packages, NuGet Trusted Publishing, staging validation or public
 promotion succeeded; those require protected hosted execution and maintainer
 review. The 0.15.0 hosted run uploaded the packages and symbols to staging;
-maintainer validation and promotion remain separate.
+a maintainer reported validation and promotion, and the 12 packages were
+restored from NuGet.org.
 
 ## Diagrams
 

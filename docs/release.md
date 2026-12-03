@@ -2,8 +2,8 @@
 
 `Directory.Build.props` versions the .NET Tool, libraries, analyzers and
 framework adapters together. The current bundle is `0.15.0`. This repository
-can build and pack packages locally. Version 0.15.0 was published to public
-GitHub Packages and uploaded to NuGet staging; promotion remains unverified.
+can build and pack packages locally. Version 0.15.0 is available on public
+GitHub Packages and NuGet.org.
 The release workflow is opt-in and requires
 external feed, identity and environment configuration before it can run.
 
@@ -125,8 +125,10 @@ do not bypass staging or reuse an already-published version.
 
 The [0.15.0 hosted release run](https://github.com/mauve/Mauve.Governance/actions/runs/47070160460)
 uploaded all 12 packages and symbols to NuGet staging and published the 12
-primary packages to GitHub Packages. Staging validation, promotion and a
-hosted consumer restore remain unverified.
+primary packages to GitHub Packages. A maintainer reported successful
+validation and promotion. All 12 public NuGet packages restored from a fresh
+cache, their repository signatures verified, and their unsigned payloads
+matched the release bundle. A hosted consumer restore remains unverified.
 
 The external policy job is disabled unless the Actions variable
 `GOVERNANCE_HOSTED_ENABLED` is exactly `true`. Update PR automation is

@@ -188,7 +188,8 @@ GitHub Packages hosts the public 0.15.0 packages at
 source and install the exact `Mauve.Governance.Tool` version using the same
 `init --check`, review and `validate` sequence described above. NuGet.org
 staging is not a restore feed; its staged packages must be promoted before a
-NuGet.org restore can use them. A hosted consumer restore remains unverified.
+NuGet.org restore can use them. Version 0.15.0 is available on NuGet.org; a
+hosted consumer restore remains unverified.
 
 Hosted NuGet-dependent policy checks are disabled unless the Actions variable
 `GOVERNANCE_HOSTED_ENABLED` is exactly `true`. Update PR automation is
