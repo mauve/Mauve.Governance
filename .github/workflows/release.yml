@@ -16,8 +16,6 @@ jobs:
     if: vars.RELEASE_HOSTED_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    env:
-      NUGET_PACKAGES: ${{ runner.temp }}/nuget-packages
     permissions:
       contents: read
       id-token: write
@@ -29,6 +27,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Isolate release package cache
+        run: echo "NUGET_PACKAGES=$RUNNER_TEMP/nuget-packages" >> "$GITHUB_ENV"
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: '10.0.404'
@@ -45,7 +45,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          mkdir -p artifacts/release/packages
+          mkdir -p artifacts/release
           version="$(dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build --no-restore -- release-notes --root . --tag "$TAG" --output artifacts/release/release-notes.md)"
           git merge-base --is-ancestor HEAD origin/main
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -118,6 +118,24 @@ jobs:
           ) > "$RUNNER_TEMP/package-hashes-second"
           diff -u "$RUNNER_TEMP/package-hashes-first" "$RUNNER_TEMP/package-hashes-second"
           cp artifacts/package-output/* artifacts/release/
+      - name: Smoke test both packaged Tool frameworks
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          NUGET_PACKAGES: ${{ runner.temp }}/governance-tool-smoke/packages
+          DOTNET_CLI_HOME: ${{ runner.temp }}/governance-tool-smoke/home
+        run: |
+          set -euo pipefail
+          smoke="$RUNNER_TEMP/governance-tool-smoke"
+          mkdir -p "$smoke"
+          cat > "$smoke/NuGet.Config" <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration><packageSources><clear /><add key="release" value="$GITHUB_WORKSPACE/artifacts/package-output" /></packageSources></configuration>
+          EOF
+          for framework in net10.0 net11.0; do
+            dotnet tool install Mauve.Governance.Tool --version "$VERSION" --framework "$framework" \
+              --tool-path "$smoke/$framework" --configfile "$smoke/NuGet.Config"
+            "$smoke/$framework/governance" release-evidence --help
+          done
       - name: Create dependency and release evidence
         env:
           VERSION: ${{ steps.release.outputs.version }}
@@ -185,7 +203,7 @@ jobs:
           for package in release/Mauve.Governance.*."$VERSION".nupkg; do
             dotnet nuget push "$package" \
               --source mauve-github \
-              --api-key "$GITHUB_TOKEN"
+              --api-key "$GITHUB_TOKEN" --no-symbols
           done
 
   stage-nuget:

@@ -76,7 +76,8 @@ to the private GitHub Packages feed and stages them on NuGet.org in the
 `mauve-governance-VERSION` group. It does not publish directly to the public
 NuGet feed. NuGet staged publishing is a private review checkpoint, not a
 package restore source; NuGet's staging command also stages a matching
-sibling `.snupkg` with its `.nupkg`.
+sibling `.snupkg` with its `.nupkg`. GitHub Packages receives the primary
+archives without symbol uploads; symbols remain in the release bundle.
 
 The `release-evidence` Tool command reads the package manifest and the
 `dotnet package list` dependency and vulnerability JSON reports. It rejects
