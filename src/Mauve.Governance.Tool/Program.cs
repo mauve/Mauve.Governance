@@ -9,6 +9,9 @@ root.Subcommands.Add(DoctorCommand.Create());
 root.Subcommands.Add(GenerateCommand.Create());
 root.Subcommands.Add(TestResultsCommand.Create());
 root.Subcommands.Add(UpdateReleaseCommand.Create());
+root.Subcommands.Add(ReleaseNotesCommand.Create());
+root.Subcommands.Add(VerifyPackagesCommand.Create());
+root.Subcommands.Add(ReleaseEvidenceCommand.Create());
 
 var parsed = root.Parse(args);
 if (parsed.Errors.Count != 0)

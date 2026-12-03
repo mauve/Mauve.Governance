@@ -11,6 +11,11 @@ for command in dotnet jq sha256sum; do
     fi
 done
 
+if [[ -z "${DOTNET_ROOT:-}" ]]; then
+    DOTNET_ROOT="$(dirname "$(readlink -f "$(command -v dotnet)")")"
+    export DOTNET_ROOT
+fi
+
 version="$(dotnet msbuild src/Mauve.Governance.Tool/Mauve.Governance.Tool.csproj \
     -getProperty:Version -nologo)"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then

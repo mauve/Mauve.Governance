@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Mauve.Governance.Traceability;
 
 public sealed record TraceabilitySource(string Path, string Text);
+public sealed record TraceabilityParseOptions(string? LanguageVersion = null, IReadOnlyList<string>? PreprocessorSymbols = null);
 public sealed record TraceabilityDiagnostic(string Code, string Path, int Line, string Message);
 public sealed record TraceabilityCase(string Id, string Kind, string Attribute, IReadOnlyList<string> Arguments);
 public sealed record TraceabilityTest(
@@ -55,22 +56,26 @@ public static class TraceabilityGenerator
 
     /// <summary>Generate a report from explicitly supplied paths and source text; paths must be unique.</summary>
     public static TraceabilityReport Generate(
-        IEnumerable<TraceabilitySource> sources, IEnumerable<string>? implicitUsings = null)
+        IEnumerable<TraceabilitySource> sources, IEnumerable<string>? implicitUsings = null,
+        TraceabilityParseOptions? parseOptions = null)
         => GenerateCore(sources, implicitUsings, new Dictionary<string, string[]>(Order),
-            new Dictionary<string, string>(Order));
+            new Dictionary<string, string>(Order), new Dictionary<string, CSharpParseOptions>(Order), parseOptions);
 
     private static TraceabilityReport GenerateCore(
         IEnumerable<TraceabilitySource> sources, IEnumerable<string>? implicitUsings,
-        IReadOnlyDictionary<string, string[]> projectUsings, IReadOnlyDictionary<string, string> projectScopes)
+        IReadOnlyDictionary<string, string[]> projectUsings, IReadOnlyDictionary<string, string> projectScopes,
+        IReadOnlyDictionary<string, CSharpParseOptions> projectParseOptions, TraceabilityParseOptions? parseConfiguration)
     {
         ArgumentNullException.ThrowIfNull(sources);
         var files = sources.OrderBy(s => s.Path, Order).ToArray();
         var tests = new List<TraceabilityTest>();
         var diagnostics = new List<TraceabilityDiagnostic>();
         var paths = new HashSet<string>(Order);
+        var fallbackParseOptions = CreateParseOptions(parseConfiguration, new([], null, [], null));
         var globalImports = files.GroupBy(s => projectScopes.GetValueOrDefault(s.Path) ?? "", Order)
             .ToDictionary(g => g.Key,
-                g => g.SelectMany(s => CSharpSyntaxTree.ParseText(s.Text).GetCompilationUnitRoot()
+                g => g.SelectMany(s => CSharpSyntaxTree.ParseText(s.Text,
+                        projectParseOptions.GetValueOrDefault(s.Path) ?? fallbackParseOptions).GetCompilationUnitRoot()
                     .Usings.Where(u => u.GlobalKeyword != default)).ToArray(), Order);
         var injectedImports = (implicitUsings ?? Array.Empty<string>()).ToArray();
         foreach (var source in files)
@@ -83,7 +88,8 @@ public static class TraceabilityGenerator
                 continue;
             }
 
-            var tree = CSharpSyntaxTree.ParseText(source.Text, path: source.Path);
+            var tree = CSharpSyntaxTree.ParseText(source.Text,
+                projectParseOptions.GetValueOrDefault(source.Path) ?? fallbackParseOptions, source.Path);
             var root = tree.GetCompilationUnitRoot();
             var sourceImports = injectedImports
                 .Concat(projectUsings.GetValueOrDefault(source.Path) ?? [])
@@ -135,7 +141,8 @@ public static class TraceabilityGenerator
     /// Exceeding any byte, file-count or traversal-depth limit throws InvalidDataException.
     /// </summary>
     public static TraceabilityReport GenerateFromDirectory(
-        string directory, IEnumerable<string>? implicitUsings = null)
+        string directory, IEnumerable<string>? implicitUsings = null,
+        TraceabilityParseOptions? parseConfiguration = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         var root = Path.GetFullPath(directory);
@@ -147,10 +154,12 @@ public static class TraceabilityGenerator
         var files = new List<TraceabilitySource>();
         var projectUsings = new Dictionary<string, string[]>(Order);
         var projectScopes = new Dictionary<string, string>(Order);
+        var projectParseOptions = new Dictionary<string, CSharpParseOptions>(Order);
         var projectCount = 0;
         long totalBytes = 0;
         Walk(root, 0, [], "");
-        return GenerateCore(files, implicitUsings, projectUsings, projectScopes);
+        return GenerateCore(files, implicitUsings, projectUsings, projectScopes,
+            projectParseOptions, parseConfiguration);
 
         void Walk(string current, int depth, string[] inheritedUsings, string inheritedScope)
         {
@@ -171,6 +180,7 @@ public static class TraceabilityGenerator
 
             var scope = inheritedScope;
             var usings = inheritedUsings;
+            var parseOptions = CreateParseOptions(parseConfiguration, new([], null, [], null));
             if (projectPaths.Length == 1)
             {
                 if (++projectCount > MaximumProjectFiles)
@@ -179,7 +189,9 @@ public static class TraceabilityGenerator
                 }
 
                 scope = Path.GetRelativePath(root, projectPaths[0]).Replace('\\', '/');
-                usings = ReadProjectUsings(projectPaths[0]);
+                var settings = ReadProjectSettings(root, projectPaths[0]);
+                usings = settings.Usings;
+                parseOptions = CreateParseOptions(parseConfiguration, settings);
             }
 
             foreach (var path in Directory.EnumerateFiles(current, "*.cs").Order(Order))
@@ -232,6 +244,7 @@ public static class TraceabilityGenerator
                 files.Add(new(relative, reader.ReadToEnd()));
                 projectUsings.Add(relative, usings);
                 projectScopes.Add(relative, scope);
+                projectParseOptions.Add(relative, parseOptions);
             }
 
             foreach (var child in Directory.EnumerateDirectories(current).Order(Order))
@@ -248,39 +261,78 @@ public static class TraceabilityGenerator
         }
     }
 
-    private static string[] ReadProjectUsings(string path)
+    private sealed record ProjectSettings(string[] Usings, string? LanguageVersion,
+        string[] Defines, string? TargetFramework);
+
+    private static ProjectSettings ReadProjectSettings(string root, string projectPath)
     {
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (stream.Length > MaximumProjectFileBytes)
-            throw new InvalidDataException($"Project file exceeds {MaximumProjectFileBytes} bytes: {path}");
-
-        using var content = new MemoryStream();
-        var buffer = new byte[8192];
-        int count;
-        while ((count = stream.Read(buffer)) != 0)
-        {
-            if (content.Length + count > MaximumProjectFileBytes)
-                throw new InvalidDataException($"Project file exceeds {MaximumProjectFileBytes} bytes: {path}");
-            content.Write(buffer, 0, count);
-        }
-
-        content.Position = 0;
+        var usings = new List<string>();
+        string? languageVersion = null;
+        string? targetFramework = null;
+        string[] defines = [];
         try
         {
-            using var reader = XmlReader.Create(content, new XmlReaderSettings
+            var document = LoadProjectDocument(projectPath);
+            var configurationFiles = new List<string>();
+            for (var directory = Path.GetDirectoryName(projectPath); directory != null; directory = Path.GetDirectoryName(directory))
             {
-                DtdProcessing = DtdProcessing.Prohibit,
-                XmlResolver = null,
-                MaxCharactersInDocument = MaximumProjectFileBytes
-            });
-            var document = XDocument.Load(reader);
-            var usings = new List<string>();
+                var props = Path.Combine(directory, "Directory.Build.props");
+                var targets = Path.Combine(directory, "Directory.Build.targets");
+                if (File.Exists(props)) configurationFiles.Insert(0, props);
+                if (File.Exists(targets)) configurationFiles.Add(targets);
+                if (string.Equals(directory, root, StringComparison.Ordinal)) break;
+            }
+
+            var projectDocuments = new List<XDocument>();
+            foreach (var configurationPath in configurationFiles.Distinct(Order))
+            {
+                projectDocuments.Add(LoadProjectDocument(configurationPath));
+            }
+            projectDocuments.Add(document);
+            foreach (var projectDocument in projectDocuments)
+            {
+                foreach (var property in projectDocument.Descendants().Where(e =>
+                             e.Name.LocalName is "LangVersion" or "DefineConstants" or "TargetFramework" or "TargetFrameworks"))
+                {
+                    if (property.Attributes().Any(a => a.Name.LocalName == "Condition") ||
+                        property.Ancestors().Any(e => e.Attribute("Condition") != null))
+                    {
+                        throw new InvalidDataException(
+                            $"Conditional project parse settings cannot be evaluated safely: {projectPath}");
+                    }
+
+                    var value = property.Value.Trim();
+                    if (value.Contains("$(", StringComparison.Ordinal))
+                    {
+                        throw new InvalidDataException(
+                            $"Unevaluated project property in parse settings cannot be resolved: {projectPath}");
+                    }
+
+                    switch (property.Name.LocalName)
+                    {
+                        case "LangVersion":
+                            languageVersion = value;
+                            break;
+                        case "DefineConstants":
+                            defines = value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                            break;
+                        case "TargetFramework":
+                            targetFramework = value;
+                            break;
+                        case "TargetFrameworks":
+                            targetFramework = SelectTargetFramework(value.Split(';',
+                                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                            break;
+                    }
+                }
+            }
+
             foreach (var element in document.Descendants().Where(e => e.Name.LocalName == "Using"))
             {
                 if (element.Attributes().Any(a => a.Name.LocalName is "Condition" or "Alias" or "Static" or "Remove" or "Update") ||
                     element.Ancestors().Any(e => e.Attribute("Condition") != null))
                 {
-                    throw new InvalidDataException($"Conditional or modified project Using cannot be evaluated: {path}");
+                    throw new InvalidDataException($"Conditional or modified project Using cannot be evaluated: {projectPath}");
                 }
 
                 var name = (string?)element.Attribute("Include");
@@ -289,17 +341,96 @@ public static class TraceabilityGenerator
                         (char.IsLetter(segment[0]) || segment[0] == '_') &&
                         segment.Skip(1).All(c => char.IsLetterOrDigit(c) || c == '_')))
                 {
-                    throw new InvalidDataException($"Project Using cannot be resolved as a namespace: {path}");
+                    throw new InvalidDataException($"Project Using cannot be resolved as a namespace: {projectPath}");
                 }
 
                 usings.Add(name);
             }
 
-            return usings.Distinct(Order).ToArray();
+            return new(usings.Distinct(Order).ToArray(), languageVersion, defines, targetFramework);
         }
         catch (XmlException exception)
         {
-            throw new InvalidDataException($"Invalid project XML: {path}", exception);
+            throw new InvalidDataException($"Invalid project XML: {projectPath}", exception);
+        }
+    }
+
+    private static XDocument LoadProjectDocument(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (stream.Length > MaximumProjectFileBytes)
+        {
+            throw new InvalidDataException($"Project file exceeds {MaximumProjectFileBytes} bytes: {path}");
+        }
+        using var reader = XmlReader.Create(stream, new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersInDocument = MaximumProjectFileBytes
+        });
+        return XDocument.Load(reader);
+    }
+
+    private static string? SelectTargetFramework(IReadOnlyList<string> frameworks) =>
+        frameworks.Count == 0 ? null : frameworks.OrderByDescending(ParseTargetFrameworkVersion).First();
+
+    private static Version ParseTargetFrameworkVersion(string framework)
+    {
+        var separator = framework.IndexOfAny(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+        return separator >= 0 && Version.TryParse(framework[separator..], out var version)
+            ? version
+            : new Version(0, 0);
+    }
+
+    private static CSharpParseOptions CreateParseOptions(TraceabilityParseOptions? overrides,
+        ProjectSettings settings)
+    {
+        var languageText = overrides?.LanguageVersion ?? settings.LanguageVersion;
+        var language = LanguageVersion.Latest;
+        if (!string.IsNullOrWhiteSpace(languageText) &&
+            (!LanguageVersionFacts.TryParse(languageText, out language) || language == LanguageVersion.Default))
+        {
+            throw new InvalidDataException($"Unsupported C# language version '{languageText}'.");
+        }
+
+        var symbols = new HashSet<string>(settings.Defines, Order);
+        foreach (var symbol in FrameworkSymbols(settings.TargetFramework))
+        {
+            symbols.Add(symbol);
+        }
+        foreach (var symbol in overrides?.PreprocessorSymbols ?? [])
+        {
+            if (symbol.Length == 0 || !(char.IsLetter(symbol[0]) || symbol[0] == '_') ||
+                symbol.Skip(1).Any(c => !(char.IsLetterOrDigit(c) || c == '_')))
+            {
+                throw new InvalidDataException($"Invalid preprocessor symbol '{symbol}'.");
+            }
+            symbols.Add(symbol);
+        }
+        return CSharpParseOptions.Default.WithLanguageVersion(language).WithPreprocessorSymbols(symbols);
+    }
+
+    private static IEnumerable<string> FrameworkSymbols(string? targetFramework)
+    {
+        if (string.IsNullOrWhiteSpace(targetFramework)) yield break;
+        var prefix = targetFramework.StartsWith("netstandard", StringComparison.OrdinalIgnoreCase)
+            ? "NETSTANDARD"
+            : targetFramework.StartsWith("netcoreapp", StringComparison.OrdinalIgnoreCase)
+                ? "NETCOREAPP"
+                : "NET";
+        var version = targetFramework[(prefix == "NET" ? 3 : prefix.Length)..]
+            .Replace('.', '_').Replace('-', '_');
+        if (version.Length == 0) yield break;
+        yield return prefix + version;
+        yield return prefix + version + "_OR_GREATER";
+        if (prefix == "NET")
+        {
+            yield return "NET";
+            if (int.TryParse(version.Split('_')[0], out var major) && major >= 5)
+            {
+                yield return "NETCOREAPP";
+                yield return "NETCOREAPP" + version + "_OR_GREATER";
+            }
         }
     }
 

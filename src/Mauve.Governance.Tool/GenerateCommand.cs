@@ -21,10 +21,20 @@ internal static class GenerateCommand
         {
             Description = "Compare with the existing index without writing."
         };
+        var languageVersion = new Option<string>("--language-version")
+        {
+            Description = "Override the C# language version inferred from project files."
+        };
+        var define = new Option<string[]>("--define")
+        {
+            Description = "Add a C# preprocessor symbol; may be supplied more than once."
+        };
         var command = new Command("generate", "Produce source-only test traceability.");
         command.Options.Add(root);
         command.Options.Add(output);
         command.Options.Add(check);
+        command.Options.Add(languageVersion);
+        command.Options.Add(define);
         command.SetAction(parse =>
         {
             var path = parse.GetValue(root);
@@ -34,14 +44,16 @@ internal static class GenerateCommand
             {
                 return CommandErrors.Usage("Require a source root and JSON output path, not a C# source file.");
             }
-            return CommandErrors.Execute(() => Run(path, outputFile, parse.GetValue(check)));
+            var parseOptions = new TraceabilityParseOptions(parse.GetValue(languageVersion),
+                parse.GetValue(define) ?? []);
+            return CommandErrors.Execute(() => Run(path, outputFile, parse.GetValue(check), parseOptions));
         });
         return command;
     }
 
-    private static int Run(string root, string outputFile, bool check)
+    private static int Run(string root, string outputFile, bool check, TraceabilityParseOptions parseOptions)
     {
-        var report = TraceabilityGenerator.GenerateFromDirectory(root);
+        var report = TraceabilityGenerator.GenerateFromDirectory(root, parseConfiguration: parseOptions);
         foreach (var diagnostic in report.Diagnostics)
         {
             Console.Error.WriteLine($"{diagnostic.Code}: {diagnostic.Path}:{diagnostic.Line}: {diagnostic.Message}");

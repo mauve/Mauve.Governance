@@ -1,5 +1,8 @@
+using System.IO.Compression;
 using System.Diagnostics;
 using System.CommandLine;
+using System.Text;
+using System.Text.Json;
 using Mauve.Governance.Tool;
 
 namespace Mauve.Governance.TestResults.Tests;
@@ -43,7 +46,10 @@ public sealed class CliProcessTests
             DoctorCommand.Create(),
             GenerateCommand.Create(),
             TestResultsCommand.Create(),
-            UpdateReleaseCommand.Create()
+            UpdateReleaseCommand.Create(),
+            ReleaseNotesCommand.Create(),
+            VerifyPackagesCommand.Create(),
+            ReleaseEvidenceCommand.Create()
         ];
         foreach (var command in commands)
         {
@@ -104,6 +110,198 @@ public sealed class CliProcessTests
     }
 
     [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-001")]
+    public void Doctor_reports_capabilities_even_when_repository_validation_fails()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-doctor-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var result = Run("doctor", "--root", directory);
+
+            Assert.NotEqual(0, result.ExitCode);
+            Assert.Contains("Governance capabilities:", result.Output);
+            Assert.Contains("MG-GOV-0002", result.Error);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-06")]
+    [Trait("Requirement", "FEAT-06-002")]
+    public void Verify_packages_checks_exact_set_contents_and_manifest_fields()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-packages-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var packageDirectory = Path.Combine(directory, "packages");
+            Directory.CreateDirectory(packageDirectory);
+            WritePackage(Path.Combine(packageDirectory, "Example.1.0.0.nupkg"));
+            var manifest = Path.Combine(directory, "manifest.json");
+            const string validManifest = """
+                {
+                  "schemaVersion": 1,
+                  "packages": [
+                    { "id": "Example", "licenseExpression": "MIT" }
+                  ]
+                }
+                """;
+            File.WriteAllText(manifest, validManifest);
+
+            var verified = Run("verify-packages", "--directory", packageDirectory,
+                "--version", "1.0.0", "--manifest", manifest);
+
+            Assert.Equal(0, verified.ExitCode);
+            Assert.Contains("Verified 1 packages", verified.Output);
+
+            using (var archive = ZipFile.Open(Path.Combine(packageDirectory, "Example.1.0.0.nupkg"), ZipArchiveMode.Update))
+            {
+                archive.GetEntry("LICENSE")!.Delete();
+            }
+            Assert.Equal(1, Run("verify-packages", "--directory", packageDirectory,
+                "--version", "1.0.0", "--manifest", manifest).ExitCode);
+            File.WriteAllText(manifest, validManifest.Replace(
+                "\"licenseExpression\": \"MIT\"", "\"licenseExpression\": \"MIT\", \"requireLicenseFile\": false", StringComparison.Ordinal));
+            Assert.Equal(0, Run("verify-packages", "--directory", packageDirectory,
+                "--version", "1.0.0", "--manifest", manifest).ExitCode);
+
+            File.WriteAllText(manifest, validManifest.Replace(
+                "\"schemaVersion\": 1,", "\"schemaVersion\": 1,\n  \"unknown\": true,", StringComparison.Ordinal));
+            var invalid = Run("verify-packages", "--directory", packageDirectory,
+                "--version", "1.0.0", "--manifest", manifest);
+            Assert.Equal(1, invalid.ExitCode);
+            Assert.Contains("MG-GOV-0002", invalid.Error);
+
+            File.WriteAllText(manifest, validManifest);
+            File.WriteAllText(Path.Combine(packageDirectory, "Unexpected.1.0.0.nupkg"), "not a package");
+            var extra = Run("verify-packages", "--directory", packageDirectory,
+                "--version", "1.0.0", "--manifest", manifest);
+            Assert.Equal(1, extra.ExitCode);
+            Assert.Contains("Expected 1 package files", extra.Error);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-06")]
+    [Trait("Requirement", "FEAT-06-001")]
+    public void Release_notes_requires_annotated_tag_and_writes_the_matching_section()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-release-notes-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "CHANGELOG.md"), """
+                # Changelog
+
+                ## [Unreleased]
+
+                ## [0.1.0] - 2025-01-02
+
+                ### Added
+
+                - Release notes are extracted.
+                """);
+            RunGit(directory, "init", "-q");
+            RunGit(directory, "config", "user.name", "Test");
+            RunGit(directory, "config", "user.email", "test@example.invalid");
+            RunGit(directory, "add", "CHANGELOG.md");
+            RunGit(directory, "commit", "-m", "test");
+            RunGit(directory, "tag", "-a", "v0.1.0", "-m", "Release v0.1.0");
+
+            var outputFile = Path.Combine(directory, "artifacts", "notes.md");
+            var release = Run("release-notes", "--root", directory, "--tag", "v0.1.0",
+                "--output", outputFile);
+
+            Assert.Equal(0, release.ExitCode);
+            Assert.Contains("0.1.0", release.Output);
+            Assert.Contains("Release notes are extracted.", File.ReadAllText(outputFile));
+
+            RunGit(directory, "tag", "v0.1.1");
+            var lightweight = Run("release-notes", "--root", directory, "--tag", "v0.1.1");
+            Assert.Equal(1, lightweight.ExitCode);
+            Assert.Contains("must exist and be annotated", lightweight.Error);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-06")]
+    [Trait("Requirement", "FEAT-06-002")]
+    public void Release_evidence_records_licenses_and_dependencies_and_rejects_findings()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"governance-release-evidence-{Guid.NewGuid():N}");
+        var release = Path.Combine(root, "release");
+        var cache = Path.Combine(root, "cache");
+        Directory.CreateDirectory(release);
+        var dependencyDirectory = Path.Combine(cache, "thirdparty", "1.0.0");
+        Directory.CreateDirectory(dependencyDirectory);
+        try
+        {
+            EvidencePackage(Path.Combine(release, "Example.1.0.0.nupkg"), "Example",
+                """<license type="expression">MIT</license><dependencies><dependency id="ThirdParty" version="[1.0.0]" /></dependencies>""");
+            EvidencePackage(Path.Combine(dependencyDirectory, "thirdparty.1.0.0.nupkg"), "ThirdParty",
+                """<license type="expression">Apache-2.0</license>""");
+            var manifest = Path.Combine(root, "manifest.json");
+            File.WriteAllText(manifest, """{"schemaVersion":1,"packages":[{"id":"Example"}]}""");
+            File.WriteAllText(Path.Combine(release, "dependencies.json"),
+                """{"version":1,"projects":[{"path":"Example.csproj","frameworks":[{"framework":"net10.0","topLevelPackages":[{"id":"ThirdParty","resolvedVersion":"1.0.0"}]}]}]}""");
+            var vulnerabilities = Path.Combine(release, "vulnerabilities.json");
+            File.WriteAllText(vulnerabilities, """{"version":1,"projects":[{"path":"NoFindings.csproj"}]}""");
+            string[] arguments = ["release-evidence", "--directory", release, "--package-cache", cache,
+                "--manifest", manifest, "--version", "1.0.0", "--name", "Example",
+                "--repository", "https://github.com/example/project"];
+
+            var success = Run(arguments);
+            Assert.Equal(0, success.ExitCode);
+            using var licenses = JsonDocument.Parse(File.ReadAllText(Path.Combine(release, "licenses.json")));
+            Assert.Equal(2, licenses.RootElement.GetArrayLength());
+            using var sbom = JsonDocument.Parse(File.ReadAllText(Path.Combine(release, "sbom.spdx.json")));
+            Assert.Equal(2, sbom.RootElement.GetProperty("packages").GetArrayLength());
+            Assert.Contains(sbom.RootElement.GetProperty("relationships").EnumerateArray(),
+                relationship => relationship.GetProperty("relationshipType").GetString() == "DEPENDS_ON");
+
+            File.WriteAllText(vulnerabilities,
+                """{"version":1,"projects":[{"path":"Example.csproj","frameworks":[{"framework":"net10.0","topLevelPackages":[{"id":"ThirdParty","resolvedVersion":"1.0.0"}]}]}]}""");
+            var rejected = Run(arguments);
+            Assert.Equal(1, rejected.ExitCode);
+            Assert.Contains("findings require review", rejected.Error);
+
+            File.WriteAllText(vulnerabilities, """{"version":1}""");
+            Assert.Equal(1, Run(arguments).ExitCode);
+
+            File.WriteAllText(vulnerabilities, """{"version":1,"projects":[]}""");
+            File.Delete(Path.Combine(release, "Example.1.0.0.nupkg"));
+            EvidencePackage(Path.Combine(release, "Example.1.0.0.nupkg"), "Example", "");
+            var missingLicense = Run(arguments);
+            Assert.Equal(1, missingLicense.ExitCode);
+            Assert.Contains("needs an SPDX license expression", missingLicense.Error);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static void EvidencePackage(string path, string id, string metadata)
+    {
+        using var archive = ZipFile.Open(path, ZipArchiveMode.Create);
+        using var writer = new StreamWriter(archive.CreateEntry($"{id}.nuspec").Open(), Encoding.UTF8);
+        writer.Write($"<package><metadata><id>{id}</id><version>1.0.0</version>{metadata}</metadata></package>");
+    }
+
+    [Fact]
     [Trait("Feature", "FEAT-01")]
     [Trait("Requirement", "FEAT-01-002")]
     public void Repeated_trx_options_import_separate_runs()
@@ -140,6 +338,44 @@ public sealed class CliProcessTests
         "<Property Name=\"Requirement\" Value=\"FEAT-01-002\"/>" +
         "</Properties></UnitTest></TestDefinitions><Results>" +
         "<UnitTestResult testId=\"test\" testName=\"test\" outcome=\"Passed\"/></Results></TestRun>";
+
+    private static void WritePackage(string path)
+    {
+        using var archive = ZipFile.Open(path, ZipArchiveMode.Create);
+        Add("Example.nuspec", """
+            <?xml version="1.0"?>
+            <package><metadata>
+              <id>Example</id><version>1.0.0</version>
+              <license type="expression">MIT</license>
+            </metadata></package>
+            """);
+        Add("README.md", "Example package.");
+        Add("LICENSE", "MIT.");
+
+        void Add(string name, string content)
+        {
+            using var writer = new StreamWriter(archive.CreateEntry(name).Open(), Encoding.UTF8);
+            writer.Write(content);
+        }
+    }
+
+    private static void RunGit(string directory, params string[] arguments)
+    {
+        var start = new ProcessStartInfo("git")
+        {
+            WorkingDirectory = directory,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        foreach (var argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+        using var process = Process.Start(start)!;
+        var error = process.StandardError.ReadToEnd();
+        process.WaitForExit();
+        Assert.True(process.ExitCode == 0, $"git {string.Join(' ', arguments)} failed: {error}");
+    }
 
     private static (int ExitCode, string Output, string Error) Run(params string[] arguments)
     {

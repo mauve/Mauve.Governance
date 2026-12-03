@@ -52,15 +52,17 @@ only the analyzer packages they need and require a project build to enforce
 their diagnostics; the managed `.editorconfig` alone does not run them.
 `Mauve.Governance.Tool` is the sole .NET
 tool and supports `test-results`, `init`, `update`, `update-release`,
-`validate`, `doctor` and `generate`. Local `update` reconciles files only;
-hosted release discovery and update PR automation are deferred. **`validate` checks managed-file
+`validate`, `doctor`, `generate`, `release-notes`, `verify-packages` and
+`release-evidence`.
+The Tool targets `net10.0` and `net11.0`; local `update` reconciles files only,
+and hosted update PR automation remains deferred. **`validate` checks managed-file
 integrity and basic feature
 document structure when `docs/Requirements/` exists**, not the full
 Mauve.Governance Policy. A full policy validator, verified hosted update
 automation remain planned; framework PR gates do not establish consumer readiness.
 
 To enroll an existing directory, use
-`governance init --root <path> --profile core --bundle-version 0.14.0`
+`governance init --root <path> --profile core --bundle-version 0.15.0`
 (or add `--check` to preview). This installs a version-pinned
 `.config/dotnet-tools.json`, managed governance workflows, repo-local skills and custom agents and governance
 documentation, including a [consumer-facing policy copy](governance.md),
@@ -74,9 +76,9 @@ reports drift; `--apply` changes managed files locally for review in a PR.
 The copied policy and governance documentation link to the
 [original policy source](src/templates/docs/governance.md) and explicitly say not to edit
 managed copies; consumer-specific guidance belongs in separate files.
-Known 0.2.0 through 0.13.0 manifests migrate; unmanaged collisions block
-migration and are never adopted implicitly. No public Governance NuGet
-release or hosted update run is currently verified. The
+Known 0.2.0 through 0.14.0 manifests migrate; unmanaged collisions block
+migration and are never adopted implicitly. No Governance package publication,
+NuGet stage promotion or hosted update run is currently verified. The
 [`Mauve.Governance.MSTest.Example`](examples/Mauve.Governance.MSTest.Example/)
 directory demonstrates repository-local copied agent and skill assets; it
 is not a substitute for full policy validation. The managed workflow checks owned files, present feature documents and
@@ -91,12 +93,12 @@ pinned tool manifest, uses packaged analyzers/adapters/logger, imports
 metadata-bearing TRX, generates source-only traceability, checks both
 profiles, no-op update behavior and editable-file preservation. This
 synthetic local check is not acceptance from an actual
-product consumer or proof of a hosted workflow. The current Tool, MSTest
-metadata adapter and TRX logger target `net10.0`; .NET 10 is the minimum
-verified consumer target for these packages. The two analyzers target
+product consumer or proof of a hosted workflow. The Tool package carries
+`net10.0` and `net11.0` assets; the local consumer fixture exercises MSTest
+metadata and TRX on `net10.0`. The two analyzers target
 `netstandard2.0`.
 
-The source checkout requires the SDK pinned in `global.json` (`10.0.404`).
+The source checkout requires the SDK pinned in `global.json` (`11.0.100`).
 Use the per-project runner commands in the Governance workflow rather than
 unfiltered solution-wide `dotnet test`: the solution includes an intentional
 failure fixture, and xUnit v3 uses its standalone runner for normal tests

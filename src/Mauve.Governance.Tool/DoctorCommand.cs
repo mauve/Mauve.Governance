@@ -1,4 +1,5 @@
 using System.CommandLine;
+using Mauve.Governance.Traceability;
 
 namespace Mauve.Governance.Tool;
 
@@ -11,8 +12,18 @@ internal static class DoctorCommand
             Description = "Enrolled repository directory to diagnose.",
             Required = true
         };
+        var languageVersion = new Option<string>("--language-version")
+        {
+            Description = "Override the C# language version inferred from project files."
+        };
+        var define = new Option<string[]>("--define")
+        {
+            Description = "Add a C# preprocessor symbol; may be supplied more than once."
+        };
         var command = new Command("doctor", "Report enforced and unavailable governance capabilities.");
         command.Options.Add(root);
+        command.Options.Add(languageVersion);
+        command.Options.Add(define);
         command.SetAction(parse =>
         {
             var path = parse.GetValue(root);
@@ -22,11 +33,7 @@ internal static class DoctorCommand
             }
             return CommandErrors.Execute(() =>
             {
-                var result = RepositorySetup.Run("validate", path, check: false);
-                if (result != 0)
-                {
-                    return result;
-                }
+                Console.WriteLine("Governance capabilities: managed asset ownership, profile validation, source declarations, test metadata analysis and TRX evidence tools are available.");
                 var selected = RepositorySetup.CurrentProfile(path);
                 Console.WriteLine($"Profile {selected}: managed-file integrity, present feature-document structure and active requirement/source declarations are enforced.");
                 if (selected == "core-requirements")
@@ -38,7 +45,9 @@ internal static class DoctorCommand
                 Console.WriteLine("Local-only adoption: install from a local package feed; consumer hosted validation and release updates require explicit opt-in and published packages.");
                 Console.WriteLine("TRX evidence: parser and VSTest trait logger available for all four adapters; protected consumer provenance is not verified.");
                 Console.WriteLine("Other policy modules, release publishing and protected CI evidence: not enforced.");
-                return 0;
+                return RepositorySetup.Run("validate", path, check: false,
+                    parseOptions: new TraceabilityParseOptions(parse.GetValue(languageVersion),
+                        parse.GetValue(define) ?? []));
             });
         });
         return command;

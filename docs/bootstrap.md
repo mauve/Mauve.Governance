@@ -74,16 +74,16 @@ packages without applying source mapping, so also point `NUGET_PACKAGES` (or
 </configuration>
 ```
 
-Use the exact version from `Directory.Build.props` (currently `0.14.0`):
+Use the exact version from `Directory.Build.props` (currently `0.15.0`):
 
 ```sh
 export NUGET_PACKAGES="$PWD/artifacts/local-governance-cache-$$"
 mkdir "$NUGET_PACKAGES"
-dotnet tool install Mauve.Governance.Tool --version 0.14.0 \
+dotnet tool install Mauve.Governance.Tool --version 0.15.0 \
   --tool-path "$HOME/.dotnet/tools/governance-local" \
   --configfile /path/to/NuGet.Config
 "$HOME/.dotnet/tools/governance-local/governance" init \
-  --root /path/to/your/repository --profile core --bundle-version 0.14.0
+  --root /path/to/your/repository --profile core --bundle-version 0.15.0
 "$HOME/.dotnet/tools/governance-local/governance" validate \
   --root /path/to/your/repository
 ```
@@ -138,27 +138,28 @@ preservation, and checks negative metadata and logging diagnostics.
 Third-party packages still come from NuGet.org. This synthetic fixture is
 not acceptance evidence from a product consumer or a hosted run.
 
-The current Tool, MSTest metadata adapter and TRX logger target .NET 10;
-first consumers using those packages must target `net10.0` and have the
-.NET 10 SDK/runtime. The analyzers target `netstandard2.0`, but no earlier
-consumer framework is validated by this end-to-end check. For the current
-repository workflow use the pinned .NET 10 SDK `10.0.404`. Add
+The Tool targets .NET 10 and 11. The MSTest metadata adapter and TRX logger
+target .NET 10; consumers using those packages must target `net10.0` and have
+the .NET 10 SDK/runtime. The analyzers target `netstandard2.0`, but no earlier
+consumer framework is validated by this end-to-end check. The repository
+workflow provisions the baseline .NET 10 SDK/runtime `10.0.404` and then the
+consumer SDK pinned in `global.json`. Add
 `Mauve.Governance.Testing.Analyzers` and the framework adapter to the test
 project; add `Mauve.Governance.Logging.Analyzers` where logging analysis is
-wanted. No consumer framework other than `net10.0` is verified; a `net11.0`
-test project and SDK 11 are unverified, so run the Tool from a Governance
-checkout with its own SDK. The `.editorconfig` only configures diagnostics: the consumer must
-require its own project build to enforce them.
+wanted. The package carries Tool assets for both .NET 10 and 11, but this
+end-to-end consumer fixture exercises MSTest on .NET 10 only. The `.editorconfig`
+only configures diagnostics: the consumer must require its own project build
+to enforce them.
 
 The package-reference pattern used by the local MSTest consumer is:
 
 ```xml
 <ItemGroup>
   <PackageReference Include="MSTest" Version="4.5.1" />
-  <PackageReference Include="Mauve.Governance.Testing.MSTest" Version="0.14.0" />
-  <PackageReference Include="Mauve.Governance.Testing.Analyzers" Version="0.14.0" />
-  <PackageReference Include="Mauve.Governance.Logging.Analyzers" Version="0.14.0" />
-  <PackageReference Include="Mauve.Governance.Testing.TrxLogger" Version="0.14.0" />
+  <PackageReference Include="Mauve.Governance.Testing.MSTest" Version="0.15.0" />
+  <PackageReference Include="Mauve.Governance.Testing.Analyzers" Version="0.15.0" />
+  <PackageReference Include="Mauve.Governance.Logging.Analyzers" Version="0.15.0" />
+  <PackageReference Include="Mauve.Governance.Testing.TrxLogger" Version="0.15.0" />
 </ItemGroup>
 ```
 
@@ -182,21 +183,26 @@ gates separately before claiming product readiness.
 
 ## Published/hosted bootstrap (not yet verified)
 
-Once a trusted package release and approved feed are provisioned, install
-the exact published `Mauve.Governance.Tool` version and use the same
-`init --check`, review and `validate` sequence described above. Hosted
-NuGet-dependent policy checks are disabled unless the Actions variable
+The planned private feed is GitHub Packages:
+`https://nuget.pkg.github.com/mauve/index.json`. Once a package version is
+published there, grant the consumer access, configure that source and install
+the exact `Mauve.Governance.Tool` version using the same `init --check`,
+review and `validate` sequence described above. NuGet.org staging is not a
+restore feed; its staged packages must be promoted before a public NuGet
+restore can use them.
+
+Hosted NuGet-dependent policy checks are disabled unless the Actions variable
 `GOVERNANCE_HOSTED_ENABLED` is exactly `true`. Update PR automation is
 disabled unless `GOVERNANCE_RELEASE_UPDATES_ENABLED` is exactly `true`;
 neither opt-in makes an unpublished package or unverified App operational.
-Do not configure or advertise
-scheduled update PR automation until the release workflow, GitHub App
-permissions and a hosted update run have been verified.
+Do not configure or advertise scheduled update PR automation until the
+release workflow, GitHub App permissions and a hosted update run have been
+verified.
 
 ## Existing Governance installation
 
 Use a trusted newer tool to run `governance update --root <repository>
---check`, then `--apply` in a review branch. The known 0.2.0-0.13.0
+--check`, then `--apply` in a review branch. Known 0.2.0-0.14.0
 ownership manifests migrate to the current bundle; edited *owned* files
 are replaced in the proposed diff, while any file absent from the old
 manifest remains outside Governance ownership. An unknown schema, an

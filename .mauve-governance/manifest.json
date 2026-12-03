@@ -1,10 +1,10 @@
 {
   "SchemaVersion": 2,
-  "BundleVersion": "0.14.0",
+  "BundleVersion": "0.15.0",
   "Files": [
     {
       "Path": ".config/dotnet-tools.json",
-      "Sha256": "E6C400EECAD06D742DFD65E36DF4F57857FFCD3007F2680A89B6B0B9DDF22A99"
+      "Sha256": "9F440E1AFBF220B962248B42E9B23365A7AAC4D412D36F0E08C7653106EFCAC3"
     },
     {
       "Path": ".editorconfig",
@@ -32,7 +32,7 @@
     },
     {
       "Path": ".github/workflows/governance-policy.yml",
-      "Sha256": "FA9111382EBCA876253CB9DC35305806CBAB102BAF299C2BF0D10794C83D4D4F"
+      "Sha256": "24B3144277385822DFCB39DB40AB047B0B84AD113C467E9C8FF701B537B8CB07"
     },
     {
       "Path": ".github/workflows/governance-update.yml",
