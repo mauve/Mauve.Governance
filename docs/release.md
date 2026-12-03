@@ -129,6 +129,14 @@ primary packages to GitHub Packages. A maintainer reported successful
 validation and promotion. All 12 public NuGet packages restored from a fresh
 cache, their repository signatures verified, and their unsigned payloads
 matched the release bundle. A hosted consumer restore remains unverified.
+The 0.15.0 bundle did not retain product TRX reports; its traceability index
+is source-only and must not be presented as executed test evidence.
+
+Future bundles retain the six core product-suite TRX files, the Tool's merged
+test-evidence report, a per-ledger-requirement observation report and the
+validation ledger. Unobserved and skipped-only requirements remain
+`NotObserved`; ledger entries can also describe fixtures. Framework fixture,
+AOT and other process checks are separate from the core product TRX report.
 
 The external policy job is disabled unless the Actions variable
 `GOVERNANCE_HOSTED_ENABLED` is exactly `true`. Update PR automation is

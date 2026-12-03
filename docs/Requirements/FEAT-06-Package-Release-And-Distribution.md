@@ -43,7 +43,9 @@ expected set, version, contents and dependency metadata. Malformed, missing,
 unexpected or unverifiable artifacts MUST stop release preparation. The
 release bundle MUST provide enough package, dependency, license,
 vulnerability, source traceability, checksum and provenance evidence for
-maintainers to review before publication or promotion.
+maintainers to review before publication or promotion. Executed product tests
+MUST be accompanied by metadata-bearing run reports and per-requirement
+observations; missing or skipped-only observations MUST NOT appear as passes.
 
 **Acceptance:** package-verifier tests cover valid and invalid package sets;
 release-evidence tests cover SPDX dependencies and fail on reported
