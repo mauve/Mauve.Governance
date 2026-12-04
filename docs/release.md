@@ -47,6 +47,22 @@ the end-to-end local consumer check. This repository pins SDK `11.0.100`;
 the hosted workflows also install SDK/runtime `10.0.404` for .NET 10 builds
 and test execution.
 
+## Independent package reproducibility check
+
+Run `bash tests/verify-package-reproducibility.sh` to build all 12 packages
+and 12 symbol packages from two clean clones of the current commit at
+different absolute paths, each with separate package, HTTP and CLI-home
+caches. An optional version argument supplies the release version.
+The script compares archive SHA-256 values and fails on any difference.
+Its hash lists remain under `artifacts/package-reproducibility/` for
+inspection. The clones and caches use a separate temporary directory outside
+the repository, so source discovery does not include duplicate test sources.
+
+Product CI retains the two hash lists as the `package-reproducibility`
+artifact. The release workflow runs the same check with the tag-derived
+version before publication. This tests repeatability on the selected runner,
+not reproducibility across different operating systems or SDK versions.
+
 ## Using packages from a local feed
 
 For first consumer work before publication, pack the Tool and its

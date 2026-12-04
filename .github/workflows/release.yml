@@ -131,6 +131,10 @@ jobs:
           ) > "$RUNNER_TEMP/package-hashes-second"
           diff -u "$RUNNER_TEMP/package-hashes-first" "$RUNNER_TEMP/package-hashes-second"
           cp artifacts/package-output/* artifacts/release/
+      - name: Verify independent package builds
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: bash tests/verify-package-reproducibility.sh "$VERSION"
       - name: Smoke test both packaged Tool frameworks
         env:
           VERSION: ${{ steps.release.outputs.version }}
