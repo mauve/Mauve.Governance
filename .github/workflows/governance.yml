@@ -54,6 +54,13 @@ jobs:
       - run: bash tests/verify-release-updater.sh
       - run: bash tests/verify-update-pr.sh
       - run: bash tests/verify-local-consumer.sh
+      - run: bash tests/verify-package-reproducibility.sh
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: package-reproducibility
+          path: artifacts/package-reproducibility/*/*.sha256
+          if-no-files-found: warn
       - run: dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- validate --root .
       - run: |
           dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- generate --root . --output artifacts/traceability.json
