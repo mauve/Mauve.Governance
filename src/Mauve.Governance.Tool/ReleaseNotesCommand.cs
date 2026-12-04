@@ -1,11 +1,12 @@
-using System.CommandLine;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Mauve.Cli.Declarations;
 
 namespace Mauve.Governance.Tool;
 
-internal static partial class ReleaseNotesCommand
+[CliCommand("notes", Description = "Validate a release tag and extract its changelog section.")]
+internal sealed partial class ReleaseNotesCommand
 {
     private static readonly Regex TagPattern = new(
         @"\Av(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?\z",
@@ -17,44 +18,20 @@ internal static partial class ReleaseNotesCommand
         @"(?m)^## ",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-    public static Command Create()
-    {
-        var root = new Option<string>("--root")
-        {
-            Description = "Repository containing the annotated release tag and changelog.",
-            Required = true
-        };
-        var tag = new Option<string>("--tag")
-        {
-            Description = "Annotated SemVer release tag, for example v0.15.0.",
-            Required = true
-        };
-        var changelog = new Option<string>("--changelog")
-        {
-            Description = "Path to the Keep a Changelog document (default: CHANGELOG.md)."
-        };
-        var output = new Option<string>("--output")
-        {
-            Description = "Path to write the selected release notes."
-        };
-        var command = new Command("release-notes", "Validate a release tag and extract its changelog section.");
-        command.Options.Add(root);
-        command.Options.Add(tag);
-        command.Options.Add(changelog);
-        command.Options.Add(output);
-        command.SetAction(parse =>
-        {
-            var repository = parse.GetValue(root);
-            var releaseTag = parse.GetValue(tag);
-            if (string.IsNullOrWhiteSpace(repository) || string.IsNullOrWhiteSpace(releaseTag))
-            {
-                return CommandErrors.Usage("Specify --root and --tag.");
-            }
-            return CommandErrors.Execute(() => Run(repository, releaseTag,
-                parse.GetValue(changelog), parse.GetValue(output)));
-        });
-        return command;
-    }
+    [CliArgument("root", Description = "Repository containing the annotated release tag and changelog.")]
+    public string Root { get; init; } = "";
+
+    [CliArgument("tag", Description = "Annotated SemVer release tag, for example v0.16.0.")]
+    public string Tag { get; init; } = "";
+
+    [CliOption("changelog", Description = "Path to the Keep a Changelog document (default: CHANGELOG.md).")]
+    public string? Changelog { get; init; }
+
+    [CliOption("output", Description = "Path to write the selected release notes.")]
+    public string? Output { get; init; }
+
+    [CliHandler]
+    internal int ExecuteCommand() => CommandErrors.Execute(() => Run(Root, Tag, Changelog, Output));
 
     private static int Run(string root, string tag, string? changelogPath, string? outputPath)
     {

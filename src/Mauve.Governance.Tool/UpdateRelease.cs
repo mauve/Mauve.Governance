@@ -30,7 +30,7 @@ internal sealed class ReleaseUpdater
         var outputPath = Environment.GetEnvironmentVariable("GITHUB_OUTPUT");
         if (string.IsNullOrWhiteSpace(outputPath))
         {
-            throw new InvalidDataException("GITHUB_OUTPUT is required for update-release.");
+            throw new InvalidDataException("GITHUB_OUTPUT is required for repo upgrade.");
         }
         try
         {
@@ -147,8 +147,8 @@ internal sealed class ReleaseUpdater
             {
                 throw new InvalidDataException("Verified Governance tool installation did not produce an executable.");
             }
-            await run(executable, ["update", "--root", fullRoot, "--apply"], null, token);
-            await run(executable, ["validate", "--root", fullRoot], null, token);
+            await run(executable, ["repo", "update", fullRoot, "--apply"], null, token);
+            await run(executable, ["repo", "validate", fullRoot], null, token);
             if (ReadInstalledVersion(Path.Combine(fullRoot, ".config/dotnet-tools.json")) != released ||
                 ReadBundleVersion(Path.Combine(fullRoot, Manifest)) != version)
             {

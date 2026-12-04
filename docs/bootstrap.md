@@ -74,18 +74,20 @@ packages without applying source mapping, so also point `NUGET_PACKAGES` (or
 </configuration>
 ```
 
-Use the exact version from `Directory.Build.props` (currently `0.15.0`):
+`Directory.Build.props` currently targets unreleased source version `0.16.0`.
+The 0.15.0 package is the latest published version and does not provide the
+new command tree. After 0.16.0 and Mauve.Cli 1.1.0 are published, use:
 
 ```sh
 export NUGET_PACKAGES="$PWD/artifacts/local-governance-cache-$$"
 mkdir "$NUGET_PACKAGES"
-dotnet tool install Mauve.Governance.Tool --version 0.15.0 \
+dotnet tool install Mauve.Governance.Tool --version 0.16.0 \
   --tool-path "$HOME/.dotnet/tools/governance-local" \
   --configfile /path/to/NuGet.Config
-"$HOME/.dotnet/tools/governance-local/governance" init \
-  --root /path/to/your/repository --profile core --bundle-version 0.15.0
-"$HOME/.dotnet/tools/governance-local/governance" validate \
-  --root /path/to/your/repository
+"$HOME/.dotnet/tools/governance-local/governance" repo init \
+  /path/to/your/repository --profile core --bundle-version 0.16.0
+"$HOME/.dotnet/tools/governance-local/governance" repo validate \
+  /path/to/your/repository
 ```
 
 After `init` has installed the consumer's pinned tool manifest, verify that
@@ -94,7 +96,7 @@ it restores from the same feed/cache mapping:
 ```sh
 cd /path/to/your/repository
 dotnet tool restore --configfile /path/to/NuGet.Config
-dotnet tool run governance -- validate --root .
+dotnet tool run governance -- repo validate .
 ```
 
 If no feed publishes the pinned tool, a consumer can instead run the Tool
@@ -103,10 +105,10 @@ tool manifest then cannot restore, so keep hosted validation disabled:
 
 ```sh
 dotnet run --project /path/to/Mauve.Governance/src/Mauve.Governance.Tool \
-  -f net11.0 -c Release -- validate --root /path/to/your/repository
+  -f net11.0 -c Release -- repo validate /path/to/your/repository
 ```
 
-`init --profile core-requirements` creates any missing
+`repo init --profile core-requirements` creates any missing
 `docs/Requirements/README.md`, `docs/Requirements/Planned/README.md` and
 `docs/validation-gaps.md` starters and never overwrites existing files. If
 feature documents already exist without both lifecycle READMEs, add the
@@ -114,7 +116,7 @@ READMEs first so the documents are validated before enrollment. Review the
 generated ownership manifest and diff, and keep editable feature documents
 and `docs/validation-gaps.md` outside Governance ownership.
 
-`governance validate` also prints planned-work counts; these are design
+`governance repo validate` also prints planned-work counts; these are design
 backlog, not coverage. Add `--strict-planned` to apply the active section and
 per-requirement Security/Acceptance checks to `Planned/` documents (planned
 documents still carry no evidence or traceability).
@@ -169,11 +171,11 @@ import in the consumer:
 ```sh
 dotnet test tests/Your.Tests.csproj --logger governance-trx \
   --results-directory TestResults
-"$HOME/.dotnet/tools/governance-local/governance" test-results \
-  --trx TestResults/governance-<run-id>.trx \
+"$HOME/.dotnet/tools/governance-local/governance" evidence test import \
+  TestResults/governance-<run-id>.trx \
   --output artifacts/test-evidence.json
-"$HOME/.dotnet/tools/governance-local/governance" generate --root . \
-  --output artifacts/traceability.json
+"$HOME/.dotnet/tools/governance-local/governance" evidence source generate . \
+  artifacts/traceability.json
 ```
 
 TRX evidence describes observed outcomes. Generated traceability is
@@ -201,8 +203,8 @@ verified.
 
 ## Existing Governance installation
 
-Use a trusted newer tool to run `governance update --root <repository>
---check`, then `--apply` in a review branch. Known 0.2.0-0.14.0
+Use a trusted newer tool to run `governance repo update <repository>
+--check`, then `--apply` in a review branch. Known 0.2.0-0.15.0
 ownership manifests migrate to the current bundle; edited *owned* files
 are replaced in the proposed diff, while any file absent from the old
 manifest remains outside Governance ownership. An unknown schema, an
@@ -232,7 +234,7 @@ Management and committed lock files. The current `core` gate checks
 managed-file integrity, present feature-document structure and
 active-requirement/source/ledger declarations; it is **not** the full
 policy or observed evidence gate. For run
-evidence use metadata-bearing TRX and `governance test-results`, not the
+evidence use metadata-bearing TRX and `governance evidence test import`, not the
 source-only traceability index.
 
 The copied `.editorconfig` sets the logging and test-metadata analyzer

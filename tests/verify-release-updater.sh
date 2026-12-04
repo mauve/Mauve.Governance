@@ -24,12 +24,12 @@ printf '%s\n' '{"BundleVersion":"0.12.0"}' \
     > "$fixture/consumer/.mauve-governance/manifest.json"
 
 export MOCK_RELEASE_TAG=v0.12.0
-dotnet "$tool" update-release --root "$fixture/consumer"
+dotnet "$tool" repo upgrade "$fixture/consumer"
 grep -qx 'changed=false' "$GITHUB_OUTPUT"
 test "$(wc -l < "$GITHUB_OUTPUT")" -eq 1
 
 export MOCK_RELEASE_TAG=v0.11.0
-if dotnet "$tool" update-release --root "$fixture/consumer" > "$fixture/downgrade.log" 2>&1; then
+if dotnet "$tool" repo upgrade "$fixture/consumer" > "$fixture/downgrade.log" 2>&1; then
     echo 'Downgrade release was accepted.' >&2
     exit 1
 fi
@@ -37,7 +37,7 @@ grep -q 'MG-GOV-0002: Release .* would downgrade' "$fixture/downgrade.log"
 test "$(wc -l < "$GITHUB_OUTPUT")" -eq 1
 
 export MOCK_RELEASE_TAG=invalid
-if dotnet "$tool" update-release --root "$fixture/consumer" > "$fixture/invalid.log" 2>&1; then
+if dotnet "$tool" repo upgrade "$fixture/consumer" > "$fixture/invalid.log" 2>&1; then
     echo 'Malformed release tag was accepted.' >&2
     exit 1
 fi

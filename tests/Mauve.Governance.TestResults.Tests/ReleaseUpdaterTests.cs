@@ -58,8 +58,8 @@ public sealed class ReleaseUpdaterTests
         Assert.Contains(fixture.DownloadedAssets, uri => uri.EndsWith("/4", StringComparison.Ordinal));
         Assert.Equal($"version={RepositorySetup.CurrentBundleVersion}\nchanged=true\n", File.ReadAllText(fixture.Output));
         Assert.Contains(fixture.Calls, call => call.StartsWith($"dotnet tool install Mauve.Governance.Tool --version {RepositorySetup.CurrentBundleVersion} ", StringComparison.Ordinal));
-        Assert.Contains(fixture.Calls, call => call.EndsWith(" update --root " + fixture.Root + " --apply", StringComparison.Ordinal));
-        Assert.Contains(fixture.Calls, call => call.EndsWith(" validate --root " + fixture.Root, StringComparison.Ordinal));
+        Assert.Contains(fixture.Calls, call => call.EndsWith(" repo update " + fixture.Root + " --apply", StringComparison.Ordinal));
+        Assert.Contains(fixture.Calls, call => call.EndsWith(" repo validate " + fixture.Root, StringComparison.Ordinal));
         Assert.Contains(fixture.Calls, call => call.EndsWith(" add -A -- .mauve-governance/update.sh", StringComparison.Ordinal));
         Assert.False(File.Exists(Path.Combine(fixture.Root, ".mauve-governance/update.sh")));
         Assert.DoesNotContain(fixture.Calls, call => call.EndsWith(" add -A -- consumer.txt", StringComparison.Ordinal));
@@ -249,7 +249,8 @@ public sealed class ReleaseUpdaterTests
                 Assert.Contains("Mauve.Governance.*", config);
                 Assert.Contains("nuget.org/v3/index.json", config);
             }
-            else if (file.StartsWith(Root, StringComparison.Ordinal) && args[0] == "update" && ApplyUpdate)
+            else if (file.StartsWith(Root, StringComparison.Ordinal) &&
+                args is ["repo", "update", _, "--apply"] && ApplyUpdate)
             {
                 if (!File.Exists(Path.Combine(Root, "docs/validation-gaps.md")))
                 {

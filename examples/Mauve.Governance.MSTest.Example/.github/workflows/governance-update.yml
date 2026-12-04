@@ -31,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           dotnet tool restore
-          dotnet tool run governance -- update-release --root .
+          dotnet tool run governance -- repo upgrade .
       - if: steps.update.outputs.changed == 'true'
         id: app
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2

@@ -27,7 +27,7 @@ The framework's hosted gate builds the Tool from source instead.
 Additional policy
 profile modules, full analyzers, hosted update
 rollout and protected
-environment checks are **PLANNED**. `governance validate` checks currently
+environment checks are **PLANNED**. `governance repo validate` checks currently
 managed files and present feature-document structure; it MUST NOT be
 represented as full policy validation.
 
@@ -88,7 +88,7 @@ tests, status, diagnostic/metrics and architecture updates. Numeric
 and link to affected features; an ADR does not own a requirement.
 Both installed profiles MUST check fresh source declarations against active
 requirements and an editable `docs/validation-gaps.md` ledger in their
-enabled validation gate. Local-only consumers MUST run `governance validate`
+enabled validation gate. Local-only consumers MUST run `governance repo validate`
 before accepting changes; an explicitly disabled hosted job is not a
 passing or required CI gate. Each active requirement MUST have a ledger row and
 either a declared C# source test or a validated repository-local alternative
@@ -122,7 +122,7 @@ environment, artifact identity and actual outcome for manual runs.
 Missing tests and unavailable environments MUST remain distinct from
 passing evidence. That merger is **report-only** until a separately
 implemented release gate is selected; it is not supplied by the
-TRX-only `test-results` command.
+TRX-only `evidence test import` command.
 **Parser/merge and VSTest trait logger with local pass/fail/skip/rerun
 verification for all four fixture frameworks: IMPLEMENTED locally.
 Manual reports, release-time merger and protected hosted evidence:

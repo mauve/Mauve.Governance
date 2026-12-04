@@ -41,7 +41,7 @@ Those repository checks do not prove product-consumer or protected evidence.
 The full policy validator, profile schema,
 hosted update-PR verification and protected runner-outcome coverage remain
 planned;
-`governance validate` must not be used as a full Governance policy gate.
+`governance repo validate` must not be used as a full Governance policy gate.
 
 ## Evidence layers
 
@@ -71,7 +71,7 @@ files. A consumer without an installed workflow cannot self-discover new
 releases; the bundled scheduled/manual workflow is disabled until
 `GOVERNANCE_RELEASE_UPDATES_ENABLED=true`. Once explicitly enabled against
 a published release, it calls the pinned Tool's
-`update-release` command to verify release digests, install the exact
+`repo upgrade` command to verify release digests, install the exact
 released Tool, reconcile owned paths and stage a validated diff in a
 read-only checkout. The workflow requests a least-privilege GitHub App
 token only afterward to propose a PR. The former shell updater is not

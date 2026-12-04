@@ -45,6 +45,23 @@ for project in "${packages[@]}"; do
     dotnet pack "$project" --configuration Release --output "$feed" --verbosity quiet
 done
 
+cli_mapping=""
+if [[ -n "${MAUVE_CLI_FEED:-}" ]]; then
+    if [[ ! -d "$MAUVE_CLI_FEED" ]]; then
+        echo "MAUVE_CLI_FEED is not a directory: $MAUVE_CLI_FEED" >&2
+        exit 1
+    fi
+    shopt -s nullglob
+    cli_packages=("$MAUVE_CLI_FEED"/Mauve.Cli*.nupkg)
+    shopt -u nullglob
+    if (( ${#cli_packages[@]} == 0 )); then
+        echo "MAUVE_CLI_FEED contains no Mauve.Cli package." >&2
+        exit 1
+    fi
+    cp "${cli_packages[@]}" "$feed/"
+    cli_mapping='    <package pattern="Mauve.Cli*" />'
+fi
+
 cat > "$work/NuGet.Config" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
@@ -56,6 +73,7 @@ cat > "$work/NuGet.Config" <<EOF
   <packageSourceMapping>
     <packageSource key="governance-local">
       <package pattern="Mauve.Governance.*" />
+$cli_mapping
     </packageSource>
     <packageSource key="nuget.org">
       <package pattern="*" />
@@ -175,7 +193,7 @@ for profile in core core-requirements; do
     consumer="$work/$profile"
     seed_consumer "$profile"
 
-    if "$tool" init --root "$consumer" --profile "$profile" \
+    if "$tool" repo init "$consumer" --profile "$profile" \
         --bundle-version "$version" --check; then
         echo "Expected the first $profile init --check to report pending files." >&2
         exit 1
@@ -187,14 +205,14 @@ for profile in core core-requirements; do
         fi
     fi
 
-    "$tool" init --root "$consumer" --profile "$profile" --bundle-version "$version"
-    "$tool" validate --root "$consumer"
+    "$tool" repo init "$consumer" --profile "$profile" --bundle-version "$version"
+    "$tool" repo validate "$consumer"
 
     project="$consumer/Consumer.Tests.csproj"
     (
         cd "$consumer"
         dotnet tool restore --configfile "$work/NuGet.Config" --verbosity quiet
-        dotnet tool run governance -- validate --root .
+        dotnet tool run governance -- repo validate .
         dotnet restore "$project" --configfile "$work/NuGet.Config" \
             --packages "$NUGET_PACKAGES" --verbosity quiet
         dotnet test "$project" --no-restore --logger governance-trx \
@@ -208,7 +226,7 @@ for profile in core core-requirements; do
         exit 1
     fi
     report="$consumer/test-evidence.json"
-    "$tool" test-results --trx "${trx_files[0]}" --output "$report"
+    "$tool" evidence test import "${trx_files[0]}" --output "$report"
     jq -e '
         .Runs | length == 1
     ' "$report" >/dev/null
@@ -220,7 +238,7 @@ for profile in core core-requirements; do
     ' "$report" >/dev/null
 
     traceability="$consumer/traceability.json"
-    "$tool" generate --root "$consumer" --output "$traceability"
+    "$tool" evidence source generate "$consumer" "$traceability"
     jq -e '
         [.features[].id] | index("FEAT-Consumer") != null
     ' "$traceability" >/dev/null
@@ -235,8 +253,8 @@ This file must survive a no-op Governance update.
 EOF
     before="$(find "$consumer/docs/Requirements" -type f -print0 |
         sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md")"
-    "$tool" update --root "$consumer" --check
-    "$tool" update --root "$consumer" --apply
+    "$tool" repo update "$consumer" --check
+    "$tool" repo update "$consumer" --apply
     after="$(find "$consumer/docs/Requirements" -type f -print0 |
         sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md")"
     if [[ "$before" != "$after" ]]; then

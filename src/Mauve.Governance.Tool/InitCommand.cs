@@ -1,47 +1,26 @@
-using System.CommandLine;
+using Mauve.Cli.Declarations;
 
 namespace Mauve.Governance.Tool;
 
-internal static class InitCommand
+[CliCommand("init", Description = "Enroll a repository in the selected governance profile.")]
+internal sealed partial class InitCommand
 {
-    public static Command Create()
-    {
-        var root = new Option<string>("--root")
-        {
-            Description = "Repository directory to enroll.",
-            Required = true
-        };
-        var profile = new Option<string>("--profile")
-        {
-            Description = "Policy profile: core or core-requirements.",
-            Required = true
-        };
-        var version = new Option<string>("--bundle-version")
-        {
-            Description = "Exact current governance bundle version to install.",
-            Required = true
-        };
-        var check = new Option<bool>("--check")
-        {
-            Description = "Preview enrollment without writing files."
-        };
-        var command = new Command("init", "Enroll a repository in the selected governance profile.");
-        command.Options.Add(root);
-        command.Options.Add(profile);
-        command.Options.Add(version);
-        command.Options.Add(check);
-        command.SetAction(parse =>
-        {
-            var path = parse.GetValue(root);
-            var selected = parse.GetValue(profile);
-            var bundle = parse.GetValue(version);
-            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(selected) ||
-                bundle != RepositorySetup.CurrentBundleVersion)
-            {
-                return CommandErrors.Usage("Specify --root, --profile and the current --bundle-version.");
-            }
-            return CommandErrors.Execute(() => RepositorySetup.Run("init", path, parse.GetValue(check), selected, bundle));
-        });
-        return command;
-    }
+    [CliArgument("root", Description = "Repository directory to enroll.")]
+    public string Root { get; init; } = "";
+
+    [CliOption("profile", IsRequired = true, Description = "Policy profile: core or core-requirements.")]
+    public string Profile { get; init; } = "";
+
+    [CliOption("bundle-version", IsRequired = true, Description = "Exact current governance bundle version to install.")]
+    public string BundleVersion { get; init; } = "";
+
+    [CliOption("check", Description = "Preview enrollment without writing files.")]
+    public bool Check { get; init; }
+
+    [CliHandler]
+    internal int Run() =>
+        string.IsNullOrWhiteSpace(Root) || string.IsNullOrWhiteSpace(Profile) ||
+        BundleVersion != RepositorySetup.CurrentBundleVersion
+            ? CommandErrors.Usage("Specify a repository, profile and the current --bundle-version.")
+            : CommandErrors.Execute(() => RepositorySetup.Run("init", Root, Check, Profile, BundleVersion));
 }

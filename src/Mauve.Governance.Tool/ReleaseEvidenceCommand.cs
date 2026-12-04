@@ -1,4 +1,3 @@
-using System.CommandLine;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -6,36 +5,38 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using Mauve.Cli.Declarations;
 
 namespace Mauve.Governance.Tool;
 
-internal static class ReleaseEvidenceCommand
+[CliCommand("evidence", Description = "Create a license inventory and SPDX SBOM from release packages and dependency reports.")]
+internal sealed partial class ReleaseEvidenceCommand
 {
     private static readonly Regex IdentityPattern = new(
         @"\A[A-Za-z0-9][A-Za-z0-9._-]*\z", RegexOptions.CultureInvariant);
     private static readonly JsonSerializerOptions OutputOptions = new() { WriteIndented = true };
 
-    public static Command Create()
-    {
-        var directory = Required("--directory", "Release directory containing packages and dependency reports.");
-        var cache = Required("--package-cache", "NuGet global packages directory used by the restore.");
-        var manifest = Required("--manifest", "Package manifest describing the release package IDs.");
-        var version = Required("--version", "Exact release package version.");
-        var name = Required("--name", "Human-readable release name.");
-        var repository = Required("--repository", "HTTPS repository URL used as the SPDX namespace.");
-        var command = new Command("release-evidence", "Create a license inventory and SPDX SBOM from release packages and dependency reports.");
-        foreach (var option in new[] { directory, cache, manifest, version, name, repository })
-        {
-            command.Options.Add(option);
-        }
-        command.SetAction(parse => CommandErrors.Execute(() => Run(
-            parse.GetValue(directory)!, parse.GetValue(cache)!, parse.GetValue(manifest)!,
-            parse.GetValue(version)!, parse.GetValue(name)!, parse.GetValue(repository)!)));
-        return command;
-    }
+    [CliArgument("directory", Description = "Release directory containing packages and dependency reports.")]
+    public string ReleaseDirectory { get; init; } = "";
 
-    private static Option<string> Required(string name, string description) =>
-        new(name) { Description = description, Required = true };
+    [CliOption("cache", IsRequired = true, Description = "NuGet global packages directory used by the restore.")]
+    public string Cache { get; init; } = "";
+
+    [CliOption("manifest", IsRequired = true, Description = "Package manifest describing the release package IDs.")]
+    public string Manifest { get; init; } = "";
+
+    [CliOption("version", IsRequired = true, Description = "Exact release package version.")]
+    public string Version { get; init; } = "";
+
+    [CliOption("name", IsRequired = true, Description = "Human-readable release name.")]
+    public string Name { get; init; } = "";
+
+    [CliOption("repository", IsRequired = true, Description = "HTTPS repository URL used as the SPDX namespace.")]
+    public string Repository { get; init; } = "";
+
+    [CliHandler]
+    internal int ExecuteCommand() =>
+        CommandErrors.Execute(() => Run(ReleaseDirectory, Cache, Manifest, Version, Name, Repository));
 
     private static int Run(string directory, string cache, string manifestPath, string version, string name, string repository)
     {

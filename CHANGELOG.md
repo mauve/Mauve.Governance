@@ -6,6 +6,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Replace the flat System.CommandLine interface with the declarative Mauve.Cli
+  command tree; the current source bundle advances to 0.16.0.
+
 ## [0.15.0] - 2026-12-03
 
 ### Added

@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts/release
-          version="$(dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build --no-restore -- release-notes --root . --tag "$TAG" --output artifacts/release/release-notes.md)"
+          version="$(dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build --no-restore -- maintainer release notes . "$TAG" --output artifacts/release/release-notes.md)"
           git merge-base --is-ancestor HEAD origin/main
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Require protected NuGet staging environment
@@ -73,9 +73,9 @@ jobs:
           mapfile -t trx_files < <(find "$RUNNER_TEMP/governance-test-results" -maxdepth 1 -type f -name 'governance-*.trx' | LC_ALL=C sort)
           test "${#trx_files[@]}" -eq 6
           trx_args=()
-          for file in "${trx_files[@]}"; do trx_args+=(--trx "$file"); done
+          for file in "${trx_files[@]}"; do trx_args+=("$file"); done
           dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build --no-restore -- \
-            test-results "${trx_args[@]}" --output artifacts/release/test-evidence.json
+            evidence test import "${trx_args[@]}" --output artifacts/release/test-evidence.json
           bash tests/requirement-evidence.sh artifacts/release/test-evidence.json \
             docs/validation-gaps.md artifacts/release/requirements-evidence.json
           cp "${trx_files[@]}" artifacts/release/
@@ -91,9 +91,9 @@ jobs:
           bash tests/verify-release-updater.sh
           bash tests/verify-update-pr.sh
           bash tests/verify-local-consumer.sh
-          dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- validate --root .
+          dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- repo validate .
           dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build --no-restore -- \
-            generate --root . --output artifacts/release/traceability.json
+            evidence source generate . artifacts/release/traceability.json
       - name: Pack and verify exact package set
         env:
           VERSION: ${{ steps.release.outputs.version }}
@@ -110,8 +110,7 @@ jobs:
           test "$(find artifacts/package-output -maxdepth 1 -name '*.nupkg' ! -name '*.snupkg' | wc -l)" -eq 12
           test "$(find artifacts/package-output -maxdepth 1 -name '*.snupkg' | wc -l)" -eq 12
           dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- \
-            verify-packages --directory artifacts/package-output --version "$VERSION" \
-            --manifest eng/package-manifest.json
+            maintainer packages verify artifacts/package-output "$VERSION" eng/package-manifest.json
           repack="$RUNNER_TEMP/governance-package-repack"
           mkdir -p "$repack"
           dotnet pack Mauve.Governance.slnx -c Release --no-build --no-restore \
@@ -151,7 +150,7 @@ jobs:
           for framework in net10.0 net11.0; do
             dotnet tool install Mauve.Governance.Tool --version "$VERSION" --framework "$framework" \
               --tool-path "$smoke/$framework" --configfile "$smoke/NuGet.Config"
-            "$smoke/$framework/governance" release-evidence --help
+            "$smoke/$framework/governance" maintainer release evidence --help
           done
       - name: Create dependency and release evidence
         env:
@@ -161,8 +160,8 @@ jobs:
           dotnet package list --project Mauve.Governance.slnx --no-restore --include-transitive --format json > artifacts/release/dependencies.json
           dotnet package list --project Mauve.Governance.slnx --no-restore --include-transitive --vulnerable --format json > artifacts/release/vulnerabilities.json
           dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build --no-restore -- \
-            release-evidence --version "$VERSION" --directory artifacts/release \
-            --package-cache "$NUGET_PACKAGES" --manifest eng/package-manifest.json \
+            maintainer release evidence artifacts/release --version "$VERSION" \
+            --cache "$NUGET_PACKAGES" --manifest eng/package-manifest.json \
             --name Mauve.Governance --repository "https://github.com/$GITHUB_REPOSITORY"
           jq -n --arg version "$VERSION" --arg commit "$GITHUB_SHA" \
             --arg repository "$GITHUB_REPOSITORY" \

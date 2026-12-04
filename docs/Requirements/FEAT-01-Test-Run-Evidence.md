@@ -2,7 +2,7 @@
 
 ## Status
 
-**PARTIAL**. The TRX reader, merge library, `test-results` subcommand and
+**PARTIAL**. The TRX reader, merge library, `evidence test import` command and
 metadata-bearing VSTest logger are implemented locally. Real MSTest,
 xUnit v2/v3 and NUnit runs verify parameterized pass/fail, skips and reruns.
 Protected hosted execution and artifact provenance remain planned.

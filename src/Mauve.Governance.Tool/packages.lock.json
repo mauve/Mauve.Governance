@@ -2,11 +2,20 @@
   "version": 2,
   "dependencies": {
     "net10.0": {
-      "System.CommandLine": {
+      "Mauve.Cli": {
         "type": "Direct",
-        "requested": "[2.0.13, )",
-        "resolved": "2.0.13",
-        "contentHash": "TIO2lMV+sSP7WW7pD/oCRHD9ENWY+jqwXmYzgks3R46cEdDzwjQOAhsiBn+M3EegfGjgTpa2h+eIrcU+AM2k6A=="
+        "requested": "[1.1.0, )",
+        "resolved": "1.1.0",
+        "contentHash": "VllxvWaIHFFcYBFb+YXZ4XLO6DDnVMwTW99aN9iJjgnh7BS5eYdNaO3QZnCjlLxnvkc8LxuCM9k1KT3PsX517A=="
+      },
+      "Mauve.Cli.Generators": {
+        "type": "Direct",
+        "requested": "[1.1.0, )",
+        "resolved": "1.1.0",
+        "contentHash": "V98QQWL6bEnXdmbYClHGui7Neeo+LN9u08da7yjJDKQqvfTgU/7Dou/iLAuDAF6b7Nz2RvFaRbTTCQdN/310+A==",
+        "dependencies": {
+          "Mauve.Cli": "[1.1.0]"
+        }
       },
       "Microsoft.CodeAnalysis.Analyzers": {
         "type": "Transitive",
@@ -54,11 +63,20 @@
       }
     },
     "net11.0": {
-      "System.CommandLine": {
+      "Mauve.Cli": {
         "type": "Direct",
-        "requested": "[2.0.13, )",
-        "resolved": "2.0.13",
-        "contentHash": "TIO2lMV+sSP7WW7pD/oCRHD9ENWY+jqwXmYzgks3R46cEdDzwjQOAhsiBn+M3EegfGjgTpa2h+eIrcU+AM2k6A=="
+        "requested": "[1.1.0, )",
+        "resolved": "1.1.0",
+        "contentHash": "VllxvWaIHFFcYBFb+YXZ4XLO6DDnVMwTW99aN9iJjgnh7BS5eYdNaO3QZnCjlLxnvkc8LxuCM9k1KT3PsX517A=="
+      },
+      "Mauve.Cli.Generators": {
+        "type": "Direct",
+        "requested": "[1.1.0, )",
+        "resolved": "1.1.0",
+        "contentHash": "V98QQWL6bEnXdmbYClHGui7Neeo+LN9u08da7yjJDKQqvfTgU/7Dou/iLAuDAF6b7Nz2RvFaRbTTCQdN/310+A==",
+        "dependencies": {
+          "Mauve.Cli": "[1.1.0]"
+        }
       },
       "Microsoft.CodeAnalysis.Analyzers": {
         "type": "Transitive",

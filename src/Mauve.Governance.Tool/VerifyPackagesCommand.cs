@@ -1,14 +1,15 @@
-using System.CommandLine;
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using Mauve.Cli.Declarations;
 
 namespace Mauve.Governance.Tool;
 
-internal static class VerifyPackagesCommand
+[CliCommand("verify", Description = "Validate package sets and contents against a JSON manifest.")]
+internal sealed partial class VerifyPackagesCommand
 {
     private const int MaximumManifestBytes = 1024 * 1024;
     private const int MaximumPackages = 128;
@@ -44,42 +45,18 @@ internal static class VerifyPackagesCommand
         public string? Version { get; set; }
     }
 
-    public static Command Create()
-    {
-        var directory = new Option<string>("--directory")
-        {
-            Description = "Directory containing the packages to inspect.",
-            Required = true
-        };
-        var version = new Option<string>("--version")
-        {
-            Description = "Exact expected NuGet package version.",
-            Required = true
-        };
-        var manifest = new Option<string>("--manifest")
-        {
-            Description = "Versioned JSON rules manifest describing the complete package set.",
-            Required = true
-        };
-        var command = new Command("verify-packages", "Validate package sets and contents against a JSON manifest.");
-        command.Options.Add(directory);
-        command.Options.Add(version);
-        command.Options.Add(manifest);
-        command.SetAction(parse =>
-        {
-            var packageDirectory = parse.GetValue(directory);
-            var packageVersion = parse.GetValue(version);
-            var manifestPath = parse.GetValue(manifest);
-            if (string.IsNullOrWhiteSpace(packageDirectory) ||
-                string.IsNullOrWhiteSpace(packageVersion) ||
-                string.IsNullOrWhiteSpace(manifestPath))
-            {
-                return CommandErrors.Usage("Specify --directory, --version and --manifest.");
-            }
-            return CommandErrors.Execute(() => Run(packageDirectory, packageVersion, manifestPath));
-        });
-        return command;
-    }
+    [CliArgument("directory", Description = "Directory containing the packages to inspect.")]
+    public string PackageDirectory { get; init; } = "";
+
+    [CliArgument("version", Description = "Exact expected NuGet package version.")]
+    public string PackageVersion { get; init; } = "";
+
+    [CliArgument("manifest", Description = "Versioned JSON rules manifest describing the complete package set.")]
+    public string Manifest { get; init; } = "";
+
+    [CliHandler]
+    internal int ExecuteCommand() =>
+        CommandErrors.Execute(() => Run(PackageDirectory, PackageVersion, Manifest));
 
     private static int Run(string directory, string version, string manifestPath)
     {

@@ -4,7 +4,11 @@
     <ProjectReference Include="..\Mauve.Governance.TestResults\Mauve.Governance.TestResults.csproj" />
     <ProjectReference Include="..\Mauve.Governance.Traceability\Mauve.Governance.Traceability.csproj" />
     <ProjectReference Include="..\Mauve.Governance.Requirements\Mauve.Governance.Requirements.csproj" />
-    <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="Mauve.Cli" />
+    <PackageReference Include="Mauve.Cli.Generators"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

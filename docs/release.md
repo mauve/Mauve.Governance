@@ -1,9 +1,10 @@
 # Package, consumer and release readiness
 
 `Directory.Build.props` versions the .NET Tool, libraries, analyzers and
-framework adapters together. The current bundle is `0.15.0`. This repository
-can build and pack packages locally. Version 0.15.0 is available on public
-GitHub Packages and NuGet.org.
+framework adapters together. The current source version is `0.16.0`; the
+latest published version is `0.15.0`. Mauve.Cli 1.1.0 is not yet published,
+so restoring the current source requires a locally verified package feed.
+Version 0.15.0 is available on public GitHub Packages and NuGet.org.
 The release workflow is opt-in and requires
 external feed, identity and environment configuration before it can run.
 
@@ -80,7 +81,8 @@ and `Mauve.Governance.Testing.Analyzers` in its test project, plus
 `Mauve.Governance.Testing.TrxLogger` for metadata-bearing TRX. Add
 `Mauve.Governance.Logging.Analyzers` where structured logging diagnostics
 are wanted. Run a real `dotnet test --logger governance-trx` and import the
-emitted TRX using `governance test-results`. Run `governance generate`
+emitted TRX using `governance evidence test import`. Run
+`governance evidence source generate`
 separately for source-only declaration traceability. The generated index
 never substitutes for executed test metadata and outcomes.
 
@@ -100,7 +102,7 @@ requires authentication to restore them even when public. The 0.15.0 release
 bundle's `privateFeed` field names this public feed; future bundles use
 `githubFeed` instead.
 
-The `release-evidence` Tool command reads the package manifest and the
+The `maintainer release evidence` Tool command reads the package manifest and the
 `dotnet package list` dependency and vulnerability JSON reports. It rejects
 reported vulnerabilities and missing release-package license expressions,
 then writes a license inventory and SPDX SBOM. The inventory includes
@@ -170,9 +172,9 @@ advertise scheduled updates as working before those prerequisites and a
 real hosted run are observed. Local `update --check` and `update --apply`
 are local reconciliation only; neither opens a PR.
 
-`governance validate` checks the current managed-file integrity and present
+`governance repo validate` checks the current managed-file integrity and present
 feature-document/source/ledger declarations. It is not complete policy
 validation, an analyzer build gate, an observed test-results import, or a
 release-readiness verdict. The editable validation ledger and automated
 TRX report remain separate evidence inputs; a future release-time merger is
-not supplied by the Tool's `test-results` command.
+not supplied by the Tool's `evidence test import` command.

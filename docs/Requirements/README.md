@@ -66,7 +66,7 @@ When a feature is removed or superseded, record the replacement and migration
 in an ADR/retirement note and adjust references and gates; do not silently
 reuse IDs or present archived requirements as current.
 
-**Current enforcement:** `governance validate` checks required sections,
+**Current enforcement:** `governance repo validate` checks required sections,
 per-requirement Security/Acceptance lines, matching owning feature headings,
 duplicate IDs across active/planned documents and explicit PLANNED markers
 when this layout is present. It parses structural Markdown headings (including
