@@ -54,8 +54,9 @@ and 12 symbol packages from two clean clones of the current commit at
 different absolute paths, each with separate package, HTTP and CLI-home
 caches. An optional version argument supplies the release version.
 The script compares archive SHA-256 values and fails on any difference.
-Its working files and hash lists remain under
-`artifacts/package-reproducibility/` for inspection.
+Its hash lists remain under `artifacts/package-reproducibility/` for
+inspection. The clones and caches use a separate temporary directory outside
+the repository, so source discovery does not include duplicate test sources.
 
 Product CI retains the two hash lists as the `package-reproducibility`
 artifact. The release workflow runs the same check with the tag-derived

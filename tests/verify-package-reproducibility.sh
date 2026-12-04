@@ -5,7 +5,9 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 commit="$(git -C "$root" rev-parse HEAD)"
 repository="$(git -C "$root" remote get-url origin)"
 mkdir -p "$root/artifacts/package-reproducibility"
-work="$(mktemp -d "$root/artifacts/package-reproducibility/run.XXXXXXXX")"
+evidence="$(mktemp -d "$root/artifacts/package-reproducibility/run.XXXXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/governance-repro.XXXXXXXX")"
+trap 'rm -rf -- "$work"' EXIT
 version_args=()
 if [[ $# -gt 1 ]]; then
     echo "Usage: $0 [version]" >&2
@@ -36,10 +38,10 @@ for checkout in first second; do
         cd "$work/$checkout/output"
         test "$(find . -maxdepth 1 -name '*.nupkg' | wc -l)" -eq 12
         test "$(find . -maxdepth 1 -name '*.snupkg' | wc -l)" -eq 12
-        sha256sum ./*.nupkg ./*.snupkg | LC_ALL=C sort -k2 > "$work/$checkout.sha256"
+        sha256sum ./*.nupkg ./*.snupkg | LC_ALL=C sort -k2 > "$evidence/$checkout.sha256"
     )
 done
 
-diff -u "$work/first.sha256" "$work/second.sha256"
+diff -u "$evidence/first.sha256" "$evidence/second.sha256"
 printf 'Verified 12 packages and 12 symbol packages from independent checkouts and caches at %s.\n' "$commit"
-printf 'Comparison evidence: %s\n' "$work"
+printf 'Comparison evidence: %s\n' "$evidence"
