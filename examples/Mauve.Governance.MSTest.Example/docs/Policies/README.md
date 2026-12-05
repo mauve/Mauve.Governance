@@ -2,7 +2,7 @@
 
 > **Managed file: do not edit directly.** Mauve.Governance replaces this
 > guide during updates. Propose generic changes to the
-> [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/templates/docs/governance.md);
+> [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md);
 > put repository-specific rules in separate `POL-*.md` files.
 
 Create `docs/Policies/POL-XXXX-Name-Of-Policy.md` for a local rule or for

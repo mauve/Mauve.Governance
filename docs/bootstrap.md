@@ -2,7 +2,7 @@
 
 The [Mauve.Governance Policy](governance.md) is authoritative in this
 repository. Consumer-facing policy, skills, agents and
-workflows installed by the tool originate from embedded `src/templates/`
+workflows installed by the tool originate from embedded `src/Mauve.Governance.Templates/templates/`
 assets, including `.editorconfig`, `AGENTS.md`, `governance.md` and
 `style-guide.md`. These are **managed copies: do not edit
 them directly**. Propose
@@ -22,19 +22,19 @@ is managed; write individual `POL-*.md` extensions beside it.
 
 | Authored template | Installed here | Ownership |
 | --- | --- | --- |
-| `src/templates/governance.md` | `governance.md` | Managed consumer policy. |
-| `src/templates/docs/governance.md` | `docs/governance.md` | Managed copy of the canonical policy; edit the template, not this copy. |
-| `src/templates/style-guide.md` | `style-guide.md` | Managed style guide. |
-| `src/templates/docs/Policies/README.md` | `docs/Policies/README.md` | Managed drafting guide; matches its template. |
-| `src/templates/docs/Requirements/README.md` | `docs/Requirements/README.md` | Editable starter, expanded here for this repository. |
-| `src/templates/docs/Requirements/Planned/README.md` | `docs/Requirements/Planned/README.md` | Editable starter, expanded here for this repository. |
-| `src/templates/docs/validation-gaps.md` | `docs/validation-gaps.md` | Editable starter with this repository's requirement rows. |
-| `src/templates/docs/AGENT_INSTRUCTIONS.md` | `docs/AGENT_INSTRUCTIONS.md` | Editable repository-owned agent instructions, linked from the managed `AGENTS.md`; `validate` requires it to exist. |
+| `src/Mauve.Governance.Templates/templates/governance.md` | `governance.md` | Managed consumer policy. |
+| `src/Mauve.Governance.Templates/templates/docs/governance.md` | `docs/governance.md` | Managed copy of the canonical policy; edit the template, not this copy. |
+| `src/Mauve.Governance.Templates/templates/style-guide.md` | `style-guide.md` | Managed style guide. |
+| `src/Mauve.Governance.Templates/templates/docs/Policies/README.md` | `docs/Policies/README.md` | Managed drafting guide; matches its template. |
+| `src/Mauve.Governance.Templates/templates/docs/Requirements/README.md` | `docs/Requirements/README.md` | Editable starter, expanded here for this repository. |
+| `src/Mauve.Governance.Templates/templates/docs/Requirements/Planned/README.md` | `docs/Requirements/Planned/README.md` | Editable starter, expanded here for this repository. |
+| `src/Mauve.Governance.Templates/templates/docs/validation-gaps.md` | `docs/validation-gaps.md` | Editable starter with this repository's requirement rows. |
+| `src/Mauve.Governance.Templates/templates/docs/AGENT_INSTRUCTIONS.md` | `docs/AGENT_INSTRUCTIONS.md` | Editable repository-owned agent instructions, linked from the managed `AGENTS.md`; `validate` requires it to exist. |
 
 ## Local-first bootstrap and consumer verification
 
 No public Governance NuGet release or hosted consumer run is currently
-verified. For local verification, pack the Tool and its three Governance
+verified. For local verification, pack the Tool and its Governance
 dependencies from this checkout:
 
 ```sh
@@ -42,6 +42,7 @@ mkdir -p artifacts/local-feed
 dotnet pack src/Mauve.Governance.TestResults -c Release -o artifacts/local-feed
 dotnet pack src/Mauve.Governance.Traceability -c Release -o artifacts/local-feed
 dotnet pack src/Mauve.Governance.Requirements -c Release -o artifacts/local-feed
+dotnet pack src/Mauve.Governance.Templates -c Release -o artifacts/local-feed
 dotnet pack src/Mauve.Governance.Testing -c Release -o artifacts/local-feed
 dotnet pack src/Mauve.Governance.Testing.MSTest -c Release -o artifacts/local-feed
 dotnet pack src/Mauve.Governance.Testing.Analyzers -c Release -o artifacts/local-feed
@@ -74,7 +75,11 @@ packages without applying source mapping, so also point `NUGET_PACKAGES` (or
 </configuration>
 ```
 
-`Directory.Build.props` currently targets unreleased source version `0.16.0`.
+`Directory.Build.props` defines Tool/package-set version `0.16.0` and separate
+Templates version `0.17.0`. The ownership manifest records the Templates
+`BundleVersion` and rendering `ToolVersion`; the local tool manifest pins the
+Tool, not the bundle. Override `GovernanceVersion` and
+`GovernanceTemplatesVersion` consistently during restore/build/pack.
 The 0.15.0 package is the latest published version and does not provide the
 new command tree. After 0.16.0 and Mauve.Cli 1.1.0 are published, use:
 
@@ -85,7 +90,7 @@ dotnet tool install Mauve.Governance.Tool --version 0.16.0 \
   --tool-path "$HOME/.dotnet/tools/governance-local" \
   --configfile /path/to/NuGet.Config
 "$HOME/.dotnet/tools/governance-local/governance" repo init \
-  /path/to/your/repository --profile core --bundle-version 0.16.0
+  /path/to/your/repository --profile core --bundle-version 0.17.0
 "$HOME/.dotnet/tools/governance-local/governance" repo validate \
   /path/to/your/repository
 ```

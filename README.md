@@ -27,9 +27,11 @@ older manifests, unmanaged collisions and update enrollment.
 The [release guide](docs/release.md) explains package distribution and
 the consumer-side update prerequisites.
 Consumer-distributed governance documents, skills, agents, workflows and
-the pinned tool manifest are authored once in `src/templates/` and embedded
-in the Tool. The canonical policy is authored in
-`src/templates/docs/governance.md`; the Tool installs `docs/governance.md`
+the pinned tool manifest are authored once in `src/Mauve.Governance.Templates/templates/`
+and embedded in `Mauve.Governance.Templates`. The Tool carries that exact
+reviewed dependency; Templates 0.17.0 and Tool 0.16.0 have independent versions.
+The canonical policy is authored in
+`src/Mauve.Governance.Templates/templates/docs/governance.md`; the Tool installs `docs/governance.md`
 here and in consumers. The root README and feature documents remain
 authored here, not copied from those templates.
 This repository uses NuGet Central Package Management through
@@ -73,7 +75,7 @@ GitHub Packages requires an authenticated package source. Its generic
 `dotnet add package` instruction is for library references, not this Tool.
 
 To enroll an existing directory, use
-`governance repo init <path> --profile core --bundle-version 0.16.0`
+`governance repo init <path> --profile core --bundle-version 0.17.0`
 (or add `--check` to preview). This installs a version-pinned
 `.config/dotnet-tools.json`, managed governance workflows, repo-local skills and custom agents and governance
 documentation, including a [consumer-facing policy copy](governance.md),
@@ -85,9 +87,9 @@ automation is disabled unless `GOVERNANCE_RELEASE_UPDATES_ENABLED` is exactly
 prerequisites. `governance repo update <path> --check`
 reports drift; `--apply` changes managed files locally for review in a PR.
 The copied policy and governance documentation link to the
-[original policy source](src/templates/docs/governance.md) and explicitly say not to edit
+[original policy source](src/Mauve.Governance.Templates/templates/docs/governance.md) and explicitly say not to edit
 managed copies; consumer-specific guidance belongs in separate files.
-Known 0.2.0 through 0.15.0 manifests migrate; unmanaged collisions block
+Known 0.2.0 through 0.16.0 manifests migrate; unmanaged collisions block
 migration and are never adopted implicitly. Hosted update runs remain
 unverified. The
 [`Mauve.Governance.MSTest.Example`](examples/Mauve.Governance.MSTest.Example/)

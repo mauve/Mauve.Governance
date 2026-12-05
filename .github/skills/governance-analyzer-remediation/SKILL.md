@@ -5,10 +5,10 @@ description: Fix test metadata diagnostics without weakening governance rules.
 
 > **Managed file: do not edit directly.** This skill is copied from
 > Mauve.Governance. See the
-> [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/templates/docs/governance.md)
+> [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md)
 > and put consumer-specific guidance outside managed paths.
 
-Read the [original policy](https://github.com/mauve/Mauve.Governance/blob/main/src/templates/docs/governance.md)
+Read the [original policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md)
 and the owning active feature under `docs/Requirements/`. Copied policy
 documents are managed; do not edit them directly. Use repository-specific
 documents outside the managed manifest for local decisions.

@@ -1,7 +1,7 @@
 # Feature specification lifecycle
 
 The generic editable starter for this guide is
-`src/templates/docs/Requirements/README.md`; this repository retains
+`src/Mauve.Governance.Templates/templates/docs/Requirements/README.md`; this repository retains
 additional local guidance. This file is not manifest-owned and updates do
 not overwrite it. Follow the installed [policy](../../governance.md) and
 the [canonical Mauve.Governance Policy](../governance.md).

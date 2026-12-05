@@ -2,7 +2,7 @@
 
 > **Managed file: do not edit directly.** Mauve.Governance replaces this
 > document on a bundle update. Propose framework-wide changes to the
-> [original policy source](https://github.com/mauve/Mauve.Governance/blob/main/src/templates/docs/governance.md);
+> [original policy source](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md);
 > put repository-specific additions outside `.mauve-governance/manifest.json`.
 
 This is the canonical repository-governance policy for the Mauve.Governance
@@ -133,8 +133,9 @@ PLANNED.**
 Bootstrap MUST require explicit enrollment. Skills and custom agents MAY
 be copied into a consumer's repository as reviewed, manifest-owned files.
 Consumer-distributed files, including this canonical policy, MUST have
-one authored source under Mauve.Governance's `src/templates/`; the Tool
-embeds them and installs the same assets into the framework repository.
+one authored source under Mauve.Governance's
+`src/Mauve.Governance.Templates/templates/`; the Templates package embeds them
+and the Tool installs the same assets into the framework repository.
 Consumer-authored feature
 documents MUST NOT be regenerated as managed copies.
 The ownership manifest MUST use stable, readable two-space-indented JSON.

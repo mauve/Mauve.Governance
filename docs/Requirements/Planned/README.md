@@ -1,7 +1,7 @@
 # Planned feature designs
 
 The generic editable starter for this guide is
-`src/templates/docs/Requirements/Planned/README.md`. This file is not
+`src/Mauve.Governance.Templates/templates/docs/Requirements/Planned/README.md`. This file is not
 manifest-owned and may be adapted to this repository. See the
 [canonical Mauve.Governance Policy](../../governance.md) and the parent
 [feature lifecycle](../README.md).
