@@ -26,10 +26,12 @@ is a manual review boundary, not a package restore source.
 
 ### FEAT-06-001 - Release notes identify the reviewed source
 
-Release notes and package version MUST correspond to the same annotated
+Release notes and the Tool/package-set version MUST correspond to the same annotated
 version tag and checked-out commit. The release MUST include one dated,
 nonempty Keep a Changelog section for that version; a mismatch or ambiguous
-section MUST stop release preparation.
+section MUST stop release preparation. The separately versioned Templates
+package MUST retain its explicit reviewed version as specified by FEAT-08;
+it need not match the Tool release tag.
 
 **Acceptance:** CLI process tests exercise successful note extraction and
 reject an unannotated tag.
@@ -68,7 +70,7 @@ not runtime telemetry.
 `CliProcessTests` exercise release-note extraction, package-set verification,
 unknown manifest fields and CLI option documentation.
 `CliProcessTests` also checks SPDX generation and vulnerability gating.
-`eng/package-manifest.json` verifies all 12 package archives and
+`eng/package-manifest.json` verifies all 13 package archives and
 symbols. Local unit tests and package verification do not establish that
 GitHub Packages, NuGet Trusted Publishing, staging validation or public
 promotion succeeded; those require protected hosted execution and maintainer

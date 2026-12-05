@@ -2,6 +2,15 @@
   "schemaVersion": 1,
   "packages": [
     {
+      "id": "Mauve.Governance.Templates",
+      "expectedVersion": "0.17.0",
+      "requireSymbols": true,
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
+      "licenseExpression": "MIT",
+      "requiredFiles": ["lib/net10.0/Mauve.Governance.Templates.dll"]
+    },
+    {
       "id": "Mauve.Governance.Logging.Analyzers",
       "requireSymbols": true,
       "requireRepositoryCommit": true,
@@ -109,7 +118,12 @@
       "licenseExpression": "MIT",
       "requiredFiles": [
         "tools/net10.0/any/Mauve.Governance.Tool.dll",
-        "tools/net11.0/any/Mauve.Governance.Tool.dll"
+        "tools/net11.0/any/Mauve.Governance.Tool.dll",
+        "tools/net10.0/any/Mauve.Governance.Templates.dll",
+        "tools/net11.0/any/Mauve.Governance.Templates.dll"
+      ],
+      "depsJsonDependencies": [
+        { "id": "Mauve.Governance.Templates", "version": "0.17.0" }
       ]
     },
     {

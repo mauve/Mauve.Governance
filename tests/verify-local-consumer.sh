@@ -22,6 +22,12 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     echo "Could not determine the current Governance package version: $version" >&2
     exit 1
 fi
+templates_version="$(dotnet msbuild src/Mauve.Governance.Tool/Mauve.Governance.Tool.csproj \
+    -getProperty:GovernanceTemplatesVersion -nologo)"
+if [[ ! "$templates_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Could not determine the current Governance Templates package version: $templates_version" >&2
+    exit 1
+fi
 
 work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
@@ -32,6 +38,7 @@ mkdir -p "$feed"
 
 packages=(
     src/Mauve.Governance.Tool
+    src/Mauve.Governance.Templates
     src/Mauve.Governance.TestResults
     src/Mauve.Governance.Traceability
     src/Mauve.Governance.Requirements
@@ -42,7 +49,8 @@ packages=(
     src/Mauve.Governance.Testing.TrxLogger
 )
 for project in "${packages[@]}"; do
-    dotnet pack "$project" --configuration Release --output "$feed" --verbosity quiet
+    dotnet pack "$project" --configuration Release --output "$feed" --verbosity quiet \
+        "-p:GovernanceVersion=$version" "-p:GovernanceTemplatesVersion=$templates_version"
 done
 
 cli_mapping=""
@@ -194,7 +202,7 @@ for profile in core core-requirements; do
     seed_consumer "$profile"
 
     if "$tool" repo init "$consumer" --profile "$profile" \
-        --bundle-version "$version" --check; then
+        --bundle-version "$templates_version" --check; then
         echo "Expected the first $profile init --check to report pending files." >&2
         exit 1
     else
@@ -205,7 +213,7 @@ for profile in core core-requirements; do
         fi
     fi
 
-    "$tool" repo init "$consumer" --profile "$profile" --bundle-version "$version"
+    "$tool" repo init "$consumer" --profile "$profile" --bundle-version "$templates_version"
     "$tool" repo validate "$consumer"
 
     project="$consumer/Consumer.Tests.csproj"

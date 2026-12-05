@@ -1,10 +1,14 @@
 # Package, consumer and release readiness
 
 `Directory.Build.props` versions the .NET Tool, libraries, analyzers and
-framework adapters together. The current source version is `0.16.0`; the
-latest published version is `0.15.0`. Mauve.Cli 1.1.0 is not yet published,
-so restoring the current source requires a locally verified package feed.
-Version 0.15.0 is available on public GitHub Packages and NuGet.org.
+framework adapters together. The current Tool/package-set version is `0.16.0`;
+the Templates library overrides that default through its own
+`GovernanceTemplatesVersion`, currently
+`0.17.0`. The release tag follows the Tool version; the Templates package may
+use a different version. The latest published version is `0.15.0`. Mauve.Cli
+1.1.0 is not yet published, so restoring the current source requires a locally
+verified package feed. Version 0.15.0 is available on public GitHub Packages
+and NuGet.org.
 The release workflow is opt-in and requires
 external feed, identity and environment configuration before it can run.
 
@@ -16,8 +20,8 @@ Run the end-to-end fixture from the repository root:
 bash tests/verify-local-consumer.sh
 ```
 
-The script determines the current version from MSBuild, packs Governance
-packages locally, and creates an external scratch directory with
+The script determines the Tool and Templates versions from MSBuild, packs
+Governance packages locally, and creates an external scratch directory with
 `mktemp -d` and a scoped cleanup trap. The consumer does not inherit this
 repository's build properties or package management; a copy of `global.json`
 preserves the SDK pin. It uses a NuGet configuration
@@ -41,19 +45,27 @@ consumer, a hosted workflow run, package publication, or protected branch
 evidence. The first chosen product consumer still requires its own framework,
 analyzer, diagnostics, evidence and required-gate review.
 
-The Tool targets `net10.0` and `net11.0`; the Requirements library, MSTest
-metadata adapter and TRX logger target `net10.0`, while the two analyzer
-packages target `netstandard2.0`. No earlier target framework is verified by
-the end-to-end local consumer check. This repository pins SDK `11.0.100`;
-the hosted workflows also install SDK/runtime `10.0.404` for .NET 10 builds
-and test execution.
+Tool installation uses the Tool version, while enrollment passes the
+Templates version as `--bundle-version`.
+
+The Tool targets `net10.0` and `net11.0`; the Templates and Requirements
+libraries, MSTest metadata adapter and TRX logger target `net10.0`, while the
+two analyzer packages target `netstandard2.0`. No earlier target framework is
+verified by the end-to-end local consumer check. This repository pins SDK
+`11.0.100`; the hosted workflows also install SDK/runtime `10.0.404` for
+.NET 10 builds and test execution.
 
 ## Independent package reproducibility check
 
-Run `bash tests/verify-package-reproducibility.sh` to build all 12 packages
-and 12 symbol packages from two clean clones of the current commit at
+Run `bash tests/verify-package-reproducibility.sh` to build all 13 packages
+and 13 symbol packages from two clean clones of the current commit at
 different absolute paths, each with separate package, HTTP and CLI-home
-caches. An optional version argument supplies the release version.
+caches. Optional Tool and Templates version arguments supply release versions,
+in that order. The Templates version defaults to the `GovernanceTemplatesVersion`
+MSBuild property.
+Before Mauve.Cli 1.1.0 is published, set `MAUVE_CLI_FEED` to a directory
+containing the exact reviewed CLI packages; locked restore still checks their
+committed content hashes in each isolated cache.
 The script compares archive SHA-256 values and fails on any difference.
 Its hash lists remain under `artifacts/package-reproducibility/` for
 inspection. The clones and caches use a separate temporary directory outside
@@ -70,7 +82,8 @@ For first consumer work before publication, pack the Tool and its
 Governance dependencies from the checkout as documented in
 [`bootstrap.md`](bootstrap.md). Configure NuGet package-source mapping so
 `Mauve.Governance.*` can resolve only from the local feed, then install the
-exact bundle version from that feed. Third-party dependencies still require
+Tool at its release version and enroll with the Templates version as
+`--bundle-version`. Third-party dependencies still require
 an available package source. NuGet may use cached packages without applying
 source mapping; set `NUGET_PACKAGES` to a fresh directory or configure a new
 `globalPackagesFolder` in the same NuGet config. Never rely on a same-version
@@ -89,9 +102,10 @@ never substitutes for executed test metadata and outcomes.
 ## Tagged publication and staging
 
 The tag-triggered `.github/workflows/release.yml` builds and verifies the
-complete 12-package set, records dependency and vulnerability inventories,
-checksums and build-provenance attestations, then publishes package archives
-to GitHub Packages and stages them on NuGet.org in the
+complete 13-package set, including the separately versioned
+`Mauve.Governance.Templates` library, records dependency and vulnerability
+inventories, checksums and build-provenance attestations, then publishes
+package archives to GitHub Packages and stages them on NuGet.org in the
 `mauve-governance-VERSION` group. It does not publish directly to the public
 NuGet feed. NuGet staged publishing is a private review checkpoint, not a
 package restore source; NuGet's staging command also stages a matching
@@ -102,13 +116,20 @@ requires authentication to restore them even when public. The 0.15.0 release
 bundle's `privateFeed` field names this public feed; future bundles use
 `githubFeed` instead.
 
-The `maintainer release evidence` Tool command reads the package manifest and the
-`dotnet package list` dependency and vulnerability JSON reports. It rejects
-reported vulnerabilities and missing release-package license expressions,
-then writes a license inventory and SPDX SBOM. The inventory includes
-resolved dependencies; SBOM dependency links currently cover release package
-dependencies whose declared versions exactly match an inventoried package.
-Missing links do not establish that a dependency is absent.
+The package verifier uses the CLI version as a fallback and permits a
+manifest rule to specify a package-specific version. Release evidence reads
+those same per-package versions. The Tool package's `deps.json` pins the
+Templates assembly version and the package verifier checks that exact pin;
+the PackAsTool package embeds the Templates DLL rather than expressing it as
+a Tool nuspec dependency.
+
+The `maintainer release evidence` Tool command reads the package manifest and
+the `dotnet package list` dependency and vulnerability JSON reports. It
+rejects reported vulnerabilities and missing release-package license
+expressions, then writes a license inventory and SPDX SBOM. The inventory
+includes resolved dependencies; SBOM dependency links currently cover release
+package dependencies whose declared versions exactly match an inventoried
+package. Missing links do not establish that a dependency is absent.
 
 Before enabling `RELEASE_HOSTED_ENABLED`, configure:
 
@@ -127,8 +148,13 @@ Prepare a release by moving the appropriate `Unreleased` entries in
 reviewed commit to `main`, and pushing an annotated `vVERSION` tag. The Tool
 requires the tag to point at the checked-out commit, be annotated and be on
 `main`; it also requires exactly one nonempty, dated matching changelog
-section. The release workflow derives the package version from that tag and
-fails closed if the package manifest does not describe exactly 12 packages.
+section. The release workflow derives the Tool package version from that tag
+and uses the `templates_version` workflow-dispatch input when supplied,
+otherwise the `GovernanceTemplatesVersion` project property. It passes both
+versions through restore, build and pack, and verifies each package against
+its own manifest version. The Tool package version remains the tag version.
+The workflow fails closed if the package manifest does not describe exactly
+13 packages.
 It fixes package repository-branch metadata to `refs/heads/main` after
 checking that the tagged commit is on main, so packaging the same source
 from a detached checkout does not change archive hashes.

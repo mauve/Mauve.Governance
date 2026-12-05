@@ -38,7 +38,7 @@ case "$1 $2" in
 esac
 MOCK
 chmod +x "$fixture/bin/gh"
-export PATH="$fixture/bin:$PATH" GH_TOKEN=fixture VERSION=0.11.0 BASE=main
+export PATH="$fixture/bin:$PATH" GH_TOKEN=fixture VERSION=0.12.0 BASE=main
 export MOCK_PR_LOG="$fixture/pr.log" MOCK_PR_BODY="$fixture/pr-body.txt"
 
 propose() {
