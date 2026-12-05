@@ -1,0 +1,74 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Mauve.Governance.Templates;
+
+namespace Mauve.Governance.Tool;
+
+internal sealed record OwnedFile(string Path, string Sha256);
+internal sealed record OwnershipManifest(int SchemaVersion, string BundleVersion, OwnedFile[] Files,
+    string? Profile = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ToolVersion = null);
+
+[JsonSerializable(typeof(OwnershipManifest))]
+internal sealed partial class ManifestJsonContext : JsonSerializerContext;
+
+internal static class OwnershipManifestStore
+{
+    internal const string ManifestPath = ".mauve-governance/manifest.json";
+    private static readonly ManifestJsonContext ReadableContext =
+        new(new JsonSerializerOptions { WriteIndented = true, IndentSize = 2 });
+
+    internal static string Serialize(OwnershipManifest manifest) =>
+        JsonSerializer.Serialize(manifest, ReadableContext.OwnershipManifest) + "\n";
+
+    internal static OwnershipManifest Load(string path)
+    {
+        if (new FileInfo(path).Length > 1024 * 1024)
+        {
+            throw new InvalidDataException("Governance ownership manifest is too large.");
+        }
+
+        using var stream = File.OpenRead(path);
+        using (var document = JsonDocument.Parse(stream))
+        {
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object ||
+                !HasOnlyProperties(root, ["SchemaVersion", "BundleVersion", "Files", "Profile", "ToolVersion"]) ||
+                !root.TryGetProperty("Files", out var files) ||
+                files.ValueKind != JsonValueKind.Array ||
+                files.EnumerateArray().Any(file => file.ValueKind != JsonValueKind.Object ||
+                    !HasOnlyProperties(file, ["Path", "Sha256"])))
+            {
+                throw new InvalidDataException("Governance ownership manifest has unknown or malformed fields.");
+            }
+        }
+        stream.Position = 0;
+        var manifest = JsonSerializer.Deserialize(stream, ManifestJsonContext.Default.OwnershipManifest)
+            ?? throw new InvalidDataException("Governance ownership manifest is empty.");
+        if ((manifest.SchemaVersion != 1 && manifest.SchemaVersion != 2) ||
+            manifest.SchemaVersion == 2 && (manifest.Profile is null || !SupportedProfile(manifest.Profile)) ||
+            string.IsNullOrWhiteSpace(manifest.BundleVersion) ||
+            manifest.Files is null || manifest.Files.Length > 1000 ||
+            manifest.Files.Any(static item => item is null || item.Path is null ||
+                item.Sha256 is not { Length: 64 } || !item.Sha256.All(Uri.IsHexDigit)) ||
+            manifest.Files.Select(static item => item.Path).Distinct(StringComparer.Ordinal).Count() != manifest.Files.Length)
+        {
+            throw new InvalidDataException("Governance ownership manifest schema is invalid.");
+        }
+
+        return manifest;
+    }
+
+    internal static string CurrentProfile(string root) =>
+        Load(RepositoryFiles.Resolve(Path.GetFullPath(root), ManifestPath)).Profile ?? RepositoryProfiles.Core;
+
+    internal static bool SupportedProfile(string profile) =>
+        BundleCatalog.Profiles.Contains(profile, StringComparer.Ordinal);
+
+    private static bool HasOnlyProperties(JsonElement element, string[] allowed)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        return element.EnumerateObject().All(property =>
+            allowed.Contains(property.Name, StringComparer.Ordinal) && seen.Add(property.Name));
+    }
+
+}

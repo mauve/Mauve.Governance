@@ -36,6 +36,9 @@
           "Markdig": "[1.4.0, )"
         }
       },
+      "mauve.governance.templates": {
+        "type": "Project"
+      },
       "mauve.governance.testresults": {
         "type": "Project"
       },
@@ -96,6 +99,9 @@
         "dependencies": {
           "Markdig": "[1.4.0, )"
         }
+      },
+      "mauve.governance.templates": {
+        "type": "Project"
       },
       "mauve.governance.testresults": {
         "type": "Project"

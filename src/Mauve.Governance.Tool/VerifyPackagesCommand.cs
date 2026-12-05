@@ -29,6 +29,7 @@ internal sealed partial class VerifyPackagesCommand
     private sealed class PackageRule
     {
         public string? Id { get; set; }
+        public string? ExpectedVersion { get; set; }
         public bool RequireSymbols { get; set; }
         public bool RequireRepositoryCommit { get; set; }
         public string? RepositoryUrl { get; set; }
@@ -37,6 +38,7 @@ internal sealed partial class VerifyPackagesCommand
         public string[]? RequiredFiles { get; set; }
         public string[]? ForbiddenFiles { get; set; }
         public PackageDependency[]? Dependencies { get; set; }
+        public PackageDependency[]? DepsJsonDependencies { get; set; }
     }
 
     private sealed class PackageDependency
@@ -48,7 +50,7 @@ internal sealed partial class VerifyPackagesCommand
     [CliArgument("directory", Description = "Directory containing the packages to inspect.")]
     public string PackageDirectory { get; init; } = "";
 
-    [CliArgument("version", Description = "Exact expected NuGet package version.")]
+    [CliArgument("version", Description = "Fallback expected package version; a manifest rule may override it.")]
     public string PackageVersion { get; init; } = "";
 
     [CliArgument("manifest", Description = "Versioned JSON rules manifest describing the complete package set.")]
@@ -60,13 +62,7 @@ internal sealed partial class VerifyPackagesCommand
 
     private static int Run(string directory, string version, string manifestPath)
     {
-        var versionMatch = PackageVersionPattern.Match(version);
-        if (!versionMatch.Success || versionMatch.Groups[4].Value.Split('.',
-                StringSplitOptions.RemoveEmptyEntries).Any(component =>
-                component.All(char.IsAsciiDigit) && component.Length > 1 && component[0] == '0'))
-        {
-            throw new InvalidDataException("Package version must be a SemVer version without build metadata.");
-        }
+        ValidatePackageVersion(version, "Package version");
 
         var packageDirectory = Path.GetFullPath(directory);
         var manifestFile = Path.GetFullPath(manifestPath);
@@ -96,6 +92,10 @@ internal sealed partial class VerifyPackagesCommand
         }
         foreach (var rule in manifest.Packages)
         {
+            if (rule.ExpectedVersion != null)
+            {
+                ValidatePackageVersion(rule.ExpectedVersion, $"Expected version for {rule.Id}");
+            }
             var dependencies = rule.Dependencies ?? [];
             var dependencyKeys = dependencies.Select(DependencyKey).ToArray();
             if (dependencies.Any(dependency => string.IsNullOrWhiteSpace(dependency.Id) ||
@@ -116,14 +116,15 @@ internal sealed partial class VerifyPackagesCommand
 
         foreach (var rule in manifest.Packages)
         {
-            var packageName = $"{rule.Id}.{version}.nupkg";
+            var packageVersion = rule.ExpectedVersion ?? version;
+            var packageName = $"{rule.Id}.{packageVersion}.nupkg";
             if (!packages.TryGetValue(packageName, out var packagePath))
             {
                 throw new InvalidDataException($"Missing package {packageName}.");
             }
-            VerifyPackage(packagePath, version, rule);
+            VerifyPackage(packagePath, packageVersion, rule);
         }
-        Console.WriteLine($"Verified {packages.Count} packages at version {version} against {manifest.Packages.Length} manifest rules.");
+        Console.WriteLine($"Verified {packages.Count} packages against {manifest.Packages.Length} manifest rules.");
         return 0;
     }
 
@@ -224,6 +225,50 @@ internal sealed partial class VerifyPackagesCommand
         {
             throw new InvalidDataException($"Package {rule.Id} has missing or unexpected dependencies.");
         }
+        var depsJsonDependencies = rule.DepsJsonDependencies ?? [];
+        if (depsJsonDependencies.Length > 0)
+        {
+            if (depsJsonDependencies.Any(dependency => string.IsNullOrWhiteSpace(dependency.Id) ||
+                                                       string.IsNullOrWhiteSpace(dependency.Version)) ||
+                depsJsonDependencies.Select(DependencyKey).Distinct(StringComparer.Ordinal).Count() != depsJsonDependencies.Length)
+            {
+                throw new InvalidDataException($"deps.json dependencies for {rule.Id} must be complete and unique.");
+            }
+            foreach (var dependency in depsJsonDependencies)
+            {
+                ValidatePackageVersion(dependency.Version!, $"Expected deps.json dependency version for {dependency.Id}");
+            }
+            var depsFiles = archive.Entries.Where(entry =>
+                entry.FullName.EndsWith(".deps.json", StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (depsFiles.Length == 0)
+            {
+                throw new InvalidDataException($"Package {rule.Id} is missing required deps.json files.");
+            }
+            foreach (var depsFile in depsFiles)
+            {
+                if (depsFile.Length > MaximumManifestBytes)
+                {
+                    throw new InvalidDataException($"Package dependency manifest is too large: {depsFile.FullName}.");
+                }
+                using var depsStream = depsFile.Open();
+                using var deps = JsonDocument.Parse(depsStream, new JsonDocumentOptions { MaxDepth = 64 });
+                if (!deps.RootElement.TryGetProperty("libraries", out var libraries) ||
+                    libraries.ValueKind != JsonValueKind.Object)
+                {
+                    throw new InvalidDataException($"Package dependency manifest is missing libraries: {depsFile.FullName}.");
+                }
+                foreach (var dependency in depsJsonDependencies)
+                {
+                    var exactLibrary = $"{dependency.Id}/{dependency.Version}";
+                    if (!libraries.EnumerateObject().Any(library =>
+                            string.Equals(library.Name, exactLibrary, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        throw new InvalidDataException(
+                            $"Package {rule.Id} deps.json is missing exact dependency {exactLibrary}.");
+                    }
+                }
+            }
+        }
         if (rule.RequireSymbols)
         {
             var symbolPath = Path.ChangeExtension(packagePath, ".snupkg");
@@ -275,6 +320,75 @@ internal sealed partial class VerifyPackagesCommand
     private static string DependencyKey(PackageDependency dependency) =>
         DependencyKey(dependency.Id, dependency.Version);
 
-    private static string DependencyKey(string? id, string? version) =>
-        $"{id?.ToUpperInvariant()}\0{version}";
+    private static string DependencyKey(string? id, string? version)
+    {
+        if (string.IsNullOrWhiteSpace(version))
+        {
+            return $"{id?.ToUpperInvariant()}\0";
+        }
+        return $"{id?.ToUpperInvariant()}\0{NormalizeDependencyVersion(version)}";
+    }
+
+    private static string NormalizeDependencyVersion(string value)
+    {
+        var version = value.Trim();
+        if (version.Length == 0)
+        {
+            throw new InvalidDataException("Package dependency versions must not be empty.");
+        }
+        if (version[0] is not ('[' or '('))
+        {
+            ValidatePackageVersion(version, "Package dependency version");
+            return $"[{version},)";
+        }
+        if (version.Length < 3 || version[^1] is not (']' or ')'))
+        {
+            throw new InvalidDataException($"Invalid NuGet dependency version range '{value}'.");
+        }
+
+        var body = version[1..^1];
+        var separator = body.IndexOf(',');
+        if (separator < 0)
+        {
+            if (version[0] != '[' || version[^1] != ']')
+            {
+                throw new InvalidDataException($"Invalid NuGet dependency version range '{value}'.");
+            }
+            ValidatePackageVersion(body, "Package dependency version");
+            return $"[{body}]";
+        }
+        if (body.IndexOf(',', separator + 1) >= 0)
+        {
+            throw new InvalidDataException($"Invalid NuGet dependency version range '{value}'.");
+        }
+
+        var minimum = body[..separator].Trim();
+        var maximum = body[(separator + 1)..].Trim();
+        if (minimum.Length == 0 && maximum.Length == 0 ||
+            minimum.Length == 0 && version[0] == '[' ||
+            maximum.Length == 0 && version[^1] == ']')
+        {
+            throw new InvalidDataException($"Invalid NuGet dependency version range '{value}'.");
+        }
+        if (minimum.Length != 0)
+        {
+            ValidatePackageVersion(minimum, "Package dependency range minimum");
+        }
+        if (maximum.Length != 0)
+        {
+            ValidatePackageVersion(maximum, "Package dependency range maximum");
+        }
+        return $"{version[0]}{minimum},{maximum}{version[^1]}";
+    }
+
+    private static void ValidatePackageVersion(string version, string description)
+    {
+        var match = PackageVersionPattern.Match(version);
+        if (!match.Success || match.Groups[4].Value.Split('.',
+                StringSplitOptions.RemoveEmptyEntries).Any(component =>
+                component.All(char.IsAsciiDigit) && component.Length > 1 && component[0] == '0'))
+        {
+            throw new InvalidDataException($"{description} must be a SemVer version without build metadata.");
+        }
+    }
 }

@@ -1,11 +1,11 @@
 # Validation gaps and requirement evidence
 
 The generic editable starter for this ledger is
-`src/templates/docs/validation-gaps.md`. This file is not manifest-owned
+`src/Mauve.Governance.Templates/templates/docs/validation-gaps.md`. This file is not manifest-owned
 and updates must not overwrite its evidence. Include
 a row for **every active requirement** in `docs/Requirements/`, even when
 all tests pass. See the
-[original Mauve.Governance Policy](../src/templates/docs/governance.md) and the installed
+[original Mauve.Governance Policy](../src/Mauve.Governance.Templates/templates/docs/governance.md) and the installed
 [policy](../governance.md). These entries identify declared
 methods, not proof that a protected or hosted check passed.
 
@@ -23,6 +23,10 @@ methods, not proof that a protected or hosted check passed.
 | FEAT-06-001 | portable automated | `CliProcessTests.Release_notes_requires_annotated_tag_and_writes_the_matching_section` | Governance maintainers | .NET 10/11 SDK | Hosted tagged run validated release notes; consumer adoption remains separate. |
 | FEAT-06-002 | portable automated | `CliProcessTests.Verify_packages_checks_exact_set_contents_and_manifest_fields` | Governance maintainers | .NET 10/11 SDK | 0.15.0 published on GitHub Packages and NuGet.org; signatures and restored payloads verified locally, hosted consumer restore unverified. |
 | FEAT-07-001 | portable automated | `CliProcessTests` | Governance maintainers | .NET 10/11 SDK, Mauve.Cli 1.1.0 package | Local package build and process tests; external restore awaits Mauve.Cli 1.1.0 publication. |
+| FEAT-08-001 | portable automated | `TemplateCatalogTests` | Governance maintainers | .NET 10/11 SDK | Distinct Tool/bundle versions and recorded-tool hash validation; hosted publication remains separate. |
+| FEAT-08-002 | portable automated | `TemplateCatalogTests` | Governance maintainers | .NET SDK and build generator | Generated resource/catalog agreement and malformed-input rejection; source declarations are not execution evidence. |
+| FEAT-08-003 | portable automated | `TemplateCatalogTests`, `RepositorySetupTests` | Governance maintainers | .NET test runner | Typed operations preserve check/apply/validation and ownership safety. |
+| FEAT-08-004 | portable automated | `tests/verify-local-consumer.sh` | Governance maintainers | Isolated local feed, .NET 10/11 SDK | Local package smoke only; hosted release publication is environment-gated. |
 | FEAT-01-003 | portable automated | `tests/verify-local-consumer.sh` | Governance maintainers | .NET 10 SDK, isolated local package feed | Synthetic packaged MSTest consumer; not protected evidence or a product acceptance run. |
 | FEAT-02-001 | portable automated | `tests/verify-local-consumer.sh` | Governance maintainers | .NET 10 SDK, isolated local package feed | Both profiles, local Tool restore, update checks and editable-file preservation; no public publication. |
 | FEAT-03-001 | portable automated | `tests/verify-local-consumer.sh` | Governance maintainers | .NET 10 SDK, isolated local package feed | Packaged analyzer build rejects missing metadata; consumer must enable its own build gate. |

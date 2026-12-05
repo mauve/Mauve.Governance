@@ -54,8 +54,17 @@ internal sealed partial class ReleaseEvidenceCommand
         {
             throw new InvalidDataException("Unsupported manifest or .NET package inventory format.");
         }
-        var releaseIds = Array(manifest.RootElement, "packages").Select(item => Text(item, "id")).ToArray();
-        if (releaseIds.Length == 0 || releaseIds.Distinct(StringComparer.OrdinalIgnoreCase).Count() != releaseIds.Length)
+        var releasePackages = Array(manifest.RootElement, "packages")
+            .Select(item => (Id: Text(item, "id"),
+                Version: item.ValueKind == JsonValueKind.Object &&
+                         item.TryGetProperty("expectedVersion", out var expectedVersion)
+                    ? expectedVersion.ValueKind == JsonValueKind.String
+                        ? expectedVersion.GetString()!
+                        : throw new InvalidDataException("Invalid package expectedVersion.")
+                    : version))
+            .ToArray();
+        if (releasePackages.Length == 0 ||
+            releasePackages.Select(item => item.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() != releasePackages.Length)
         {
             throw new InvalidDataException("The package manifest must contain unique package IDs.");
         }
@@ -66,13 +75,14 @@ internal sealed partial class ReleaseEvidenceCommand
 
         var components = new List<Component>();
         var componentIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var id in releaseIds.OrderBy(value => value, StringComparer.Ordinal))
+        foreach (var (id, packageVersion) in releasePackages.OrderBy(item => item.Id, StringComparer.Ordinal))
         {
             ValidateIdentity(id, "package ID");
-            var path = Path.Combine(directory, $"{id}.{version}.nupkg");
-            var component = ReadComponent(path, id, version, requireExpression: true);
+            ValidateIdentity(packageVersion, "package version");
+            var path = Path.Combine(directory, $"{id}.{packageVersion}.nupkg");
+            var component = ReadComponent(path, id, packageVersion, requireExpression: true);
             components.Add(component);
-            componentIds.Add(Key(id, version));
+            componentIds.Add(Key(id, packageVersion));
         }
         foreach (var (id, dependencyVersion) in Inventory(inventory.RootElement)
                      .DistinctBy(item => Key(item.Id, item.Version), StringComparer.OrdinalIgnoreCase)
@@ -98,7 +108,7 @@ internal sealed partial class ReleaseEvidenceCommand
         {
             relationships.Add(Relationship("SPDXRef-DOCUMENT", "DESCRIBES", component.SpdxId));
         }
-        foreach (var component in components.Take(releaseIds.Length))
+        foreach (var component in components.Take(releasePackages.Length))
         {
             foreach (var dependency in component.Dependencies)
             {

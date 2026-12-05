@@ -4,6 +4,7 @@
     <ProjectReference Include="..\Mauve.Governance.TestResults\Mauve.Governance.TestResults.csproj" />
     <ProjectReference Include="..\Mauve.Governance.Traceability\Mauve.Governance.Traceability.csproj" />
     <ProjectReference Include="..\Mauve.Governance.Requirements\Mauve.Governance.Requirements.csproj" />
+    <ProjectReference Include="..\Mauve.Governance.Templates\Mauve.Governance.Templates.csproj" />
     <PackageReference Include="Mauve.Cli" />
     <PackageReference Include="Mauve.Cli.Generators"
                       OutputItemType="Analyzer"
@@ -13,7 +14,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Mauve.Governance.TestResults.Tests" />
-    <EmbeddedResource Include="../templates/**/*" LogicalName="GovernanceTemplate/%(RecursiveDir)%(Filename)%(Extension)" />
+    <AssemblyMetadata Include="GovernanceToolVersion" Value="$(Version)" />
   </ItemGroup>
 
   <PropertyGroup>

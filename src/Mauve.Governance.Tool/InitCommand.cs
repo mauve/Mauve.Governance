@@ -20,7 +20,7 @@ internal sealed partial class InitCommand
     [CliHandler]
     internal int Run() =>
         string.IsNullOrWhiteSpace(Root) || string.IsNullOrWhiteSpace(Profile) ||
-        BundleVersion != RepositorySetup.CurrentBundleVersion
+        BundleVersion != RepositoryBundle.Version
             ? CommandErrors.Usage("Specify a repository, profile and the current --bundle-version.")
-            : CommandErrors.Execute(() => RepositorySetup.Run("init", Root, Check, Profile, BundleVersion));
+            : CommandErrors.Execute(() => RepositoryInitializer.Run(Root, new(Profile, BundleVersion, Check)));
 }

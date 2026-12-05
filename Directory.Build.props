@@ -1,7 +1,9 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <Version>0.16.0</Version>
+    <GovernanceVersion Condition="'$(GovernanceVersion)' == ''">0.16.0</GovernanceVersion>
+    <GovernanceTemplatesVersion Condition="'$(GovernanceTemplatesVersion)' == ''">0.17.0</GovernanceTemplatesVersion>
+    <Version>$(GovernanceVersion)</Version>
     <Authors>mauve</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/mauve/Mauve.Governance</PackageProjectUrl>

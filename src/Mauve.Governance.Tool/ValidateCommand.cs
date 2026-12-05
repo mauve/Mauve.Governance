@@ -14,6 +14,6 @@ internal sealed partial class ValidateCommand(CSharpParseOptions parseOptions)
 
     [CliHandler]
     internal int Run() =>
-        CommandErrors.Execute(() => RepositorySetup.Run("validate", Root, check: false,
-            strictPlanned: StrictPlanned, parseOptions: parseOptions.ToTraceabilityParseOptions()));
+        CommandErrors.Execute(() => RepositoryValidator.Run(Root,
+            new(StrictPlanned, parseOptions.ToTraceabilityParseOptions())));
 }

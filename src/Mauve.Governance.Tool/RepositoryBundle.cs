@@ -1,0 +1,62 @@
+using System.Reflection;
+using Mauve.Governance.Templates;
+
+namespace Mauve.Governance.Tool;
+
+internal static class RepositoryProfiles
+{
+    internal const string Core = "core";
+    internal const string Requirements = "core-requirements";
+}
+
+internal static class RepositoryBundle
+{
+    internal static string Version => BundleCatalog.Version;
+    internal static string ToolVersion { get; } = typeof(RepositoryBundle).Assembly
+        .GetCustomAttributes<AssemblyMetadataAttribute>()
+        .Single(attribute => attribute.Key == "GovernanceToolVersion").Value
+        ?? throw new InvalidDataException("Governance Tool package version is missing.");
+
+    internal static IReadOnlyDictionary<string, string> AllTemplates { get; } = BundleCatalog.Load(ToolVersion);
+    internal static IReadOnlyList<string> EditableScaffoldPaths { get; } =
+        BundleCatalog.Entries.Where(entry => entry.IsScaffold).Select(entry => entry.Path).ToArray();
+    internal static IReadOnlyDictionary<string, string> ManagedTemplates { get; } =
+        BundleCatalog.Entries.Where(entry => !entry.IsScaffold)
+            .ToDictionary(entry => entry.Path, entry => AllTemplates[entry.Path], StringComparer.Ordinal);
+
+    internal static void ValidateOwnership(OwnershipManifest manifest)
+    {
+        if (manifest.BundleVersion != Version)
+        {
+            var historical = BundleCatalog.History.SingleOrDefault(bundle =>
+                bundle.SchemaVersion == manifest.SchemaVersion && bundle.Version == manifest.BundleVersion);
+            if (historical is null || manifest.ToolVersion is not null ||
+                !historical.Profiles.Contains(manifest.Profile ?? RepositoryProfiles.Core, StringComparer.Ordinal) ||
+                manifest.Files.Length != historical.Hashes.Count || manifest.Files.Any(file =>
+                    !historical.Hashes.TryGetValue(file.Path, out var hash) || file.Sha256 != hash))
+            {
+                throw new InvalidDataException("Governance bundle version is unknown or its ownership manifest was modified.");
+            }
+            if (System.Version.Parse(manifest.BundleVersion) > System.Version.Parse(Version))
+            {
+                throw new InvalidDataException("Downgrading a Governance bundle is not supported.");
+            }
+            return;
+        }
+
+        if (manifest.SchemaVersion != 2 || manifest.ToolVersion is null)
+        {
+            throw new InvalidDataException("Current Governance bundle must identify the Tool used to render it.");
+        }
+        var rendered = BundleCatalog.Load(manifest.ToolVersion);
+        if (System.Version.Parse(manifest.ToolVersion) > System.Version.Parse(ToolVersion))
+        {
+            throw new InvalidDataException("Downgrading a Governance Tool is not supported.");
+        }
+        if (manifest.Files.Length != ManagedTemplates.Count || manifest.Files.Any(file =>
+            !ManagedTemplates.ContainsKey(file.Path) || file.Sha256 != BundleCatalog.Hash(rendered[file.Path])))
+        {
+            throw new InvalidDataException("Ownership manifest hashes do not match the installed bundle.");
+        }
+    }
+}

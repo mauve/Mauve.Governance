@@ -26,5 +26,5 @@ internal sealed partial class UpdateCommand
     internal int Run() =>
         string.IsNullOrWhiteSpace(Root)
             ? CommandErrors.Usage("Specify a repository path.")
-            : CommandErrors.Execute(() => RepositorySetup.Run("update", Root, Check));
+            : CommandErrors.Execute(() => RepositoryUpdater.Run(Root, new(Check)));
 }

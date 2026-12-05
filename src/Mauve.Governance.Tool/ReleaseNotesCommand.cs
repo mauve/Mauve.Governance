@@ -94,7 +94,7 @@ internal sealed partial class ReleaseNotesCommand
         {
             var destination = Path.GetFullPath(Path.Combine(repository, outputPath));
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            RepositorySetup.WriteAtomic(destination, notes + "\n");
+            RepositoryFiles.WriteAtomic(destination, notes + "\n");
         }
         Console.WriteLine(version);
         if (outputPath == null)

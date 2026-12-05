@@ -3,6 +3,8 @@
     <Project Path="examples/Mauve.Governance.MSTest.Example/Mauve.Governance.MSTest.Example.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Mauve.Governance.Templates/Mauve.Governance.Templates.csproj" />
+    <Project Path="src/Mauve.Governance.Templates.Generator/Mauve.Governance.Templates.Generator.csproj" />
     <Project Path="src/Mauve.Governance.Testing/Mauve.Governance.Testing.csproj" />
     <Project Path="src/Mauve.Governance.Testing.Analyzers/Mauve.Governance.Testing.Analyzers.csproj" />
     <Project Path="src/Mauve.Governance.Testing.MSTest/Mauve.Governance.Testing.MSTest.csproj" />
