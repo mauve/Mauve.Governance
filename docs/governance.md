@@ -2,7 +2,7 @@
 
 > **Managed file: do not edit directly.** Mauve.Governance replaces this
 > document on a bundle update. Propose framework-wide changes to the
-> [original policy source](https://github.com/mauve/Mauve.Governance/blob/main/src/templates/docs/governance.md);
+> [original policy source](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md);
 > put repository-specific additions outside `.mauve-governance/manifest.json`.
 
 This is the canonical repository-governance policy for the Mauve.Governance
@@ -27,7 +27,7 @@ The framework's hosted gate builds the Tool from source instead.
 Additional policy
 profile modules, full analyzers, hosted update
 rollout and protected
-environment checks are **PLANNED**. `governance validate` checks currently
+environment checks are **PLANNED**. `governance repo validate` checks currently
 managed files and present feature-document structure; it MUST NOT be
 represented as full policy validation.
 
@@ -88,7 +88,7 @@ tests, status, diagnostic/metrics and architecture updates. Numeric
 and link to affected features; an ADR does not own a requirement.
 Both installed profiles MUST check fresh source declarations against active
 requirements and an editable `docs/validation-gaps.md` ledger in their
-enabled validation gate. Local-only consumers MUST run `governance validate`
+enabled validation gate. Local-only consumers MUST run `governance repo validate`
 before accepting changes; an explicitly disabled hosted job is not a
 passing or required CI gate. Each active requirement MUST have a ledger row and
 either a declared C# source test or a validated repository-local alternative
@@ -122,7 +122,7 @@ environment, artifact identity and actual outcome for manual runs.
 Missing tests and unavailable environments MUST remain distinct from
 passing evidence. That merger is **report-only** until a separately
 implemented release gate is selected; it is not supplied by the
-TRX-only `test-results` command.
+TRX-only `evidence test import` command.
 **Parser/merge and VSTest trait logger with local pass/fail/skip/rerun
 verification for all four fixture frameworks: IMPLEMENTED locally.
 Manual reports, release-time merger and protected hosted evidence:
@@ -133,8 +133,9 @@ PLANNED.**
 Bootstrap MUST require explicit enrollment. Skills and custom agents MAY
 be copied into a consumer's repository as reviewed, manifest-owned files.
 Consumer-distributed files, including this canonical policy, MUST have
-one authored source under Mauve.Governance's `src/templates/`; the Tool
-embeds them and installs the same assets into the framework repository.
+one authored source under Mauve.Governance's
+`src/Mauve.Governance.Templates/templates/`; the Templates package embeds them
+and the Tool installs the same assets into the framework repository.
 Consumer-authored feature
 documents MUST NOT be regenerated as managed copies.
 The ownership manifest MUST use stable, readable two-space-indented JSON.

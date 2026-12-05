@@ -21,13 +21,21 @@ is not a substitute for its validator and required CI gate.
 | Agent assets | Versioned, copied, manifest-owned repository files | Consumer-authored additions outside managed paths |
 
 All consumer-distributed agents, skills, workflows, pinned tool manifest and
-governance document copies are sourced from `src/templates/` and embedded
-in the sole Tool package. `init`/`update` generate the Governance repository's
+governance document copies are sourced from `src/Mauve.Governance.Templates/templates/`
+and embedded in the Templates assembly. The sole Tool package carries an exact
+Templates dependency with an independent version. `init`/`update` generate the Governance repository's
 own managed copies as they would a consumer's. The canonical policy is
-authored in `src/templates/docs/governance.md` and installed at
+authored in `src/Mauve.Governance.Templates/templates/docs/governance.md` and installed at
 `docs/governance.md`; the root README, other framework documentation and
 feature specifications remain maintainer-authored. The ownership
 manifest is deterministic, two-space-indented JSON with content hashes.
+Its `BundleVersion` identifies Templates; `ToolVersion` identifies the Tool
+that rendered the pinned `.config/dotnet-tools.json`. Legacy manifests infer
+their Tool version from the formerly shared bundle version.
+The build-only Templates generator derives typed paths, ownership kinds and
+digests from AdditionalFiles, and validates immutable historical JSON catalogs.
+The Tool's initializer, updater and validator share manifest, safe-file,
+migration and reconciliation services rather than dispatching on command names.
 `Mauve.Governance.Requirements` provides the reusable, bounded Markdown
 document validation used by the Tool when the selected profile requires
 the feature lifecycle or when a `docs/Requirements/` directory exists.
@@ -41,7 +49,7 @@ Those repository checks do not prove product-consumer or protected evidence.
 The full policy validator, profile schema,
 hosted update-PR verification and protected runner-outcome coverage remain
 planned;
-`governance validate` must not be used as a full Governance policy gate.
+`governance repo validate` must not be used as a full Governance policy gate.
 
 ## Evidence layers
 
@@ -71,7 +79,7 @@ files. A consumer without an installed workflow cannot self-discover new
 releases; the bundled scheduled/manual workflow is disabled until
 `GOVERNANCE_RELEASE_UPDATES_ENABLED=true`. Once explicitly enabled against
 a published release, it calls the pinned Tool's
-`update-release` command to verify release digests, install the exact
+`repo upgrade` command to verify release digests, install the exact
 released Tool, reconcile owned paths and stage a validated diff in a
 read-only checkout. The workflow requests a least-privilege GitHub App
 token only afterward to propose a PR. The former shell updater is not

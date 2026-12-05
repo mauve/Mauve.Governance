@@ -1,7 +1,8 @@
 # Source-only test traceability
 
-`governance generate` creates a reviewable index of **declared** test-to-feature
-and test-to-requirement links. It scans C# files under `--root` without
+`governance evidence source generate` creates a reviewable index of
+**declared** test-to-feature and test-to-requirement links. It scans C# files
+under its positional source-root argument without
 building projects, loading assemblies or invoking a runner. It recognizes
 native MSTest `[TestProperty]`, xUnit `[Trait]` and NUnit `[Property]`
 annotations, and the supported Mauve.Governance convenience attributes.
@@ -20,13 +21,14 @@ current source path and line on standard error.
 From the repository root, with the Tool installed:
 
 ```sh
-governance validate --root .
-governance generate --root . --output artifacts/traceability.json
+governance repo validate .
+governance evidence source generate . artifacts/traceability.json
 ```
 
-`--root .` scans the current directory recursively, excluding build-output
-and version-control directories. `--output` names the index file relative to
-the current working directory, **not** relative to `--root`. Use an
+The source-root argument scans the current directory recursively, excluding
+build-output and version-control directories. The output argument names the
+index file relative to the current working directory, **not** relative to the
+source root. Use an
 ignored output path such as `artifacts/traceability.json`; the source-only
 report is generated in CI and is not committed.
 The angle brackets in `--output <index.json>` are placeholders, not literal
@@ -61,8 +63,8 @@ After changing test annotations, adding/removing a test, or renaming/moving
 one to a different file, regenerate locally to inspect the current mapping:
 
 ```sh
-governance validate --root .
-governance generate --root . --output artifacts/traceability.json
+governance repo validate .
+governance evidence source generate . artifacts/traceability.json
 ```
 
 CI validates declared methods, generates the source-only JSON, and uploads
@@ -77,7 +79,7 @@ and in the framework's governance and release workflows.
 commit an index:
 
 ```sh
-governance generate --root . --output path/to/committed-index.json --check
+governance evidence source generate . path/to/committed-index.json --check
 ```
 
 `--check` computes the same JSON but **does not write it**; missing or
@@ -89,7 +91,7 @@ and trivia are excluded, so comment-only edits do not change the mapping.
 
 An index shows *which test sources claim* a given requirement; invalid
 declarations (missing Feature, duplicate/cross-feature IDs, ambiguous
-annotations) fail generation. `governance validate` separately compares
+annotations) fail generation. `governance repo validate` separately compares
 active requirements (not `Planned/`) against the editable
 `docs/validation-gaps.md` ledger and source links. An active requirement
 without a C# source link needs a validated, repository-local alternative
@@ -118,7 +120,7 @@ whether any test ran or passed. To record observed outcomes, run tests
 with a metadata-bearing TRX logger and import the results separately:
 
 ```sh
-governance test-results --trx TestResults/run.trx --output TestResults/evidence.json
+governance evidence test import TestResults/run.trx --output TestResults/evidence.json
 ```
 
 Missing Feature metadata in TRX is an error; the source index is never

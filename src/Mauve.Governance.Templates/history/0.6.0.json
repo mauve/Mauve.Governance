@@ -1,0 +1,54 @@
+{
+  "SchemaVersion": 2,
+  "BundleVersion": "0.6.0",
+  "Profiles": [
+    "core"
+  ],
+  "FileCount": 11,
+  "Files": [
+    {
+      "Path": ".config/dotnet-tools.json",
+      "Sha256": "ECF736FDD76A2A635E0177FDA337273E24B8392D9896D7539EDA71B95D30DDC1"
+    },
+    {
+      "Path": ".github/agents/governance-evidence.agent.md",
+      "Sha256": "4FB8CBAD7A48701E02004847776F98A2F407C2911EC5147D14F05189965BBE2F"
+    },
+    {
+      "Path": ".github/agents/governance-maintainer.agent.md",
+      "Sha256": "938F2830CC7B94DA3E1A7DA17EA3F83E80CFBCF87B67AAE1D072A9947A51E92C"
+    },
+    {
+      "Path": ".github/skills/governance-analyzer-remediation/SKILL.md",
+      "Sha256": "AE036E71092B9F7CCC2604A8C97C1BC0DF753F4006FE7F934D40E2633D4A604F"
+    },
+    {
+      "Path": ".github/skills/governance-bootstrap/SKILL.md",
+      "Sha256": "C0952BBC16ADCBB3F39A744A7282519B3F7397610CF5CD6CDF9737CD1AAF4830"
+    },
+    {
+      "Path": ".github/skills/governance-test-evidence/SKILL.md",
+      "Sha256": "273C4A1C39D0BBFCDE0EB1B0A8C85C251E6446B739BE40CDDD83B5373F331885"
+    },
+    {
+      "Path": ".github/workflows/governance-policy.yml",
+      "Sha256": "AE08A0B6BFCB7860465EEDFBD6918CA2CB25B9737AD04115ABF1236905A8FD2A"
+    },
+    {
+      "Path": ".github/workflows/governance-update.yml",
+      "Sha256": "6DF53213EAA26DB02048AE57C7D3E4B9C7B8A37DCF313B9A948F240C8B80F36A"
+    },
+    {
+      "Path": ".mauve-governance/update.sh",
+      "Sha256": "DEF0FF607B819E0527F2E72E69E258D38AFC3F28194E2AB456E69016234722D1"
+    },
+    {
+      "Path": "docs/governance/GOVERNANCE_POLICY.md",
+      "Sha256": "CC82623997F357CC15B725A2A9363FAFEB86DD66A8A68AF670B83B3511613B6C"
+    },
+    {
+      "Path": "docs/governance/README.md",
+      "Sha256": "1E848B4678BFA3ED31B47E6F8CFF247FFDFC62EE634D9559A34CFA21167FAFDB"
+    }
+  ]
+}

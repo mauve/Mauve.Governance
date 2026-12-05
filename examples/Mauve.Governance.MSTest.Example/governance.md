@@ -2,7 +2,7 @@
 
 > **Managed file: do not edit directly.** Mauve.Governance replaces this
 > document on a bundle update. Propose framework-wide changes to the
-> [canonical Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/templates/docs/governance.md).
+> [canonical Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md).
 > Put repository-specific additions in documents outside
 > `.mauve-governance/manifest.json`.
 
@@ -12,7 +12,7 @@ This repository is enrolled in the Mauve.Governance profile recorded by
 `.mauve-governance/manifest.json`. That manifest specifies the selected profile
 (`core` or `core-requirements`), bundle version, managed paths and
 content hashes; it does not make this copy the original policy. The
-[canonical policy](https://github.com/mauve/Mauve.Governance/blob/main/src/templates/docs/governance.md)
+[canonical policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md)
 owns framework-wide rules, while this document describes how a consumer
 applies them. Review proposed managed-file updates rather than editing
 their installed copies.
@@ -25,7 +25,7 @@ is not a passing CI check unless its validator and required gate exist.
 
 ### Testability and agent instruction
 
-**Automatically testable:** `governance validate --root .` checks the selected
+**Automatically testable:** `governance repo validate .` checks the selected
 profile, manifest and managed-file hashes. `init` and `update` reject
 unmanaged path collisions; the installed read-only workflow runs `validate`
 when its pinned Tool is available. These checks do not prove that every
@@ -63,7 +63,7 @@ Governance does not overwrite features, decisions or that README.
 
 ### Testability and agent instruction
 
-**Automatically testable:** `governance validate --root .` checks the
+**Automatically testable:** `governance repo validate .` checks the
 structure, feature IDs, requirement IDs and required Security/Acceptance
 lines of present active and planned feature documents. With
 `core-requirements`, it also requires both lifecycle READMEs. It does
@@ -108,16 +108,16 @@ one result must not erase a conflicting failure. An unavailable gated
 environment or missing manual report must not appear as a pass. This
 merged report is **not implemented** by the current Tool or profiles;
 it is report-only, not a release-blocking gap gate. Today
-`governance test-results` imports metadata-bearing TRX only and cannot
+`governance evidence test import` imports metadata-bearing TRX only and cannot
 invent a missing test or ingest a manual run.
 
 ### Testability and agent instruction
 
-**Automatically testable:** `governance validate --root .` checks active
+**Automatically testable:** `governance repo validate .` checks active
 requirement method declarations against source links and the editable
 ledger. Both profiles run this check and generate a fresh source-only
-index in required CI without committing it. `governance test-results
---trx <run.trx> --output <report.json>` separately validates
+index in required CI without committing it. `governance evidence test import
+<run.trx> --output <report.json>` separately validates
 metadata-bearing TRX and reports observed outcomes; manual reports
 and the merged release-gap report are not implemented.
 See the [source-only traceability guide](https://github.com/mauve/Mauve.Governance/blob/main/docs/traceability.md)
@@ -171,7 +171,7 @@ that the installed profile currently checks every failure path.
 
 ### Testability and agent instruction
 
-**Automatically testable:** Partly. `governance validate` fails on invalid
+**Automatically testable:** Partly. `governance repo validate` fails on invalid
 managed assets and feature-document inputs within its scope. The Tool
 cannot establish that application authorization, dependencies, builds
 or release paths all fail closed.
@@ -219,7 +219,7 @@ enforce dependency inventory, SBOM, license review or attestations.**
 ### Testability and agent instruction
 
 **Automatically testable:** Partly. The Tool checks its pinned local
-manifest and `update-release` verifies Governance release package digests
+manifest and `repo upgrade` verifies Governance release package digests
 before installation. It does not check a consumer's MSBuild settings,
 package locks, dependency inventory, SBOM, licenses or attestations.
 
@@ -263,7 +263,7 @@ The read-only `.github/workflows/governance-policy.yml` validates managed
 assets and present feature documents. The framework repository builds
 its Tool from source. Consumer hosted validation is disabled by default
 for local-only adoption; consumers MUST run the version-pinned Tool from
-a local package feed and execute `governance validate` before accepting
+a local package feed and execute `governance repo validate` before accepting
 changes. A disabled hosted job is not passing execution evidence.
 Set `GOVERNANCE_HOSTED_ENABLED` to `true` only after the pinned Tool is
 available from an approved feed and require the corresponding branch
@@ -273,7 +273,7 @@ After enrollment, the scheduled update workflow checks the trusted
 Mauve.Governance release, verifies package digests, reconciles owned
 assets and proposes a reviewable PR. This workflow is disabled until
 `GOVERNANCE_RELEASE_UPDATES_ENABLED` is set to `true`; keep it disabled
-in local-only mode and review `governance update --check` and `--apply`
+in local-only mode and review `governance repo update <repository> --check` and `--apply`
 changes locally instead. Before enabling it, provision a repository-installed
 GitHub App with Contents and Pull requests write permissions, its ID
 as Actions variable `GOVERNANCE_APP_ID` and its private key as Actions
@@ -284,8 +284,8 @@ release cannot trigger an update.
 
 ### Testability and agent instruction
 
-**Automatically testable:** Partly. `governance validate` checks the
-managed workflow files against the bundle; `update-release` verifies
+**Automatically testable:** Partly. `governance repo validate` checks the
+managed workflow files against the bundle; `repo upgrade` verifies
 release digests, reconciles owned paths and stages changes. Neither
 command proves that hosted checks are required, App credentials work
 or update PRs have actually run.

@@ -6,9 +6,10 @@
 assets, a pinned local tool manifest, copied Markdown files that link to
 the canonical policy and warn against direct edits, read-only validation and scheduled
 update-PR workflows, reconcile owned files locally, migrate the known
-0.2.0-0.14.0 manifests, and validate
+0.2.0-0.16.0 manifests, and validate
 the basic active/planned document structure. Local consumers install the
-Tool from an isolated locally packed feed; no NuGet publication is required.
+Tool from an isolated locally packed feed. Mauve.Cli 1.1.0 is not yet
+published, so current-source restores require a local verified feed.
 Hosted consumer validation is explicitly disabled until
 `GOVERNANCE_HOSTED_ENABLED=true` and the pinned Tool is available on an
 approved feed. The framework's policy workflow builds from source.
@@ -37,8 +38,10 @@ manifest-owned files and MUST reject a tampered manifest. An edited owned
 file MAY be replaced in a reviewed update. Enrollment MUST specify the
 supported profile and bundle version; a known older manifest MAY migrate
 without taking ownership of pre-existing unlisted paths.
-Distributed assets MUST originate from one `src/templates/` source tree
-embedded by the Tool. The canonical policy MUST be authored there and
+Distributed assets MUST originate from one `src/Mauve.Governance.Templates/templates/`
+source tree embedded by Templates and consumed by the Tool. Independent
+package versions and generated catalog contracts are owned by FEAT-08.
+The canonical policy MUST be authored there and
 installed as a managed copy; feature specifications MUST remain authored
 rather than copied. Manifests MUST be stable, two-space-indented JSON.
 
@@ -74,7 +77,7 @@ not runtime telemetry.
 
 ## Verification
 
-`RepositorySetupTests` checks managed ownership, 0.14.0-to-0.15.0 and earlier
+`RepositorySetupTests` and `TemplateCatalogTests` check managed ownership, pre-split 0.16.0 and earlier
 migration, and the `core-requirements` profile's required consumer-owned
 lifecycle directory. `Mauve.Governance.Requirements` tests exercise real
 Markdown blocks, bounded reading and NativeAOT publication. Packaged tools

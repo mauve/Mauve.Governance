@@ -7,12 +7,13 @@ diagnostic prefixes and performance thresholds are not defaults.
 
 ## Supported profiles: `core` and `core-requirements`
 
-The 0.15.0 tool accepts `--profile core` or
-`--profile core-requirements`, with `--bundle-version 0.15.0`, on `init`.
-It writes the selected `Profile` and `"BundleVersion": "0.15.0"` to the
+The current 0.17.0 source tool accepts `--profile core` or
+`--profile core-requirements`, with `--bundle-version 0.17.0`, on `init`.
+It writes the selected `Profile`, `"BundleVersion": "0.17.0"` and
+`"ToolVersion": "0.17.0"` to the
 manifest at `.mauve-governance/manifest.json`, along with owned paths and
 content hashes. `update` preserves the selected profile and migrates known
-0.2.0–0.14.0 manifests (bundles before 0.9.0 were `core`). Unknown profiles,
+0.2.0–0.16.0 manifests (bundles before 0.9.0 were `core`). Unknown profiles,
 manifest schemas, versions and
 owned-file hashes are rejected rather than treated as compatible.
 
@@ -31,14 +32,15 @@ The editable `docs/Requirements/README.md`,
 `docs/Requirements/Planned/README.md` and `docs/validation-gaps.md`
 are copied from templates only when absent; they are not recorded in
 the ownership manifest or overwritten after repository-specific edits.
-The sole Tool embeds their authored sources from
-`src/templates/`; the shell update script is retired. Managed Markdown
+The Templates package embeds their authored sources from
+`src/Mauve.Governance.Templates/templates/`; the Tool carries its exact reviewed
+version and the shell update script is retired. Managed Markdown
 copies link to the canonical policy and warn against direct editing; editable
 starters link to that policy but may be adapted. The ownership manifest
 uses deterministic two-space-indented JSON.
 The installed `governance.md` uses `MGOV-POL-xxx` section IDs and
 `style-guide.md` uses `MSTY-POL-xxx`; the canonical framework policy
-authored in `src/templates/docs/governance.md` and installed at
+authored in `src/Mauve.Governance.Templates/templates/docs/governance.md` and installed at
 `docs/governance.md` retains its `MG-POL-xxx` IDs.
 The [bootstrap guide](bootstrap.md) gives the exact enrollment, migration
 and GitHub App setup steps.
@@ -75,7 +77,7 @@ checks in CI. The logging analyzer checks supported Microsoft.Extensions.Logging
 calls for stable templates and nonzero constant numeric event IDs at
 Information, Warning, Error and Critical; diagnostic catalog content
 remains a separate repository responsibility.
-`governance doctor --root <repository>` reports these capability limits.
+`governance repo doctor <repository>` reports these capability limits.
 The managed consumer policy also describes a per-requirement
 `docs/validation-gaps.md` ledger, repository-specific extension policies,
 release supply-chain evidence and structured logging. These are
@@ -84,7 +86,7 @@ that active-requirement method declarations and source metadata are checked;
 this does not establish observed run outcomes.
 A future release-time gap report may merge that ledger with manual and
 automated run reports, but no such merger or release-blocking run-evidence gap gate
-exists in 0.15.0.
+exists in 0.17.0.
 
 ## Proposed extensions, not selectable profiles
 
@@ -98,5 +100,5 @@ validation, its actual validator or analyzer, negative fixtures and a
 required consumer CI gate before it can be documented as supported.
 
 Do not use `--profile fleet` or invent a JSON profile alongside the
-ownership manifest: the 0.15.0 tool rejects other profile names, and
+ownership manifest: the 0.17.0 tool rejects other profile names, and
 unrecognized configuration is not interpreted or enforced.

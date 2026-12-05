@@ -1,0 +1,30 @@
+{
+  "SchemaVersion": 2,
+  "BundleVersion": "0.3.0",
+  "Profiles": [
+    "core"
+  ],
+  "FileCount": 5,
+  "Files": [
+    {
+      "Path": ".config/dotnet-tools.json",
+      "Sha256": "C850B8B088385410200621ADA1F8E183404075F656B7365FABD361A14939CE74"
+    },
+    {
+      "Path": ".github/agents/governance-evidence.agent.md",
+      "Sha256": "4FB8CBAD7A48701E02004847776F98A2F407C2911EC5147D14F05189965BBE2F"
+    },
+    {
+      "Path": ".github/skills/governance-test-evidence/SKILL.md",
+      "Sha256": "273C4A1C39D0BBFCDE0EB1B0A8C85C251E6446B739BE40CDDD83B5373F331885"
+    },
+    {
+      "Path": ".github/workflows/governance-policy.yml",
+      "Sha256": "AE08A0B6BFCB7860465EEDFBD6918CA2CB25B9737AD04115ABF1236905A8FD2A"
+    },
+    {
+      "Path": "docs/governance/README.md",
+      "Sha256": "38F61F8CF2BA1C8CAD2BB0D0A5C1D7164F66A97D990722D1350A51BD74ED372D"
+    }
+  ]
+}

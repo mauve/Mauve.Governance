@@ -1,0 +1,38 @@
+{
+  "SchemaVersion": 2,
+  "BundleVersion": "0.4.0",
+  "Profiles": [
+    "core"
+  ],
+  "FileCount": 7,
+  "Files": [
+    {
+      "Path": ".config/dotnet-tools.json",
+      "Sha256": "387CCB1D7C330DD364C91644C1C2C703067A4B3591B7702C58BBC168826FA779"
+    },
+    {
+      "Path": ".github/agents/governance-evidence.agent.md",
+      "Sha256": "4FB8CBAD7A48701E02004847776F98A2F407C2911EC5147D14F05189965BBE2F"
+    },
+    {
+      "Path": ".github/skills/governance-test-evidence/SKILL.md",
+      "Sha256": "273C4A1C39D0BBFCDE0EB1B0A8C85C251E6446B739BE40CDDD83B5373F331885"
+    },
+    {
+      "Path": ".github/workflows/governance-policy.yml",
+      "Sha256": "AE08A0B6BFCB7860465EEDFBD6918CA2CB25B9737AD04115ABF1236905A8FD2A"
+    },
+    {
+      "Path": ".github/workflows/governance-update.yml",
+      "Sha256": "6DF53213EAA26DB02048AE57C7D3E4B9C7B8A37DCF313B9A948F240C8B80F36A"
+    },
+    {
+      "Path": ".mauve-governance/update.sh",
+      "Sha256": "E042D0B2D844C42148A0BCF117EE84536C184A05426AAEB02F1D44DC33684E66"
+    },
+    {
+      "Path": "docs/governance/README.md",
+      "Sha256": "98EA88D2F99A3D91507EC137CC7FB758A12480DD7D83263F186F4F21C7986208"
+    }
+  ]
+}

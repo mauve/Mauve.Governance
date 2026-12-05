@@ -104,4 +104,4 @@ execution proof remains separate.
 ## Diagrams
 
 Source annotations feed the static index; independently, the runner emits
-TRX for `test-results`. Neither output is substituted for the other.
+TRX for `evidence test import`. Neither output is substituted for the other.

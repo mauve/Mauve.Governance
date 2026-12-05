@@ -14,7 +14,7 @@ public sealed class ReleaseUpdaterTests
     [Trait("Requirement", "FEAT-02-001")]
     public async Task Same_version_is_no_op_without_downloading_or_staging()
     {
-        using var fixture = new ReleaseFixture(RepositorySetup.CurrentBundleVersion);
+        using var fixture = new ReleaseFixture(RepositoryBundle.ToolVersion);
         var result = await fixture.Updater.ApplyAsync(fixture.Root, fixture.Output);
         Assert.False(result);
         Assert.Equal("changed=false\n", File.ReadAllText(fixture.Output));
@@ -27,7 +27,7 @@ public sealed class ReleaseUpdaterTests
     [Trait("Requirement", "FEAT-02-001")]
     public async Task Downgrade_fails_without_writing_outputs()
     {
-        using var fixture = new ReleaseFixture(RepositorySetup.CurrentBundleVersion) { ReleaseVersion = "0.10.0" };
+        using var fixture = new ReleaseFixture(RepositoryBundle.ToolVersion) { ReleaseVersion = "0.10.0" };
         await Assert.ThrowsAsync<InvalidDataException>(() => fixture.Updater.ApplyAsync(fixture.Root, fixture.Output));
         Assert.False(File.Exists(fixture.Output));
         Assert.Single(fixture.Calls);
@@ -56,10 +56,10 @@ public sealed class ReleaseUpdaterTests
         Assert.True(await fixture.Updater.ApplyAsync(fixture.Root, fixture.Output));
         Assert.Equal(4, fixture.DownloadedAssets.Count);
         Assert.Contains(fixture.DownloadedAssets, uri => uri.EndsWith("/4", StringComparison.Ordinal));
-        Assert.Equal($"version={RepositorySetup.CurrentBundleVersion}\nchanged=true\n", File.ReadAllText(fixture.Output));
-        Assert.Contains(fixture.Calls, call => call.StartsWith($"dotnet tool install Mauve.Governance.Tool --version {RepositorySetup.CurrentBundleVersion} ", StringComparison.Ordinal));
-        Assert.Contains(fixture.Calls, call => call.EndsWith(" update --root " + fixture.Root + " --apply", StringComparison.Ordinal));
-        Assert.Contains(fixture.Calls, call => call.EndsWith(" validate --root " + fixture.Root, StringComparison.Ordinal));
+        Assert.Equal($"version={RepositoryBundle.ToolVersion}\nchanged=true\n", File.ReadAllText(fixture.Output));
+        Assert.Contains(fixture.Calls, call => call.StartsWith($"dotnet tool install Mauve.Governance.Tool --version {RepositoryBundle.ToolVersion} ", StringComparison.Ordinal));
+        Assert.Contains(fixture.Calls, call => call.EndsWith(" repo update " + fixture.Root + " --apply", StringComparison.Ordinal));
+        Assert.Contains(fixture.Calls, call => call.EndsWith(" repo validate " + fixture.Root, StringComparison.Ordinal));
         Assert.Contains(fixture.Calls, call => call.EndsWith(" add -A -- .mauve-governance/update.sh", StringComparison.Ordinal));
         Assert.False(File.Exists(Path.Combine(fixture.Root, ".mauve-governance/update.sh")));
         Assert.DoesNotContain(fixture.Calls, call => call.EndsWith(" add -A -- consumer.txt", StringComparison.Ordinal));
@@ -172,15 +172,14 @@ public sealed class ReleaseUpdaterTests
         public bool UnmanagedStaged { get; set; }
         public bool WrongTag { get; set; }
         public bool OversizedAsset { get; set; }
-        public string ReleaseVersion { get; set; } = RepositorySetup.CurrentBundleVersion;
+        public string ReleaseVersion { get; set; } = RepositoryBundle.ToolVersion;
         public ReleaseUpdater Updater { get; }
 
         public ReleaseFixture(string installedVersion)
         {
             Output = Path.Combine(Root, "output.txt");
             Directory.CreateDirectory(Root);
-            RepositorySetup.Run("init", Root, check: false, profile: "core",
-                bundleVersion: RepositorySetup.CurrentBundleVersion);
+            RepositoryInitializer.Run(Root, new("core", RepositoryBundle.Version));
             if (installedVersion == "0.9.0")
             {
                 var fixtures = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../tests/fixtures"));
@@ -249,7 +248,8 @@ public sealed class ReleaseUpdaterTests
                 Assert.Contains("Mauve.Governance.*", config);
                 Assert.Contains("nuget.org/v3/index.json", config);
             }
-            else if (file.StartsWith(Root, StringComparison.Ordinal) && args[0] == "update" && ApplyUpdate)
+            else if (file.StartsWith(Root, StringComparison.Ordinal) &&
+                args is ["repo", "update", _, "--apply"] && ApplyUpdate)
             {
                 if (!File.Exists(Path.Combine(Root, "docs/validation-gaps.md")))
                 {
@@ -257,8 +257,9 @@ public sealed class ReleaseUpdaterTests
                 }
                 File.Delete(Path.Combine(Root, ".mauve-governance/update.sh"));
                 File.WriteAllText(Path.Combine(Root, ".mauve-governance/manifest.json"),
-                    JsonSerializer.Serialize(new { BundleVersion = ReleaseVersion,
-                        Files = new[] { new { Path = "docs/governance/new.md" } } }));
+                    JsonSerializer.Serialize(new { SchemaVersion = 2,
+                        BundleVersion = RepositoryBundle.Version, ToolVersion = ReleaseVersion, Profile = "core",
+                        Files = new[] { new { Path = "docs/governance/new.md", Sha256 = new string('A', 64) } } }));
                 SetInstalledVersion(ReleaseVersion);
                 Directory.CreateDirectory(Path.Combine(Root, "docs/governance"));
                 File.WriteAllText(Path.Combine(Root, "docs/governance/new.md"), "new");

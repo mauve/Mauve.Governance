@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Mauve.Governance.TestResults\Mauve.Governance.TestResults.csproj" />
     <ProjectReference Include="..\..\src\Mauve.Governance.Tool\Mauve.Governance.Tool.csproj" />
+    <ProjectReference Include="..\..\src\Mauve.Governance.Templates.Generator\Mauve.Governance.Templates.Generator.csproj" />
     <ProjectReference Include="..\..\src\Mauve.Governance.Testing.Analyzers\Mauve.Governance.Testing.Analyzers.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />

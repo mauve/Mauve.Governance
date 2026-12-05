@@ -113,16 +113,23 @@
           "Markdig": "[1.4.0, )"
         }
       },
+      "mauve.governance.templates": {
+        "type": "Project"
+      },
+      "mauve.governance.templates.generator": {
+        "type": "Project"
+      },
       "mauve.governance.testresults": {
         "type": "Project"
       },
       "mauve.governance.tool": {
         "type": "Project",
         "dependencies": {
-          "Mauve.Governance.Requirements": "[0.15.0, )",
-          "Mauve.Governance.TestResults": "[0.15.0, )",
-          "Mauve.Governance.Traceability": "[0.15.0, )",
-          "System.CommandLine": "[2.0.13, )"
+          "Mauve.Cli": "[1.1.0, )",
+          "Mauve.Governance.Requirements": "[0.17.0, )",
+          "Mauve.Governance.Templates": "[0.17.0, )",
+          "Mauve.Governance.TestResults": "[0.17.0, )",
+          "Mauve.Governance.Traceability": "[0.17.0, )"
         }
       },
       "mauve.governance.traceability": {
@@ -136,6 +143,12 @@
         "requested": "[1.4.0, )",
         "resolved": "1.4.0",
         "contentHash": "lLhaiI/mNDTNzgLqnmknhf4LjgTqOAyjx5+GNz0X3AxYMxUhmFppF2WVMdER+SDqwhE5wUF1pzs/cuLwFxs7xA=="
+      },
+      "Mauve.Cli": {
+        "type": "CentralTransitive",
+        "requested": "[1.1.0, )",
+        "resolved": "1.1.0",
+        "contentHash": "IPPjz5qsJIV/jOWbmFXWA97SnXXHUZHqJEjHmWeeEVPvrA1c6TTmytISig4ouzY0ZyR+QXbJb9IStOe1FBZ3Mg=="
       },
       "Microsoft.CodeAnalysis.CSharp": {
         "type": "CentralTransitive",
@@ -152,12 +165,6 @@
         "requested": "[17.14.1, )",
         "resolved": "17.14.1",
         "contentHash": "xTP1W6Mi6SWmuxd3a+jj9G9UoC850WGwZUps1Wah9r1ZxgXhdJfj1QqDLJkFjHDCvN42qDL2Ps5KjQYWUU0zcQ=="
-      },
-      "System.CommandLine": {
-        "type": "CentralTransitive",
-        "requested": "[2.0.13, )",
-        "resolved": "2.0.13",
-        "contentHash": "TIO2lMV+sSP7WW7pD/oCRHD9ENWY+jqwXmYzgks3R46cEdDzwjQOAhsiBn+M3EegfGjgTpa2h+eIrcU+AM2k6A=="
       }
     }
   }

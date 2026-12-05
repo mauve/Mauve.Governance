@@ -45,10 +45,10 @@ done
 
 trx_args=()
 for file in "${files[@]}"; do
-    trx_args+=(--trx "$file")
+    trx_args+=("$file")
 done
 dotnet run --project src/Mauve.Governance.Tool -f net10.0 -c Release --no-build -- \
-    test-results "${trx_args[@]}" --output "$results/evidence.json"
+    evidence test import "${trx_args[@]}" --output "$results/evidence.json"
 jq -e '
     .Runs | length == 8
 ' "$results/evidence.json" >/dev/null

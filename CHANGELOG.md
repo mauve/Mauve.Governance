@@ -6,6 +6,27 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-05
+
+### Added
+
+- Independently versioned `Mauve.Governance.Templates` package with build-generated
+  template catalogs and reviewed historical bundle manifests.
+- FEAT-08 specification for template packaging and typed repository operations.
+- Per-package release verification, evidence and reproducibility checks for the
+  thirteen-package set.
+
+### Changed
+
+- Replace the flat System.CommandLine interface with the declarative Mauve.Cli
+  command tree.
+- Replace string-dispatched repository setup with typed initialization, update
+  and validation services.
+- Record Tool and template bundle identities separately, preserving known
+  0.2.0 through 0.16.0 migrations and same-bundle Tool updates.
+- Move authored templates under the Templates project and refresh managed
+  framework and example assets.
+
 ## [0.15.0] - 2026-12-03
 
 ### Added
@@ -21,4 +42,5 @@ versions follow [Semantic Versioning](https://semver.org/).
   workflows.
 
 [Unreleased]: https://github.com/mauve/Mauve.Governance/commits/main
+[0.17.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.17.0
 [0.15.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.15.0

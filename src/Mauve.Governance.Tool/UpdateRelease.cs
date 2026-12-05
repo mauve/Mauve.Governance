@@ -30,7 +30,7 @@ internal sealed class ReleaseUpdater
         var outputPath = Environment.GetEnvironmentVariable("GITHUB_OUTPUT");
         if (string.IsNullOrWhiteSpace(outputPath))
         {
-            throw new InvalidDataException("GITHUB_OUTPUT is required for update-release.");
+            throw new InvalidDataException("GITHUB_OUTPUT is required for repo upgrade.");
         }
         try
         {
@@ -56,7 +56,8 @@ internal sealed class ReleaseUpdater
         EnsureSafePath(fullRoot, ".config/dotnet-tools.json");
         var installed = ReadInstalledVersion(Path.Combine(fullRoot, ".config/dotnet-tools.json"));
         EnsureSafePath(fullRoot, Manifest);
-        if (ReadBundleVersion(Path.Combine(fullRoot, Manifest)) != installed.ToString())
+        var installedManifest = OwnershipManifestStore.Load(Path.Combine(fullRoot, Manifest));
+        if ((installedManifest.ToolVersion ?? installedManifest.BundleVersion) != installed.ToString())
         {
             throw new InvalidDataException("Pinned Governance tool version does not match the ownership manifest.");
         }
@@ -73,7 +74,7 @@ internal sealed class ReleaseUpdater
 
         if (released < installed)
         {
-            throw new InvalidDataException($"Release {released} would downgrade installed bundle {installed}.");
+            throw new InvalidDataException($"Release {released} would downgrade installed Tool {installed}.");
         }
         if (released == installed)
         {
@@ -94,13 +95,13 @@ internal sealed class ReleaseUpdater
         {
             throw new InvalidDataException("Pre-existing staged changes block release preparation.");
         }
-        var preflight = RepositorySetup.Run("update", fullRoot, check: true);
+        var preflight = RepositoryUpdater.Run(fullRoot, new(Check: true));
         if (preflight is not (0 or 1))
         {
             throw new InvalidDataException("Existing Governance ownership validation failed.");
         }
         var oldPaths = ReadOwnedPaths(Path.Combine(fullRoot, Manifest));
-        var newScaffolds = RepositorySetup.EditableScaffoldPaths
+        var newScaffolds = RepositoryBundle.EditableScaffoldPaths
             .Where(path => !File.Exists(Path.Combine(fullRoot, path))).ToArray();
         foreach (var path in oldPaths)
         {
@@ -147,10 +148,13 @@ internal sealed class ReleaseUpdater
             {
                 throw new InvalidDataException("Verified Governance tool installation did not produce an executable.");
             }
-            await run(executable, ["update", "--root", fullRoot, "--apply"], null, token);
-            await run(executable, ["validate", "--root", fullRoot], null, token);
+            await run(executable, ["repo", "update", fullRoot, "--apply"], null, token);
+            await run(executable, ["repo", "validate", fullRoot], null, token);
+            var updatedManifest = OwnershipManifestStore.Load(Path.Combine(fullRoot, Manifest));
             if (ReadInstalledVersion(Path.Combine(fullRoot, ".config/dotnet-tools.json")) != released ||
-                ReadBundleVersion(Path.Combine(fullRoot, Manifest)) != version)
+                updatedManifest.ToolVersion != version ||
+                !Version.TryParse(updatedManifest.BundleVersion, out var updatedBundle) ||
+                updatedBundle < Version.Parse(installedManifest.BundleVersion))
             {
                 throw new InvalidDataException("Updated manifest and pinned tool must match the verified release.");
             }
@@ -278,12 +282,6 @@ internal sealed class ReleaseUpdater
             .Select(item => Required(item, "Path").GetString() ??
                 throw new InvalidDataException("Manifest contains a null owned path."))
             .ToHashSet(StringComparer.Ordinal);
-    }
-
-    private static string? ReadBundleVersion(string path)
-    {
-        using var document = JsonDocument.Parse(File.ReadAllText(path));
-        return Required(document.RootElement, "BundleVersion").GetString();
     }
 
     private static JsonElement Required(JsonElement element, string name) =>

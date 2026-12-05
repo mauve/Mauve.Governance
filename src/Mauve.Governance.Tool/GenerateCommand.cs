@@ -1,55 +1,26 @@
-using System.CommandLine;
+using Mauve.Cli.Declarations;
 using Mauve.Governance.Traceability;
 
 namespace Mauve.Governance.Tool;
 
-internal static class GenerateCommand
+[CliCommand("generate", Description = "Produce source-only test traceability.")]
+internal sealed partial class GenerateCommand(CSharpParseOptions parseOptions)
 {
-    public static Command Create()
-    {
-        var root = new Option<string>("--root")
-        {
-            Description = "Source directory to scan for test metadata.",
-            Required = true
-        };
-        var output = new Option<string>("--output")
-        {
-            Description = "Path to the generated source-only JSON index.",
-            Required = true
-        };
-        var check = new Option<bool>("--check")
-        {
-            Description = "Compare with the existing index without writing."
-        };
-        var languageVersion = new Option<string>("--language-version")
-        {
-            Description = "Override the C# language version inferred from project files."
-        };
-        var define = new Option<string[]>("--define")
-        {
-            Description = "Add a C# preprocessor symbol; may be supplied more than once."
-        };
-        var command = new Command("generate", "Produce source-only test traceability.");
-        command.Options.Add(root);
-        command.Options.Add(output);
-        command.Options.Add(check);
-        command.Options.Add(languageVersion);
-        command.Options.Add(define);
-        command.SetAction(parse =>
-        {
-            var path = parse.GetValue(root);
-            var outputFile = parse.GetValue(output);
-            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(outputFile) ||
-                string.Equals(Path.GetExtension(outputFile), ".cs", StringComparison.OrdinalIgnoreCase))
-            {
-                return CommandErrors.Usage("Require a source root and JSON output path, not a C# source file.");
-            }
-            var parseOptions = new TraceabilityParseOptions(parse.GetValue(languageVersion),
-                parse.GetValue(define) ?? []);
-            return CommandErrors.Execute(() => Run(path, outputFile, parse.GetValue(check), parseOptions));
-        });
-        return command;
-    }
+    [CliArgument("root", Description = "Source directory to scan for test metadata.")]
+    public string Root { get; init; } = "";
+
+    [CliArgument("output", Description = "Path to the generated source-only JSON index.")]
+    public string Output { get; init; } = "";
+
+    [CliOption("check", Description = "Compare with the existing index without writing.")]
+    public bool Check { get; init; }
+
+    [CliHandler]
+    internal int ExecuteCommand() =>
+        string.IsNullOrWhiteSpace(Root) || string.IsNullOrWhiteSpace(Output) ||
+        string.Equals(Path.GetExtension(Output), ".cs", StringComparison.OrdinalIgnoreCase)
+            ? CommandErrors.Usage("Require a source root and JSON output path, not a C# source file.")
+            : CommandErrors.Execute(() => Run(Root, Output, Check, parseOptions.ToTraceabilityParseOptions()));
 
     private static int Run(string root, string outputFile, bool check, TraceabilityParseOptions parseOptions)
     {

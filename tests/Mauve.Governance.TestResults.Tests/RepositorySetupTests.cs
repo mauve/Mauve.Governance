@@ -13,21 +13,21 @@ public sealed class RepositorySetupTests
     {
         using var directory = new RepositoryDirectory();
         Assert.Equal(0, Init(directory));
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: true));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: true)));
         var manifest = File.ReadAllText(
             System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json"));
-        Assert.StartsWith("{\n  \"SchemaVersion\": 2,\n  \"BundleVersion\": \"0.15.0\",", manifest);
+        Assert.StartsWith($"{{\n  \"SchemaVersion\": 2,\n  \"BundleVersion\": \"{RepositoryBundle.Version}\",", manifest);
         Assert.Contains("\n      \"Path\":", manifest);
         Assert.Contains("\"Profile\": \"core\"", manifest);
         Assert.EndsWith("}\n", manifest);
-        Assert.Contains("\"version\": \"0.15.0\"", File.ReadAllText(
+        Assert.Contains($"\"version\": \"{RepositoryBundle.ToolVersion}\"", File.ReadAllText(
             System.IO.Path.Combine(directory.Path, ".config/dotnet-tools.json")));
         var workflow = File.ReadAllText(
             System.IO.Path.Combine(directory.Path, ".github/workflows/governance-policy.yml"));
         Assert.Contains("contents: read", workflow);
-        Assert.Contains("governance validate --root .", workflow);
-        Assert.Contains("governance generate --root . --output artifacts/traceability.json", workflow);
+        Assert.Contains("governance repo validate .", workflow);
+        Assert.Contains("governance evidence source generate . artifacts/traceability.json", workflow);
         Assert.Contains("vars.GOVERNANCE_HOSTED_ENABLED == 'true'", workflow);
         Assert.Contains("dotnet build src/Mauve.Governance.Tool", workflow);
         Assert.Contains("traceability-pr-delta.patch", workflow);
@@ -57,7 +57,7 @@ public sealed class RepositorySetupTests
         {
             var text = File.ReadAllText(System.IO.Path.Combine(directory.Path, document));
             Assert.Contains("do not edit directly", text);
-            Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/templates/docs/governance.md", text);
+            Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md", text);
         }
         var policy = System.IO.Path.Combine(directory.Path, "governance.md");
         Assert.Contains("tools: [\"read\", \"search\"]", File.ReadAllText(
@@ -68,18 +68,18 @@ public sealed class RepositorySetupTests
         File.AppendAllText(policy, "\nconsumer policy edit\n");
         var canonical = System.IO.Path.Combine(directory.Path, "docs/governance.md");
         File.AppendAllText(canonical, "\nconsumer canonical edit\n");
-        Assert.Equal(1, RepositorySetup.Run("update", directory.Path, check: true));
+        Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
         Assert.Throws<InvalidDataException>(() =>
-            RepositorySetup.Run("validate", directory.Path, check: false));
+            RepositoryValidator.Run(directory.Path));
 
         var unmanaged = System.IO.Path.Combine(directory.Path, ".github/agents/consumer.agent.md");
         File.WriteAllText(unmanaged, "consumer-owned");
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: false));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.DoesNotContain("consumer edit", File.ReadAllText(managed));
         Assert.DoesNotContain("consumer policy edit", File.ReadAllText(policy));
         Assert.DoesNotContain("consumer canonical edit", File.ReadAllText(canonical));
         Assert.Equal("consumer-owned", File.ReadAllText(unmanaged));
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class RepositorySetupTests
             directory.Path, "governance.md"));
 
         Assert.Contains("Managed file: do not edit directly", policy);
-        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/templates/docs/governance.md", policy);
+        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md", policy);
         Assert.DoesNotContain("consumer-owned", policy, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("repository-owned", policy, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(new[]
@@ -135,7 +135,7 @@ public sealed class RepositorySetupTests
         Assert.Contains("security and performance outrank readability", policy);
         Assert.Contains("SBOM", policy);
         Assert.Contains("nonzero, stable numeric event ID", policy);
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public sealed class RepositorySetupTests
             file => file.GetProperty("Sha256").GetString()!,
             StringComparer.Ordinal);
         var templateRoot = System.IO.Path.GetFullPath(System.IO.Path.Combine(
-            AppContext.BaseDirectory, "../../../../../src/templates"));
+            AppContext.BaseDirectory, "../../../../../src/Mauve.Governance.Templates/templates"));
 
         foreach (var path in new[] { ".editorconfig", "AGENTS.md", "style-guide.md",
                      "docs/governance.md", "docs/Policies/README.md" })
@@ -187,7 +187,7 @@ public sealed class RepositorySetupTests
 
         var agents = File.ReadAllText(System.IO.Path.Combine(directory.Path, "AGENTS.md"));
         Assert.Contains("do not edit directly", agents);
-        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/templates/docs/governance.md", agents);
+        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md", agents);
         Assert.Contains("(governance.md)", agents);
         Assert.Contains("(style-guide.md)", agents);
         Assert.True(File.Exists(System.IO.Path.Combine(directory.Path, "docs/Requirements/README.md")));
@@ -198,7 +198,7 @@ public sealed class RepositorySetupTests
         var guide = File.ReadAllText(System.IO.Path.Combine(
             directory.Path, "style-guide.md"));
         Assert.Contains("do not edit directly", guide);
-        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/templates/docs/governance.md", guide);
+        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md", guide);
         Assert.Contains("(governance.md)", guide);
         var canonical = File.ReadAllText(System.IO.Path.Combine(directory.Path, "docs/governance.md"));
         Assert.Contains("## Framework requirements", canonical);
@@ -217,8 +217,8 @@ public sealed class RepositorySetupTests
         Assert.DoesNotContain("Mauve.Fleet", guide);
         Assert.DoesNotContain("FEAT-11", guide);
         Assert.DoesNotContain("BAM", guide);
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: true));
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: true)));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 
     [Theory]
@@ -261,14 +261,14 @@ public sealed class RepositorySetupTests
             File.ReadAllText(System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json")));
         Assert.DoesNotContain("docs/validation-gaps.md",
             File.ReadAllText(System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json")));
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: true));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: true)));
         Assert.Throws<InvalidDataException>(() =>
-            RepositorySetup.Run("validate", directory.Path, check: false));
+            RepositoryValidator.Run(directory.Path));
         File.WriteAllText(ledger, """
             | Requirement | Validation method | Evidence or procedure | Owner | Environment / prerequisites | Gap or waiver details |
             | --- | --- | --- | --- | --- | --- |
             """);
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 
     [Fact]
@@ -285,7 +285,7 @@ public sealed class RepositorySetupTests
         var index = hashStart + "\"Sha256\": \"".Length;
         File.WriteAllText(manifest, contents[..index] + (contents[index] == 'A' ? "B" : "A") + contents[(index + 1)..]);
         Assert.Throws<InvalidDataException>(() =>
-            RepositorySetup.Run("update", directory.Path, check: false));
+            RepositoryUpdater.Run(directory.Path, new(Check: false)));
     }
 
     [Theory]
@@ -302,7 +302,7 @@ public sealed class RepositorySetupTests
         var body = text.TrimEnd('\r', '\n');
         File.WriteAllText(manifest, body[..^1] + inserted + "}\n");
         Assert.Throws<InvalidDataException>(() =>
-            RepositorySetup.Run("validate", directory.Path, check: false));
+            RepositoryValidator.Run(directory.Path));
     }
 
     [Fact]
@@ -340,28 +340,28 @@ public sealed class RepositorySetupTests
         var future = System.IO.Path.Combine(planned, "FEAT-1-Future.md");
         File.WriteAllText(future, "# FEAT-1 planned: Capability\n## Status\n**PLANNED**\n### FEAT-1-002 - Future");
         Assert.Throws<InvalidDataException>(() =>
-            RepositorySetup.Run("validate", directory.Path, check: false));
+            RepositoryValidator.Run(directory.Path));
         File.WriteAllText(System.IO.Path.Combine(directory.Path, "procedure.md"), "Manual verification steps");
         File.WriteAllText(System.IO.Path.Combine(directory.Path, "docs/validation-gaps.md"), """
             | Requirement | Validation method | Evidence or procedure | Owner | Environment / prerequisites | Gap or waiver details |
             | --- | --- | --- | --- | --- | --- |
             | FEAT-1-001 | manual | `procedure.md` | Maintainer | Local | No run observed. |
             """);
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
 
         File.WriteAllText(future, "# FEAT-1 planned: Capability\n## Status\n**PLANNED**\n### FEAT-1-001 - Duplicate");
         Assert.Throws<InvalidDataException>(() =>
-            RepositorySetup.Run("validate", directory.Path, check: false));
+            RepositoryValidator.Run(directory.Path));
 
         File.WriteAllText(future, "# FEAT-1 planned: Capability\n## Status\n**PLANNED**\n### FEAT-1-002 - Future");
         File.WriteAllText(active, File.ReadAllText(active).Replace("**Security:**", "Security:", StringComparison.Ordinal));
         Assert.Throws<InvalidDataException>(() =>
-            RepositorySetup.Run("validate", directory.Path, check: false));
+            RepositoryValidator.Run(directory.Path));
 
         File.WriteAllText(active, File.ReadAllText(active).Replace("Security:", "**Security:**", StringComparison.Ordinal));
         File.WriteAllText(future, "# FEAT-1 planned: Capability\n## Status\nFuture\n### FEAT-1-002 - Future");
         Assert.Throws<InvalidDataException>(() =>
-            RepositorySetup.Run("validate", directory.Path, check: false));
+            RepositoryValidator.Run(directory.Path));
     }
 
     [Fact]
@@ -377,7 +377,7 @@ public sealed class RepositorySetupTests
             class Fixture { [Fact] void Unannotated() {} }
             """);
         Assert.Contains("TRACE002", Assert.Throws<InvalidDataException>(() =>
-            RepositorySetup.Run("validate", directory.Path, check: false)).Message);
+            RepositoryValidator.Run(directory.Path)).Message);
 
         File.WriteAllText(source, """
             using Xunit;
@@ -386,7 +386,7 @@ public sealed class RepositorySetupTests
                 void Annotated() {}
             }
             """);
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
         Assert.False(File.Exists(System.IO.Path.Combine(directory.Path, "docs/governance/traceability.json")));
     }
 
@@ -409,15 +409,15 @@ public sealed class RepositorySetupTests
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(collision)!);
         File.WriteAllText(collision, "consumer-owned file");
         Assert.Throws<InvalidDataException>(() =>
-            RepositorySetup.Run("update", directory.Path, check: false));
+            RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.Equal("consumer-owned file", File.ReadAllText(collision));
         Assert.Contains("\"BundleVersion\":\"0.2.0\"", File.ReadAllText(manifest));
         File.Delete(collision);
 
-        Assert.Equal(1, RepositorySetup.Run("update", directory.Path, check: true));
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: false));
+        Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.Contains("\"SchemaVersion\": 2", File.ReadAllText(manifest));
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 
     [Fact]
@@ -434,12 +434,12 @@ public sealed class RepositorySetupTests
         var unmanaged = System.IO.Path.Combine(directory.Path, ".github/workflows/governance-update.yml");
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(unmanaged)!);
         File.WriteAllText(unmanaged, "consumer-owned");
-        Assert.Throws<InvalidDataException>(() => RepositorySetup.Run("update", directory.Path, check: false));
+        Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.Equal("consumer-owned", File.ReadAllText(unmanaged));
         File.Delete(unmanaged);
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: false));
-        Assert.Contains("\"BundleVersion\": \"0.15.0\"", File.ReadAllText(manifest));
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
+        Assert.Contains($"\"BundleVersion\": \"{RepositoryBundle.Version}\"", File.ReadAllText(manifest));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 
     [Fact]
@@ -448,11 +448,11 @@ public sealed class RepositorySetupTests
     public void Enrollment_requires_supported_explicit_profile_and_version()
     {
         using var directory = new RepositoryDirectory();
-        Assert.Throws<InvalidDataException>(() => RepositorySetup.Run("init", directory.Path, check: false));
+        Assert.Throws<InvalidDataException>(() => RepositoryInitializer.Run(directory.Path, new()));
         Assert.Throws<InvalidDataException>(() =>
-            RepositorySetup.Run("init", directory.Path, check: false, "fleet", "0.14.0"));
+            RepositoryInitializer.Run(directory.Path, new("fleet", "0.14.0")));
         Assert.Throws<InvalidDataException>(() =>
-            RepositorySetup.Run("init", directory.Path, check: false, "core", "0.4.0"));
+            RepositoryInitializer.Run(directory.Path, new("core", "0.4.0")));
         Assert.False(File.Exists(System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json")));
     }
 
@@ -470,13 +470,13 @@ public sealed class RepositorySetupTests
         var policy = System.IO.Path.Combine(directory.Path, "governance.md");
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(policy)!);
         File.WriteAllText(policy, "consumer-owned policy");
-        Assert.Throws<InvalidDataException>(() => RepositorySetup.Run("update", directory.Path, check: false));
+        Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.Equal("consumer-owned policy", File.ReadAllText(policy));
         File.Delete(policy);
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: false));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.Contains("do not edit directly", File.ReadAllText(policy));
-        Assert.Contains("\"BundleVersion\": \"0.15.0\"", File.ReadAllText(manifest));
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Contains($"\"BundleVersion\": \"{RepositoryBundle.Version}\"", File.ReadAllText(manifest));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 
     [Fact]
@@ -507,13 +507,13 @@ public sealed class RepositorySetupTests
         var consumer = System.IO.Path.Combine(directory.Path, ".github/agents/consumer.agent.md");
         File.WriteAllText(consumer, "consumer-owned");
 
-        Assert.Equal(1, RepositorySetup.Run("update", directory.Path, check: true));
+        Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
         Assert.Equal("outdated owned document", File.ReadAllText(agent));
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: false));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.Contains("do not edit directly", File.ReadAllText(agent));
         Assert.Equal("consumer-owned", File.ReadAllText(consumer));
-        Assert.Contains("\"BundleVersion\": \"0.15.0\"", File.ReadAllText(manifest));
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Contains($"\"BundleVersion\": \"{RepositoryBundle.Version}\"", File.ReadAllText(manifest));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 
     [Fact]
@@ -549,9 +549,25 @@ public sealed class RepositorySetupTests
             Profile = "core-requirements"
         }));
 
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: false));
-        Assert.Contains("\"BundleVersion\": \"0.15.0\"", File.ReadAllText(manifest));
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
+        Assert.Contains($"\"BundleVersion\": \"{RepositoryBundle.Version}\"", File.ReadAllText(manifest));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-001")]
+    public void Previous_0_15_bundle_migrates_with_exact_template_ownership()
+    {
+        using var directory = new RepositoryDirectory();
+        var manifest = System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json");
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(manifest)!);
+        var fixture = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../tests/fixtures/manifest-0.15.0.json"));
+        File.Copy(fixture, manifest);
+
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
+        Assert.Contains($"\"BundleVersion\": \"{RepositoryBundle.Version}\"", File.ReadAllText(manifest));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 
     [Fact]
@@ -578,16 +594,16 @@ public sealed class RepositorySetupTests
             """);
         var script = System.IO.Path.Combine(directory.Path, ".mauve-governance/update.sh");
         File.WriteAllText(script, "consumer edit to retired updater");
-        Assert.Throws<InvalidDataException>(() => RepositorySetup.Run("update", directory.Path, check: false));
+        Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.Equal("consumer edit to retired updater", File.ReadAllText(script));
         Assert.Contains("\"BundleVersion\":\"0.10.0\"", File.ReadAllText(manifest));
         File.Delete(script);
-        Assert.Equal(1, RepositorySetup.Run("update", directory.Path, check: true));
+        Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
         Assert.Contains("\"BundleVersion\":\"0.10.0\"", File.ReadAllText(manifest));
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: false));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.DoesNotContain(".mauve-governance/update.sh", File.ReadAllText(manifest));
         Assert.False(File.Exists(System.IO.Path.Combine(directory.Path, ".mauve-governance/update.sh")));
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 
     [Fact]
@@ -600,7 +616,7 @@ public sealed class RepositorySetupTests
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(script)!);
         File.WriteAllText(script, "consumer-owned script");
         Assert.Equal(0, Init(directory));
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: false));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.Equal("consumer-owned script", File.ReadAllText(script));
         Assert.DoesNotContain(".mauve-governance/update.sh", File.ReadAllText(
             System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json")));
@@ -617,25 +633,23 @@ public sealed class RepositorySetupTests
         Directory.CreateDirectory(requirements);
         File.WriteAllText(System.IO.Path.Combine(requirements, "FEAT-1-Unvalidated.md"), "# FEAT-1: X\n");
         Assert.Throws<InvalidDataException>(() =>
-            RepositorySetup.Run("init", directory.Path, check: false,
-                "core-requirements", "0.15.0"));
+            RepositoryInitializer.Run(directory.Path, new("core-requirements", RepositoryBundle.Version)));
         Assert.False(File.Exists(System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json")));
         File.Delete(System.IO.Path.Combine(requirements, "FEAT-1-Unvalidated.md"));
 
         File.WriteAllText(System.IO.Path.Combine(requirements, "README.md"), "Active features");
-        Assert.Equal(0, RepositorySetup.Run("init", directory.Path, check: false,
-            "core-requirements", "0.15.0"));
+        Assert.Equal(0, RepositoryInitializer.Run(directory.Path, new("core-requirements", RepositoryBundle.Version)));
         Assert.Equal("Active features", File.ReadAllText(System.IO.Path.Combine(requirements, "README.md")));
         Assert.True(File.Exists(System.IO.Path.Combine(planned, "README.md")));
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
         Assert.Contains("selected profile", File.ReadAllText(
             System.IO.Path.Combine(directory.Path, "governance.md")));
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: false));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.Contains("\"Profile\": \"core-requirements\"", File.ReadAllText(
             System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json")));
         File.Delete(System.IO.Path.Combine(planned, "README.md"));
         Assert.Throws<InvalidDataException>(() =>
-            RepositorySetup.Run("validate", directory.Path, check: false));
+            RepositoryValidator.Run(directory.Path));
     }
 
     [Fact]
@@ -687,18 +701,18 @@ public sealed class RepositorySetupTests
             "A8DE2E76AE148EB55AA7E89114FB70AACB81BF6E1B45775ECB7588B298C31691",
             StringComparison.Ordinal));
         Assert.Throws<InvalidDataException>(() =>
-            RepositorySetup.Run("update", directory.Path, check: false));
+            RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.Equal("old owned workflow", File.ReadAllText(workflow));
         File.WriteAllText(manifest, previousManifest);
 
-        Assert.Equal(1, RepositorySetup.Run("update", directory.Path, check: true));
+        Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
         Assert.Equal("old owned workflow", File.ReadAllText(workflow));
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: false));
-        Assert.Equal(profile, RepositorySetup.CurrentProfile(directory.Path));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
+        Assert.Equal(profile, OwnershipManifestStore.CurrentProfile(directory.Path));
         Assert.Contains("GOVERNANCE_HOSTED_ENABLED", File.ReadAllText(workflow));
         Assert.Equal(ledgerText, File.ReadAllText(ledger));
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: true));
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: true)));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 
     [Fact]
@@ -711,23 +725,23 @@ public sealed class RepositorySetupTests
         var instructions = System.IO.Path.Combine(directory.Path, "docs/AGENT_INSTRUCTIONS.md");
         Assert.Contains("docs/AGENT_INSTRUCTIONS.md", File.ReadAllText(System.IO.Path.Combine(directory.Path, "AGENTS.md")));
         File.WriteAllText(instructions, "repository rules");
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: false));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.Equal("repository rules", File.ReadAllText(instructions));
         File.Delete(instructions);
-        Assert.Throws<InvalidDataException>(() => RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Throws<InvalidDataException>(() => RepositoryValidator.Run(directory.Path));
 
         var fixture = System.IO.Path.GetFullPath(System.IO.Path.Combine(
             AppContext.BaseDirectory, "../../../../../tests/fixtures/manifest-0.13.0.json"));
         File.WriteAllText(System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json"), File.ReadAllText(fixture));
         File.WriteAllText(System.IO.Path.Combine(directory.Path, "AGENTS.md"), "old");
-        Assert.Equal(1, RepositorySetup.Run("update", directory.Path, check: true));
-        Assert.Equal(0, RepositorySetup.Run("update", directory.Path, check: false));
+        Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.True(File.Exists(instructions));
-        Assert.Equal(0, RepositorySetup.Run("validate", directory.Path, check: false));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 
     private static int Init(RepositoryDirectory directory) =>
-        RepositorySetup.Run("init", directory.Path, check: false, "core", RepositorySetup.CurrentBundleVersion);
+        RepositoryInitializer.Run(directory.Path, new("core", RepositoryBundle.Version));
 
     private sealed class RepositoryDirectory : IDisposable
     {

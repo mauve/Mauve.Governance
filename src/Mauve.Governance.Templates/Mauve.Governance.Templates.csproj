@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="Version;PackageVersion">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>$(GovernanceTemplatesVersion)</Version>
+    <PackageVersion>$(GovernanceTemplatesVersion)</PackageVersion>
+    <Description>Reviewed template bundles for Mauve.Governance.Tool. Implementation package, not a supported public API.</Description>
+    <DefaultItemExcludes>$(DefaultItemExcludes);templates/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mauve.Governance.Tool" />
+    <InternalsVisibleTo Include="Mauve.Governance.TestResults.Tests" />
+    <ProjectReference Include="../Mauve.Governance.Templates.Generator/Mauve.Governance.Templates.Generator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <CompilerVisibleProperty Include="GovernanceTemplatesVersion" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="TemplatePath" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="TemplateKind" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="RequiresToolVersion" />
+    <AdditionalFiles Include="templates/**/*" TemplatePath="%(RecursiveDir)%(Filename)%(Extension)" TemplateKind="managed" />
+    <AdditionalFiles Update="templates/docs/Requirements/README.md;templates/docs/Requirements/Planned/README.md;templates/docs/validation-gaps.md;templates/docs/AGENT_INSTRUCTIONS.md"
+                     TemplateKind="scaffold" />
+    <AdditionalFiles Update="templates/.config/dotnet-tools.json" RequiresToolVersion="true" />
+    <AdditionalFiles Include="history/*.json;bundle.json" />
+    <EmbeddedResource Include="templates/**/*" LogicalName="GovernanceTemplate/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

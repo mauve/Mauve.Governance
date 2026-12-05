@@ -1,6 +1,5 @@
 using System.IO.Compression;
 using System.Diagnostics;
-using System.CommandLine;
 using System.Text;
 using System.Text.Json;
 using Mauve.Governance.Tool;
@@ -10,59 +9,63 @@ namespace Mauve.Governance.TestResults.Tests;
 public sealed class CliProcessTests
 {
     [Fact]
-    [Trait("Feature", "FEAT-02")]
-    [Trait("Requirement", "FEAT-02-001")]
+    [Trait("Feature", "FEAT-07")]
+    [Trait("Requirement", "FEAT-07-001")]
     public void Help_and_invalid_arguments_have_stable_exit_status()
     {
-        var help = Run("--help");
+        var help = Run("--help-tree");
         Assert.Equal(0, help.ExitCode);
-        Assert.Contains("init", help.Output);
-        Assert.Contains("update-release", help.Output);
+        Assert.Contains("repo", help.Output);
+        Assert.Contains("evidence", help.Output);
+        Assert.Contains("maintainer", help.Output);
+        Assert.Contains("upgrade", help.Output);
 
-        var missingRoot = Run("init", "--profile", "core",
-            "--bundle-version", RepositorySetup.CurrentBundleVersion);
-        Assert.Equal(2, missingRoot.ExitCode);
-        Assert.Contains("MG-GOV-0001", missingRoot.Error);
+        var missingProfile = Run("repo", "init", ".", "--bundle-version",
+            RepositoryBundle.Version);
+        Assert.Equal(2, missingProfile.ExitCode);
+        Assert.Contains("MG-GOV-0001", missingProfile.Error);
 
-        var incompatible = Run("update", "--root", ".", "--apply", "--check");
+        var incompatible = Run("repo", "update", ".", "--apply", "--check");
         Assert.Equal(2, incompatible.ExitCode);
         Assert.Contains("MG-GOV-0001", incompatible.Error);
 
         var unknown = Run("not-a-command");
         Assert.Equal(2, unknown.ExitCode);
         Assert.Contains("MG-GOV-0001", unknown.Error);
+
+        var oldFlatCommand = Run("init", ".", "--profile", "core",
+            "--bundle-version", RepositoryBundle.Version);
+        Assert.Equal(2, oldFlatCommand.ExitCode);
+        Assert.Contains("MG-GOV-0001", oldFlatCommand.Error);
     }
 
     [Fact]
-    [Trait("Feature", "FEAT-02")]
-    [Trait("Requirement", "FEAT-02-001")]
-    public void Every_command_option_is_documented_in_help()
+    [Trait("Feature", "FEAT-07")]
+    [Trait("Requirement", "FEAT-07-001")]
+    public void Every_command_argument_and_option_is_documented_in_help()
     {
-        Command[] commands =
+        (string[] Path, string[] HelpText)[] commands =
         [
-            InitCommand.Create(),
-            UpdateCommand.Create(),
-            ValidateCommand.Create(),
-            DoctorCommand.Create(),
-            GenerateCommand.Create(),
-            TestResultsCommand.Create(),
-            UpdateReleaseCommand.Create(),
-            ReleaseNotesCommand.Create(),
-            VerifyPackagesCommand.Create(),
-            ReleaseEvidenceCommand.Create()
+            (["repo", "init"], ["<root>", "Repository directory to enroll.", "--profile", "Policy profile: core or core-requirements.", "--bundle-version", "Exact current governance bundle version to install.", "--check", "Preview enrollment without writing files."]),
+            (["repo", "update"], ["<root>", "Enrolled repository directory to reconcile.", "--check", "Report pending changes without writing; excludes --apply.", "--apply", "Apply changes to owned files; excludes --check."]),
+            (["repo", "validate"], ["<root>", "Enrolled repository directory to validate.", "--strict-planned", "Apply active-document checks to Planned documents.", "--language-version", "Override the C# language version inferred from project files.", "--define", "Add a C# preprocessor symbol; may be supplied more than once."]),
+            (["repo", "doctor"], ["<root>", "Enrolled repository directory to diagnose.", "--language-version", "Override the C# language version inferred from project files.", "--define", "Add a C# preprocessor symbol; may be supplied more than once."]),
+            (["repo", "upgrade"], ["<root>", "Enrolled Git repository to update from a trusted release."]),
+            (["evidence", "source", "generate"], ["<root>", "Source directory to scan for test metadata.", "<output>", "Path to the generated source-only JSON index.", "--check", "Compare with the existing index without writing.", "--language-version", "Override the C# language version inferred from project files.", "--define", "Add a C# preprocessor symbol; may be supplied more than once."]),
+            (["evidence", "test", "import"], ["<trx...>", "One or more metadata-bearing TRX run files to import.", "--input", "Existing evidence report to extend.", "--output", "Path for the versioned JSON evidence report."]),
+            (["maintainer", "release", "notes"], ["<root>", "Repository containing the annotated release tag and changelog.", "<tag>", "Annotated SemVer release tag, for example v0.16.0.", "--changelog", "Path to the Keep a Changelog document (default: CHANGELOG.md).", "--output", "Path to write the selected release notes."]),
+            (["maintainer", "release", "evidence"], ["<directory>", "Release directory containing packages and dependency reports.", "--cache", "NuGet global packages directory used by the restore.", "--manifest", "Package manifest describing the release package IDs.", "--version", "Exact release package version.", "--name", "Human-readable release name.", "--repository", "HTTPS repository URL used as the SPDX namespace."]),
+            (["maintainer", "packages", "verify"], ["<directory>", "Directory containing the packages to inspect.", "<version>", "Fallback expected package version; a manifest rule may override it.", "<manifest>", "Versioned JSON rules manifest describing the complete package set."])
         ];
-        foreach (var command in commands)
+        foreach (var (path, expectedText) in commands)
         {
-            var help = Run(command.Name, "--help");
+            var help = Run([.. path, "--help"]);
             Assert.Equal(0, help.ExitCode);
             var text = string.Join(' ', help.Output.Split((char[]?)null,
                 StringSplitOptions.RemoveEmptyEntries));
-            foreach (var option in command.Options)
+            foreach (var expected in expectedText)
             {
-                Assert.False(string.IsNullOrWhiteSpace(option.Description),
-                    $"{command.Name} {option.Name} lacks documentation.");
-                Assert.Contains(option.Name, help.Output);
-                Assert.Contains(option.Description, text);
+                Assert.Contains(expected, text);
             }
         }
     }
@@ -87,21 +90,21 @@ public sealed class CliProcessTests
                 }
                 """;
             File.WriteAllText(source, test);
-            Assert.Equal(0, Run("generate", "--root", directory, "--output", index).ExitCode);
+            Assert.Equal(0, Run("evidence", "source", "generate", directory, index).ExitCode);
             var original = File.ReadAllText(index);
 
             File.WriteAllText(source, "// Notes about this file.\n\n" + test);
-            Assert.Equal(0, Run("generate", "--root", directory, "--output", index, "--check").ExitCode);
+            Assert.Equal(0, Run("evidence", "source", "generate", directory, index, "--check").ExitCode);
             Assert.Equal(original, File.ReadAllText(index));
 
             File.WriteAllText(source, test.Replace("FEAT-1-A", "FEAT-1-B", StringComparison.Ordinal));
-            var stale = Run("generate", "--root", directory, "--output", index, "--check");
+            var stale = Run("evidence", "source", "generate", directory, index, "--check");
             Assert.Equal(1, stale.ExitCode);
             Assert.Contains("MG-GOV-0002", stale.Error);
             Assert.Equal(original, File.ReadAllText(index));
 
-            Assert.Equal(0, Run("generate", "--root", directory, "--output", index).ExitCode);
-            Assert.Equal(0, Run("generate", "--root", directory, "--output", index, "--check").ExitCode);
+            Assert.Equal(0, Run("evidence", "source", "generate", directory, index).ExitCode);
+            Assert.Equal(0, Run("evidence", "source", "generate", directory, index, "--check").ExitCode);
         }
         finally
         {
@@ -110,15 +113,15 @@ public sealed class CliProcessTests
     }
 
     [Fact]
-    [Trait("Feature", "FEAT-02")]
-    [Trait("Requirement", "FEAT-02-001")]
+    [Trait("Feature", "FEAT-07")]
+    [Trait("Requirement", "FEAT-07-001")]
     public void Doctor_reports_capabilities_even_when_repository_validation_fails()
     {
         var directory = Path.Combine(Path.GetTempPath(), $"governance-doctor-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
-            var result = Run("doctor", "--root", directory);
+            var result = Run("repo", "doctor", directory);
 
             Assert.NotEqual(0, result.ExitCode);
             Assert.Contains("Governance capabilities:", result.Output);
@@ -153,8 +156,8 @@ public sealed class CliProcessTests
                 """;
             File.WriteAllText(manifest, validManifest);
 
-            var verified = Run("verify-packages", "--directory", packageDirectory,
-                "--version", "1.0.0", "--manifest", manifest);
+            var verified = Run("maintainer", "packages", "verify", packageDirectory,
+                "1.0.0", manifest);
 
             Assert.Equal(0, verified.ExitCode);
             Assert.Contains("Verified 1 packages", verified.Output);
@@ -163,26 +166,86 @@ public sealed class CliProcessTests
             {
                 archive.GetEntry("LICENSE")!.Delete();
             }
-            Assert.Equal(1, Run("verify-packages", "--directory", packageDirectory,
-                "--version", "1.0.0", "--manifest", manifest).ExitCode);
+            Assert.Equal(1, Run("maintainer", "packages", "verify", packageDirectory,
+                "1.0.0", manifest).ExitCode);
             File.WriteAllText(manifest, validManifest.Replace(
                 "\"licenseExpression\": \"MIT\"", "\"licenseExpression\": \"MIT\", \"requireLicenseFile\": false", StringComparison.Ordinal));
-            Assert.Equal(0, Run("verify-packages", "--directory", packageDirectory,
-                "--version", "1.0.0", "--manifest", manifest).ExitCode);
+            Assert.Equal(0, Run("maintainer", "packages", "verify", packageDirectory,
+                "1.0.0", manifest).ExitCode);
 
             File.WriteAllText(manifest, validManifest.Replace(
                 "\"schemaVersion\": 1,", "\"schemaVersion\": 1,\n  \"unknown\": true,", StringComparison.Ordinal));
-            var invalid = Run("verify-packages", "--directory", packageDirectory,
-                "--version", "1.0.0", "--manifest", manifest);
+            var invalid = Run("maintainer", "packages", "verify", packageDirectory,
+                "1.0.0", manifest);
             Assert.Equal(1, invalid.ExitCode);
             Assert.Contains("MG-GOV-0002", invalid.Error);
 
             File.WriteAllText(manifest, validManifest);
             File.WriteAllText(Path.Combine(packageDirectory, "Unexpected.1.0.0.nupkg"), "not a package");
-            var extra = Run("verify-packages", "--directory", packageDirectory,
-                "--version", "1.0.0", "--manifest", manifest);
+            var extra = Run("maintainer", "packages", "verify", packageDirectory,
+                "1.0.0", manifest);
             Assert.Equal(1, extra.ExitCode);
             Assert.Contains("Expected 1 package files", extra.Error);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-06")]
+    [Trait("Requirement", "FEAT-06-002")]
+    public void Verify_packages_supports_rule_versions_dependency_ranges_and_tool_deps_json_pins()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-package-versions-{Guid.NewGuid():N}");
+        var packageDirectory = Path.Combine(directory, "packages");
+        Directory.CreateDirectory(packageDirectory);
+        try
+        {
+            var toolPackage = Path.Combine(packageDirectory, "Tool.0.16.0.nupkg");
+            WritePackage(toolPackage, "Tool", "0.16.0",
+                """<dependencies><dependency id="Base" version="[1.2.0, )" /></dependencies>""");
+            WritePackageEntry(toolPackage, "tools/net10.0/any/Mauve.Governance.Tool.dll", "tool");
+            WritePackageEntry(toolPackage, "tools/net10.0/any/Mauve.Governance.Templates.dll", "templates");
+            WritePackageEntry(toolPackage, "tools/net10.0/any/Mauve.Governance.Tool.deps.json",
+                """{"libraries":{"Mauve.Governance.Templates/0.17.0":{"type":"project"}}}""");
+            WritePackage(Path.Combine(packageDirectory, "Templates.0.17.0.nupkg"),
+                "Templates", "0.17.0");
+            var manifest = Path.Combine(directory, "manifest.json");
+            const string validManifest = """
+                {
+                  "schemaVersion": 1,
+                  "packages": [
+                    {
+                      "id": "Tool",
+                      "requiredFiles": [
+                        "tools/net10.0/any/Mauve.Governance.Tool.dll",
+                        "tools/net10.0/any/Mauve.Governance.Templates.dll"
+                      ],
+                      "dependencies": [{ "id": "Base", "version": "1.2.0" }],
+                      "depsJsonDependencies": [{ "id": "Mauve.Governance.Templates", "version": "0.17.0" }]
+                    },
+                    { "id": "Templates", "expectedVersion": "0.17.0" }
+                  ]
+                }
+                """;
+            File.WriteAllText(manifest, validManifest);
+
+            var verified = Run("maintainer", "packages", "verify", packageDirectory, "0.16.0", manifest);
+            Assert.Equal(0, verified.ExitCode);
+
+            File.WriteAllText(manifest, validManifest.Replace(
+                "\"version\": \"1.2.0\"", "\"version\": \"1.2.1\"", StringComparison.Ordinal));
+            Assert.Equal(1, Run("maintainer", "packages", "verify", packageDirectory,
+                "0.16.0", manifest).ExitCode);
+
+            File.WriteAllText(manifest, validManifest);
+            WritePackageEntry(toolPackage, "tools/net10.0/any/Mauve.Governance.Tool.deps.json",
+                """{"libraries":{"Mauve.Governance.Templates/0.18.0":{"type":"project"}}}""");
+            var wrongPin = Run("maintainer", "packages", "verify", packageDirectory, "0.16.0", manifest);
+            Assert.Equal(1, wrongPin.ExitCode);
+            Assert.Contains("missing exact dependency Mauve.Governance.Templates/0.17.0", wrongPin.Error);
         }
         finally
         {
@@ -218,7 +281,7 @@ public sealed class CliProcessTests
             RunGit(directory, "tag", "-a", "v0.1.0", "-m", "Release v0.1.0");
 
             var outputFile = Path.Combine(directory, "artifacts", "notes.md");
-            var release = Run("release-notes", "--root", directory, "--tag", "v0.1.0",
+            var release = Run("maintainer", "release", "notes", directory, "v0.1.0",
                 "--output", outputFile);
 
             Assert.Equal(0, release.ExitCode);
@@ -226,7 +289,7 @@ public sealed class CliProcessTests
             Assert.Contains("Release notes are extracted.", File.ReadAllText(outputFile));
 
             RunGit(directory, "tag", "v0.1.1");
-            var lightweight = Run("release-notes", "--root", directory, "--tag", "v0.1.1");
+            var lightweight = Run("maintainer", "release", "notes", directory, "v0.1.1");
             Assert.Equal(1, lightweight.ExitCode);
             Assert.Contains("must exist and be annotated", lightweight.Error);
         }
@@ -251,24 +314,33 @@ public sealed class CliProcessTests
         {
             EvidencePackage(Path.Combine(release, "Example.1.0.0.nupkg"), "Example",
                 """<license type="expression">MIT</license><dependencies><dependency id="ThirdParty" version="[1.0.0]" /></dependencies>""");
+            EvidencePackage(Path.Combine(release, "Templates.0.17.0.nupkg"), "Templates",
+                """<license type="expression">MIT</license>""", "0.17.0");
             EvidencePackage(Path.Combine(dependencyDirectory, "thirdparty.1.0.0.nupkg"), "ThirdParty",
                 """<license type="expression">Apache-2.0</license>""");
             var manifest = Path.Combine(root, "manifest.json");
-            File.WriteAllText(manifest, """{"schemaVersion":1,"packages":[{"id":"Example"}]}""");
+            File.WriteAllText(manifest,
+                """{"schemaVersion":1,"packages":[{"id":"Example"},{"id":"Templates","expectedVersion":"0.17.0"}]}""");
             File.WriteAllText(Path.Combine(release, "dependencies.json"),
                 """{"version":1,"projects":[{"path":"Example.csproj","frameworks":[{"framework":"net10.0","topLevelPackages":[{"id":"ThirdParty","resolvedVersion":"1.0.0"}]}]}]}""");
             var vulnerabilities = Path.Combine(release, "vulnerabilities.json");
             File.WriteAllText(vulnerabilities, """{"version":1,"projects":[{"path":"NoFindings.csproj"}]}""");
-            string[] arguments = ["release-evidence", "--directory", release, "--package-cache", cache,
+            string[] arguments = ["maintainer", "release", "evidence", release, "--cache", cache,
                 "--manifest", manifest, "--version", "1.0.0", "--name", "Example",
                 "--repository", "https://github.com/example/project"];
 
             var success = Run(arguments);
             Assert.Equal(0, success.ExitCode);
             using var licenses = JsonDocument.Parse(File.ReadAllText(Path.Combine(release, "licenses.json")));
-            Assert.Equal(2, licenses.RootElement.GetArrayLength());
+            Assert.Equal(3, licenses.RootElement.GetArrayLength());
+            Assert.Contains(licenses.RootElement.EnumerateArray(), license =>
+                license.GetProperty("id").GetString() == "Templates" &&
+                license.GetProperty("version").GetString() == "0.17.0");
             using var sbom = JsonDocument.Parse(File.ReadAllText(Path.Combine(release, "sbom.spdx.json")));
-            Assert.Equal(2, sbom.RootElement.GetProperty("packages").GetArrayLength());
+            Assert.Equal(3, sbom.RootElement.GetProperty("packages").GetArrayLength());
+            Assert.Contains(sbom.RootElement.GetProperty("packages").EnumerateArray(), package =>
+                package.GetProperty("name").GetString() == "Templates" &&
+                package.GetProperty("versionInfo").GetString() == "0.17.0");
             Assert.Contains(sbom.RootElement.GetProperty("relationships").EnumerateArray(),
                 relationship => relationship.GetProperty("relationshipType").GetString() == "DEPENDS_ON");
 
@@ -294,17 +366,17 @@ public sealed class CliProcessTests
         }
     }
 
-    private static void EvidencePackage(string path, string id, string metadata)
+    private static void EvidencePackage(string path, string id, string metadata, string version = "1.0.0")
     {
         using var archive = ZipFile.Open(path, ZipArchiveMode.Create);
         using var writer = new StreamWriter(archive.CreateEntry($"{id}.nuspec").Open(), Encoding.UTF8);
-        writer.Write($"<package><metadata><id>{id}</id><version>1.0.0</version>{metadata}</metadata></package>");
+        writer.Write($"<package><metadata><id>{id}</id><version>{version}</version>{metadata}</metadata></package>");
     }
 
     [Fact]
-    [Trait("Feature", "FEAT-01")]
-    [Trait("Requirement", "FEAT-01-002")]
-    public void Repeated_trx_options_import_separate_runs()
+    [Trait("Feature", "FEAT-07")]
+    [Trait("Requirement", "FEAT-07-001")]
+    public void Positional_trx_files_import_separate_runs()
     {
         var directory = Path.Combine(Path.GetTempPath(), $"governance-cli-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
@@ -316,13 +388,12 @@ public sealed class CliProcessTests
             File.WriteAllText(first, Trx("first"));
             File.WriteAllText(second, Trx("second"));
 
-            var result = Run("test-results", "--trx", first, "--trx", second,
-                "--output", report);
+            var result = Run("evidence", "test", "import", first, second, "--output", report);
             Assert.Equal(0, result.ExitCode);
             Assert.Contains("Imported 2 distinct TRX runs", result.Output);
             Assert.True(File.Exists(report));
 
-            var collision = Run("test-results", "--trx", first, "--output", first);
+            var collision = Run("evidence", "test", "import", first, "--output", first);
             Assert.Equal(2, collision.ExitCode);
             Assert.Contains("MG-GOV-0001", collision.Error);
         }
@@ -339,17 +410,18 @@ public sealed class CliProcessTests
         "</Properties></UnitTest></TestDefinitions><Results>" +
         "<UnitTestResult testId=\"test\" testName=\"test\" outcome=\"Passed\"/></Results></TestRun>";
 
-    private static void WritePackage(string path)
+    private static void WritePackage(string path, string id = "Example", string version = "1.0.0",
+        string metadata = "")
     {
         using var archive = ZipFile.Open(path, ZipArchiveMode.Create);
-        Add("Example.nuspec", """
+        Add($"{id}.nuspec", $"""
             <?xml version="1.0"?>
             <package><metadata>
-              <id>Example</id><version>1.0.0</version>
+              <id>{id}</id><version>{version}</version>{metadata}
               <license type="expression">MIT</license>
             </metadata></package>
             """);
-        Add("README.md", "Example package.");
+        Add("README.md", $"{id} package.");
         Add("LICENSE", "MIT.");
 
         void Add(string name, string content)
@@ -357,6 +429,14 @@ public sealed class CliProcessTests
             using var writer = new StreamWriter(archive.CreateEntry(name).Open(), Encoding.UTF8);
             writer.Write(content);
         }
+    }
+
+    private static void WritePackageEntry(string path, string name, string content)
+    {
+        using var archive = ZipFile.Open(path, ZipArchiveMode.Update);
+        archive.GetEntry(name)?.Delete();
+        using var writer = new StreamWriter(archive.CreateEntry(name).Open(), Encoding.UTF8);
+        writer.Write(content);
     }
 
     private static void RunGit(string directory, params string[] arguments)
@@ -379,7 +459,7 @@ public sealed class CliProcessTests
 
     private static (int ExitCode, string Output, string Error) Run(params string[] arguments)
     {
-        var assembly = typeof(RepositorySetup).Assembly.Location;
+        var assembly = typeof(RepositoryBundle).Assembly.Location;
         var testAssembly = typeof(CliProcessTests).Assembly.Location;
         var start = new ProcessStartInfo("dotnet")
         {

@@ -1,0 +1,22 @@
+{
+  "SchemaVersion": 1,
+  "BundleVersion": "0.2.0",
+  "Profiles": [
+    "core"
+  ],
+  "FileCount": 3,
+  "Files": [
+    {
+      "Path": ".github/agents/governance-evidence.agent.md",
+      "Sha256": "4FB8CBAD7A48701E02004847776F98A2F407C2911EC5147D14F05189965BBE2F"
+    },
+    {
+      "Path": ".github/skills/governance-test-evidence/SKILL.md",
+      "Sha256": "273C4A1C39D0BBFCDE0EB1B0A8C85C251E6446B739BE40CDDD83B5373F331885"
+    },
+    {
+      "Path": "docs/governance/README.md",
+      "Sha256": "59097F2FDFF71F8F4F07A98F4F71D9DF06F14E8DB1D62F3479E711AB9D063E62"
+    }
+  ]
+}

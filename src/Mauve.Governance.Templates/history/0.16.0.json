@@ -1,0 +1,67 @@
+{
+  "SchemaVersion": 2,
+  "BundleVersion": "0.16.0",
+  "Profiles": [
+    "core",
+    "core-requirements"
+  ],
+  "FileCount": 14,
+  "Files": [
+    {
+      "Path": ".config/dotnet-tools.json",
+      "Sha256": "080EC3B5F96B58931AE5DA664545A77B8CB1AC08F0350F141FD7A5A6321DDCF6"
+    },
+    {
+      "Path": ".editorconfig",
+      "Sha256": "F24D58B61F197FC8168F50EB3B8FEDADF897188FF940097AD4CC1E7C6F42BD0E"
+    },
+    {
+      "Path": ".github/agents/governance-evidence.agent.md",
+      "Sha256": "199F050FC012F457C68DAC34EABCE16192C17791163C5E0642CCB89B582EF4BD"
+    },
+    {
+      "Path": ".github/agents/governance-maintainer.agent.md",
+      "Sha256": "695A2387DEFF42CC573D9503DA23143E14AC08F4AD50D3EA7E42BC4115A820B5"
+    },
+    {
+      "Path": ".github/skills/governance-analyzer-remediation/SKILL.md",
+      "Sha256": "954A0E4FC1AFBBA30849E9F48E65A8318EAD60C114122C8BBA16AEBE98D43636"
+    },
+    {
+      "Path": ".github/skills/governance-bootstrap/SKILL.md",
+      "Sha256": "425B1213B22FBFDF464CEA4514CA3A1891C8CFAC8D07C639A6A9B13C94852095"
+    },
+    {
+      "Path": ".github/skills/governance-test-evidence/SKILL.md",
+      "Sha256": "3F1DA3CE345C71878BBFE5A9F030A0DE16E9CB0F1F50927CF39BAC901B6BC4FC"
+    },
+    {
+      "Path": ".github/workflows/governance-policy.yml",
+      "Sha256": "0C4C35E969387B83A5934993B85A3F90DFB4B5F7E6C2CBF9D4D9F3BCDF6430A4"
+    },
+    {
+      "Path": ".github/workflows/governance-update.yml",
+      "Sha256": "FB77AB2884C9BD97C2CFAC33624316327FABF7A2D6B0EAD8FDA87D8BD961AB1E"
+    },
+    {
+      "Path": "AGENTS.md",
+      "Sha256": "A1DD828DBFB1348678DE9DDF955BEBD9C888C566EC47DE9A6625F837BB9F9407"
+    },
+    {
+      "Path": "docs/Policies/README.md",
+      "Sha256": "165F92963F74FBD79610F7AB587F63166D75683F5A8AC35385E79A624E10178B"
+    },
+    {
+      "Path": "docs/governance.md",
+      "Sha256": "4BEF3A22E07C4E09162CD8EB96AF9DA689983BA1F0195013EFFAF86943857340"
+    },
+    {
+      "Path": "governance.md",
+      "Sha256": "15B72F52BB67527EEFAA7BF7B5D2D6F485D41EEE652782CA0D90620DDB5DA5FC"
+    },
+    {
+      "Path": "style-guide.md",
+      "Sha256": "15838FAE1FF360435C952299EFB8DC5AA742B763EF9F04F650932F6F6A4EA0A2"
+    }
+  ]
+}

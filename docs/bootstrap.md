@@ -2,7 +2,7 @@
 
 The [Mauve.Governance Policy](governance.md) is authoritative in this
 repository. Consumer-facing policy, skills, agents and
-workflows installed by the tool originate from embedded `src/templates/`
+workflows installed by the tool originate from embedded `src/Mauve.Governance.Templates/templates/`
 assets, including `.editorconfig`, `AGENTS.md`, `governance.md` and
 `style-guide.md`. These are **managed copies: do not edit
 them directly**. Propose
@@ -22,19 +22,19 @@ is managed; write individual `POL-*.md` extensions beside it.
 
 | Authored template | Installed here | Ownership |
 | --- | --- | --- |
-| `src/templates/governance.md` | `governance.md` | Managed consumer policy. |
-| `src/templates/docs/governance.md` | `docs/governance.md` | Managed copy of the canonical policy; edit the template, not this copy. |
-| `src/templates/style-guide.md` | `style-guide.md` | Managed style guide. |
-| `src/templates/docs/Policies/README.md` | `docs/Policies/README.md` | Managed drafting guide; matches its template. |
-| `src/templates/docs/Requirements/README.md` | `docs/Requirements/README.md` | Editable starter, expanded here for this repository. |
-| `src/templates/docs/Requirements/Planned/README.md` | `docs/Requirements/Planned/README.md` | Editable starter, expanded here for this repository. |
-| `src/templates/docs/validation-gaps.md` | `docs/validation-gaps.md` | Editable starter with this repository's requirement rows. |
-| `src/templates/docs/AGENT_INSTRUCTIONS.md` | `docs/AGENT_INSTRUCTIONS.md` | Editable repository-owned agent instructions, linked from the managed `AGENTS.md`; `validate` requires it to exist. |
+| `src/Mauve.Governance.Templates/templates/governance.md` | `governance.md` | Managed consumer policy. |
+| `src/Mauve.Governance.Templates/templates/docs/governance.md` | `docs/governance.md` | Managed copy of the canonical policy; edit the template, not this copy. |
+| `src/Mauve.Governance.Templates/templates/style-guide.md` | `style-guide.md` | Managed style guide. |
+| `src/Mauve.Governance.Templates/templates/docs/Policies/README.md` | `docs/Policies/README.md` | Managed drafting guide; matches its template. |
+| `src/Mauve.Governance.Templates/templates/docs/Requirements/README.md` | `docs/Requirements/README.md` | Editable starter, expanded here for this repository. |
+| `src/Mauve.Governance.Templates/templates/docs/Requirements/Planned/README.md` | `docs/Requirements/Planned/README.md` | Editable starter, expanded here for this repository. |
+| `src/Mauve.Governance.Templates/templates/docs/validation-gaps.md` | `docs/validation-gaps.md` | Editable starter with this repository's requirement rows. |
+| `src/Mauve.Governance.Templates/templates/docs/AGENT_INSTRUCTIONS.md` | `docs/AGENT_INSTRUCTIONS.md` | Editable repository-owned agent instructions, linked from the managed `AGENTS.md`; `validate` requires it to exist. |
 
 ## Local-first bootstrap and consumer verification
 
 No public Governance NuGet release or hosted consumer run is currently
-verified. For local verification, pack the Tool and its three Governance
+verified. For local verification, pack the Tool and its Governance
 dependencies from this checkout:
 
 ```sh
@@ -42,6 +42,7 @@ mkdir -p artifacts/local-feed
 dotnet pack src/Mauve.Governance.TestResults -c Release -o artifacts/local-feed
 dotnet pack src/Mauve.Governance.Traceability -c Release -o artifacts/local-feed
 dotnet pack src/Mauve.Governance.Requirements -c Release -o artifacts/local-feed
+dotnet pack src/Mauve.Governance.Templates -c Release -o artifacts/local-feed
 dotnet pack src/Mauve.Governance.Testing -c Release -o artifacts/local-feed
 dotnet pack src/Mauve.Governance.Testing.MSTest -c Release -o artifacts/local-feed
 dotnet pack src/Mauve.Governance.Testing.Analyzers -c Release -o artifacts/local-feed
@@ -74,18 +75,24 @@ packages without applying source mapping, so also point `NUGET_PACKAGES` (or
 </configuration>
 ```
 
-Use the exact version from `Directory.Build.props` (currently `0.15.0`):
+`Directory.Build.props` defines Tool/package-set version `0.17.0` and separate
+Templates version `0.17.0`. The ownership manifest records the Templates
+`BundleVersion` and rendering `ToolVersion`; the local tool manifest pins the
+Tool, not the bundle. Override `GovernanceVersion` and
+`GovernanceTemplatesVersion` consistently during restore/build/pack.
+The 0.15.0 package is the latest published version and does not provide the
+new command tree. After Governance 0.17.0 is published, use:
 
 ```sh
 export NUGET_PACKAGES="$PWD/artifacts/local-governance-cache-$$"
 mkdir "$NUGET_PACKAGES"
-dotnet tool install Mauve.Governance.Tool --version 0.15.0 \
+dotnet tool install Mauve.Governance.Tool --version 0.17.0 \
   --tool-path "$HOME/.dotnet/tools/governance-local" \
   --configfile /path/to/NuGet.Config
-"$HOME/.dotnet/tools/governance-local/governance" init \
-  --root /path/to/your/repository --profile core --bundle-version 0.15.0
-"$HOME/.dotnet/tools/governance-local/governance" validate \
-  --root /path/to/your/repository
+"$HOME/.dotnet/tools/governance-local/governance" repo init \
+  /path/to/your/repository --profile core --bundle-version 0.17.0
+"$HOME/.dotnet/tools/governance-local/governance" repo validate \
+  /path/to/your/repository
 ```
 
 After `init` has installed the consumer's pinned tool manifest, verify that
@@ -94,7 +101,7 @@ it restores from the same feed/cache mapping:
 ```sh
 cd /path/to/your/repository
 dotnet tool restore --configfile /path/to/NuGet.Config
-dotnet tool run governance -- validate --root .
+dotnet tool run governance -- repo validate .
 ```
 
 If no feed publishes the pinned tool, a consumer can instead run the Tool
@@ -103,10 +110,10 @@ tool manifest then cannot restore, so keep hosted validation disabled:
 
 ```sh
 dotnet run --project /path/to/Mauve.Governance/src/Mauve.Governance.Tool \
-  -f net11.0 -c Release -- validate --root /path/to/your/repository
+  -f net11.0 -c Release -- repo validate /path/to/your/repository
 ```
 
-`init --profile core-requirements` creates any missing
+`repo init --profile core-requirements` creates any missing
 `docs/Requirements/README.md`, `docs/Requirements/Planned/README.md` and
 `docs/validation-gaps.md` starters and never overwrites existing files. If
 feature documents already exist without both lifecycle READMEs, add the
@@ -114,7 +121,7 @@ READMEs first so the documents are validated before enrollment. Review the
 generated ownership manifest and diff, and keep editable feature documents
 and `docs/validation-gaps.md` outside Governance ownership.
 
-`governance validate` also prints planned-work counts; these are design
+`governance repo validate` also prints planned-work counts; these are design
 backlog, not coverage. Add `--strict-planned` to apply the active section and
 per-requirement Security/Acceptance checks to `Planned/` documents (planned
 documents still carry no evidence or traceability).
@@ -169,11 +176,11 @@ import in the consumer:
 ```sh
 dotnet test tests/Your.Tests.csproj --logger governance-trx \
   --results-directory TestResults
-"$HOME/.dotnet/tools/governance-local/governance" test-results \
-  --trx TestResults/governance-<run-id>.trx \
+"$HOME/.dotnet/tools/governance-local/governance" evidence test import \
+  TestResults/governance-<run-id>.trx \
   --output artifacts/test-evidence.json
-"$HOME/.dotnet/tools/governance-local/governance" generate --root . \
-  --output artifacts/traceability.json
+"$HOME/.dotnet/tools/governance-local/governance" evidence source generate . \
+  artifacts/traceability.json
 ```
 
 TRX evidence describes observed outcomes. Generated traceability is
@@ -201,8 +208,8 @@ verified.
 
 ## Existing Governance installation
 
-Use a trusted newer tool to run `governance update --root <repository>
---check`, then `--apply` in a review branch. Known 0.2.0-0.14.0
+Use a trusted newer tool to run `governance repo update <repository>
+--check`, then `--apply` in a review branch. Known 0.2.0-0.15.0
 ownership manifests migrate to the current bundle; edited *owned* files
 are replaced in the proposed diff, while any file absent from the old
 manifest remains outside Governance ownership. An unknown schema, an
@@ -232,7 +239,7 @@ Management and committed lock files. The current `core` gate checks
 managed-file integrity, present feature-document structure and
 active-requirement/source/ledger declarations; it is **not** the full
 policy or observed evidence gate. For run
-evidence use metadata-bearing TRX and `governance test-results`, not the
+evidence use metadata-bearing TRX and `governance evidence test import`, not the
 source-only traceability index.
 
 The copied `.editorconfig` sets the logging and test-metadata analyzer

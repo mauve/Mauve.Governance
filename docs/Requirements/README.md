@@ -1,7 +1,7 @@
 # Feature specification lifecycle
 
 The generic editable starter for this guide is
-`src/templates/docs/Requirements/README.md`; this repository retains
+`src/Mauve.Governance.Templates/templates/docs/Requirements/README.md`; this repository retains
 additional local guidance. This file is not manifest-owned and updates do
 not overwrite it. Follow the installed [policy](../../governance.md) and
 the [canonical Mauve.Governance Policy](../governance.md).
@@ -66,7 +66,7 @@ When a feature is removed or superseded, record the replacement and migration
 in an ADR/retirement note and adjust references and gates; do not silently
 reuse IDs or present archived requirements as current.
 
-**Current enforcement:** `governance validate` checks required sections,
+**Current enforcement:** `governance repo validate` checks required sections,
 per-requirement Security/Acceptance lines, matching owning feature headings,
 duplicate IDs across active/planned documents and explicit PLANNED markers
 when this layout is present. It parses structural Markdown headings (including

@@ -27,9 +27,12 @@ older manifests, unmanaged collisions and update enrollment.
 The [release guide](docs/release.md) explains package distribution and
 the consumer-side update prerequisites.
 Consumer-distributed governance documents, skills, agents, workflows and
-the pinned tool manifest are authored once in `src/templates/` and embedded
-in the Tool. The canonical policy is authored in
-`src/templates/docs/governance.md`; the Tool installs `docs/governance.md`
+the pinned tool manifest are authored once in `src/Mauve.Governance.Templates/templates/`
+and embedded in `Mauve.Governance.Templates`. The Tool carries that exact
+reviewed dependency; Templates and Tool have independent versions, both
+currently 0.17.0.
+The canonical policy is authored in
+`src/Mauve.Governance.Templates/templates/docs/governance.md`; the Tool installs `docs/governance.md`
 here and in consumers. The root README and feature documents remain
 authored here, not copied from those templates.
 This repository uses NuGet Central Package Management through
@@ -50,10 +53,9 @@ test metadata; the separate `Mauve.Governance.Logging.Analyzers` package
 checks structured Microsoft.Extensions.Logging calls. Consumers install
 only the analyzer packages they need and require a project build to enforce
 their diagnostics; the managed `.editorconfig` alone does not run them.
-`Mauve.Governance.Tool` is the sole .NET
-tool and supports `test-results`, `init`, `update`, `update-release`,
-`validate`, `doctor`, `generate`, `release-notes`, `verify-packages` and
-`release-evidence`.
+`Mauve.Governance.Tool` is the sole .NET tool. Its declarative command tree
+groups consumer operations under `repo` and `evidence`, and maintainer-only
+release operations under `maintainer`.
 The Tool targets `net10.0` and `net11.0`; local `update` reconciles files only,
 and hosted update PR automation remains deferred. **`validate` checks managed-file
 integrity and basic feature
@@ -61,18 +63,20 @@ document structure when `docs/Requirements/` exists**, not the full
 Mauve.Governance Policy. A full policy validator, verified hosted update
 automation remain planned; framework PR gates do not establish consumer readiness.
 
-With NuGet.org configured as a package source, install the Tool with:
+The current source version is 0.17.0 and is not published yet; the latest
+published 0.15.0 package does not provide this command tree. Once Governance
+0.17.0 is published, install the Tool with:
 
 ```sh
-dotnet tool install --global Mauve.Governance.Tool --version 0.15.0
-governance --help
+dotnet tool install --global Mauve.Governance.Tool --version 0.17.0
+governance --help-tree
 ```
 
 GitHub Packages requires an authenticated package source. Its generic
 `dotnet add package` instruction is for library references, not this Tool.
 
 To enroll an existing directory, use
-`governance init --root <path> --profile core --bundle-version 0.15.0`
+`governance repo init <path> --profile core --bundle-version 0.17.0`
 (or add `--check` to preview). This installs a version-pinned
 `.config/dotnet-tools.json`, managed governance workflows, repo-local skills and custom agents and governance
 documentation, including a [consumer-facing policy copy](governance.md),
@@ -81,12 +85,12 @@ in `.mauve-governance/manifest.json`. The external hosted policy job is
 disabled unless `GOVERNANCE_HOSTED_ENABLED` is exactly `true`; update PR
 automation is disabled unless `GOVERNANCE_RELEASE_UPDATES_ENABLED` is exactly
 `true`. Neither opt-in removes the trusted package, release and App
-prerequisites. `governance update --root <path> --check`
+prerequisites. `governance repo update <path> --check`
 reports drift; `--apply` changes managed files locally for review in a PR.
 The copied policy and governance documentation link to the
-[original policy source](src/templates/docs/governance.md) and explicitly say not to edit
+[original policy source](src/Mauve.Governance.Templates/templates/docs/governance.md) and explicitly say not to edit
 managed copies; consumer-specific guidance belongs in separate files.
-Known 0.2.0 through 0.14.0 manifests migrate; unmanaged collisions block
+Known 0.2.0 through 0.16.0 manifests migrate; unmanaged collisions block
 migration and are never adopted implicitly. Hosted update runs remain
 unverified. The
 [`Mauve.Governance.MSTest.Example`](examples/Mauve.Governance.MSTest.Example/)
@@ -114,7 +118,7 @@ unfiltered solution-wide `dotnet test`: the solution includes an intentional
 failure fixture, and xUnit v3 uses its standalone runner for normal tests
 and VSTest for metadata-bearing TRX.
 
-`governance generate --root <path> --output <trace.json>` creates a
+`governance evidence source generate <path> <trace.json>` creates a
 [source-only traceability index](docs/traceability.md);
 `--check` compares it with a previously generated file for repositories
 that choose to keep one. Local generation is available to consumers;
@@ -126,28 +130,23 @@ the linked guide shows local and CI workflows with examples.
 
 ## Tool option reference
 
-Run `governance <command> --help` for the same option descriptions in
-the CLI. Required options are marked **required**. Paths are relative to
-the current working directory unless absolute.
+Run `governance --help` for the groups and
+`governance <group> <command> --help` for command arguments and options.
+Primary operands are positional; paths are relative to the current working
+directory unless absolute. The old flat command names are not aliases.
 
-| Command | Option | Purpose |
+| Command | Syntax | Purpose |
 | --- | --- | --- |
-| `init` | `--root <directory>` | **Required.** Existing directory to enroll. |
-| `init` | `--profile <name>` | **Required.** Select `core` or `core-requirements`. |
-| `init` | `--bundle-version <version>` | **Required.** Exact current Governance bundle version. |
-| `init` | `--check` | Preview without writing; exits nonzero when files would change. |
-| `update` | `--root <directory>` | **Required.** Enrolled repository to reconcile. |
-| `update` | `--check` | Show pending changes without writing; choose exactly one of `--check` or `--apply`. |
-| `update` | `--apply` | Apply changes to manifest-owned files locally; choose exactly one of `--check` or `--apply`. |
-| `validate` | `--root <directory>` | **Required.** Enrolled repository to check for managed-file and applicable feature-document violations. |
-| `doctor` | `--root <directory>` | **Required.** Enrolled repository whose enforced and unavailable capabilities to report. |
-| `generate` | `--root <directory>` | **Required.** Source tree to scan for test metadata. |
-| `generate` | `--output <file>` | **Required.** Destination for the source-only JSON index. |
-| `generate` | `--check` | Compare against the existing index without writing; exits nonzero if missing or stale. |
-| `test-results` | `--trx <file>` | **Required.** Metadata-bearing TRX file; repeat to import multiple runs. |
-| `test-results` | `--input-report <file>` | Existing evidence report to extend; omit to start a new one. |
-| `test-results` | `--output <file>` | **Required.** JSON evidence report; may equal `--input-report`, but not a TRX input. |
-| `update-release` | `--root <directory>` | **Required.** Enrolled Git repository to update from the trusted release; requires `GITHUB_OUTPUT` in the update workflow. |
+| `repo init` | `<root> --profile <name> --bundle-version <version> [--check]` | Enroll a repository in `core` or `core-requirements`. |
+| `repo update` | `<root> (--check \| --apply)` | Check or reconcile manifest-owned files. |
+| `repo validate` | `<root> [--strict-planned] [--language-version <version>] [--define <symbol>...]` | Check managed-file integrity and selected policy. |
+| `repo doctor` | `<root> [--language-version <version>] [--define <symbol>...]` | Report enforced and unavailable capabilities. |
+| `repo upgrade` | `<root>` | Prepare a managed-file update from the trusted release; workflow use requires `GITHUB_OUTPUT`. |
+| `evidence source generate` | `<root> <output> [--check] [--language-version <version>] [--define <symbol>...]` | Generate source-only test traceability. |
+| `evidence test import` | `<trx>... --output <report> [--input <report>]` | Import one or more metadata-bearing TRX runs. |
+| `maintainer release notes` | `<root> <tag> [--changelog <path>] [--output <path>]` | Validate a tag and extract its changelog section. |
+| `maintainer release evidence` | `<directory> --cache <path> --manifest <path> --version <version> --name <name> --repository <url>` | Create release license and SPDX evidence. |
+| `maintainer packages verify` | `<directory> <version> <manifest>` | Verify a package set against its manifest. |
 
 ## Test-run evidence contract
 
@@ -162,7 +161,7 @@ for missing run metadata.
 Stock TRX loggers omit traits and test properties. The packable
 [`Mauve.Governance.Testing.TrxLogger`](src/Mauve.Governance.Testing.TrxLogger/README.md)
 reads runner traits without looking up source, emitting real TRX usable by
-`test-results` for MSTest, xUnit v2/v3 and NUnit. The four-framework
+`evidence test import` for MSTest, xUnit v2/v3 and NUnit. The four-framework
 [fixture script](tests/verify-trx-metadata.sh) verifies the observed mapping;
 xUnit v3 uses its VSTest adapter for logger loading.
 An [outcome fixture](tests/verify-trx-outcomes.sh) separately verifies real
