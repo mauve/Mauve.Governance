@@ -7,10 +7,10 @@ diagnostic prefixes and performance thresholds are not defaults.
 
 ## Supported profiles: `core` and `core-requirements`
 
-The current 0.16.0 source tool accepts `--profile core` or
+The current 0.17.0 source tool accepts `--profile core` or
 `--profile core-requirements`, with `--bundle-version 0.17.0`, on `init`.
 It writes the selected `Profile`, `"BundleVersion": "0.17.0"` and
-`"ToolVersion": "0.16.0"` to the
+`"ToolVersion": "0.17.0"` to the
 manifest at `.mauve-governance/manifest.json`, along with owned paths and
 content hashes. `update` preserves the selected profile and migrates known
 0.2.0–0.16.0 manifests (bundles before 0.9.0 were `core`). Unknown profiles,
@@ -86,7 +86,7 @@ that active-requirement method declarations and source metadata are checked;
 this does not establish observed run outcomes.
 A future release-time gap report may merge that ledger with manual and
 automated run reports, but no such merger or release-blocking run-evidence gap gate
-exists in 0.16.0.
+exists in 0.17.0.
 
 ## Proposed extensions, not selectable profiles
 
@@ -100,5 +100,5 @@ validation, its actual validator or analyzer, negative fixtures and a
 required consumer CI gate before it can be documented as supported.
 
 Do not use `--profile fleet` or invent a JSON profile alongside the
-ownership manifest: the 0.16.0 tool rejects other profile names, and
+ownership manifest: the 0.17.0 tool rejects other profile names, and
 unrecognized configuration is not interpreted or enforced.

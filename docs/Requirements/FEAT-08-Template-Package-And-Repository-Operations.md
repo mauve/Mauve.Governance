@@ -87,7 +87,7 @@ new bundles require it. The field allows a Tool-only update to verify hashes
 against the Tool that rendered the old bundle before writing the new pin.
 Older Tools reject the newly versioned bundle rather than misinterpreting it.
 
-`GovernanceVersion` defaults to 0.16.0 and `GovernanceTemplatesVersion` to
+`GovernanceVersion` defaults to 0.17.0 and `GovernanceTemplatesVersion` to
 0.17.0. The Tool's dependency graph records the exact Templates identity;
 the .NET tool archive carries that assembly for offline execution, without
 embedding a second copy of its template resources in the Tool assembly.

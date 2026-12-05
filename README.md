@@ -29,7 +29,8 @@ the consumer-side update prerequisites.
 Consumer-distributed governance documents, skills, agents, workflows and
 the pinned tool manifest are authored once in `src/Mauve.Governance.Templates/templates/`
 and embedded in `Mauve.Governance.Templates`. The Tool carries that exact
-reviewed dependency; Templates 0.17.0 and Tool 0.16.0 have independent versions.
+reviewed dependency; Templates and Tool have independent versions, both
+currently 0.17.0.
 The canonical policy is authored in
 `src/Mauve.Governance.Templates/templates/docs/governance.md`; the Tool installs `docs/governance.md`
 here and in consumers. The root README and feature documents remain
@@ -62,12 +63,12 @@ document structure when `docs/Requirements/` exists**, not the full
 Mauve.Governance Policy. A full policy validator, verified hosted update
 automation remain planned; framework PR gates do not establish consumer readiness.
 
-The current source version is 0.16.0 and is not published yet; the latest
-published 0.15.0 package does not provide this command tree. Once 0.16.0 and
+The current source version is 0.17.0 and is not published yet; the latest
+published 0.15.0 package does not provide this command tree. Once 0.17.0 and
 its Mauve.Cli 1.1.0 dependency are published, install the Tool with:
 
 ```sh
-dotnet tool install --global Mauve.Governance.Tool --version 0.16.0
+dotnet tool install --global Mauve.Governance.Tool --version 0.17.0
 governance --help-tree
 ```
 

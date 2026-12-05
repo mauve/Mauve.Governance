@@ -4,7 +4,7 @@
   "Files": [
     {
       "Path": ".config/dotnet-tools.json",
-      "Sha256": "080EC3B5F96B58931AE5DA664545A77B8CB1AC08F0350F141FD7A5A6321DDCF6"
+      "Sha256": "EFECDA6F31C5F19F8BB72652622BF4AE0549778623EED3032E4346DF0595F971"
     },
     {
       "Path": ".editorconfig",
@@ -60,5 +60,5 @@
     }
   ],
   "Profile": "core",
-  "ToolVersion": "0.16.0"
+  "ToolVersion": "0.17.0"
 }
