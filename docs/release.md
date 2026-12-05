@@ -6,8 +6,8 @@ the Templates library overrides that default through its own
 `GovernanceTemplatesVersion`, currently
 `0.17.0`. The release tag follows the Tool version; the Templates package may
 use a different version. The latest published version is `0.15.0`. Mauve.Cli
-1.1.0 is not yet published, so restoring the current source requires a locally
-verified package feed. Version 0.15.0 is available on public GitHub Packages
+1.1.0 is available on NuGet.org; the committed locks identify the published
+package hashes. Version 0.15.0 is available on public GitHub Packages
 and NuGet.org.
 The release workflow is opt-in and requires
 external feed, identity and environment configuration before it can run.
@@ -63,9 +63,10 @@ different absolute paths, each with separate package, HTTP and CLI-home
 caches. Optional Tool and Templates version arguments supply release versions,
 in that order. The Templates version defaults to the `GovernanceTemplatesVersion`
 MSBuild property.
-Before Mauve.Cli 1.1.0 is published, set `MAUVE_CLI_FEED` to a directory
-containing the exact reviewed CLI packages; locked restore still checks their
-committed content hashes in each isolated cache.
+An optional `MAUVE_CLI_FEED` directory can supply the exact reviewed CLI
+packages; locked restore still requires their committed published content
+hashes in each isolated cache. Locally rebuilt same-version packages are not
+interchangeable with those published archives.
 The script compares archive SHA-256 values and fails on any difference.
 Its hash lists remain under `artifacts/package-reproducibility/` for
 inspection. The clones and caches use a separate temporary directory outside

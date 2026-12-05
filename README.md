@@ -64,8 +64,8 @@ Mauve.Governance Policy. A full policy validator, verified hosted update
 automation remain planned; framework PR gates do not establish consumer readiness.
 
 The current source version is 0.17.0 and is not published yet; the latest
-published 0.15.0 package does not provide this command tree. Once 0.17.0 and
-its Mauve.Cli 1.1.0 dependency are published, install the Tool with:
+published 0.15.0 package does not provide this command tree. Once Governance
+0.17.0 is published, install the Tool with:
 
 ```sh
 dotnet tool install --global Mauve.Governance.Tool --version 0.17.0

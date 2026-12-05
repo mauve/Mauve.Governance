@@ -6,13 +6,13 @@
         "type": "Direct",
         "requested": "[1.1.0, )",
         "resolved": "1.1.0",
-        "contentHash": "VllxvWaIHFFcYBFb+YXZ4XLO6DDnVMwTW99aN9iJjgnh7BS5eYdNaO3QZnCjlLxnvkc8LxuCM9k1KT3PsX517A=="
+        "contentHash": "IPPjz5qsJIV/jOWbmFXWA97SnXXHUZHqJEjHmWeeEVPvrA1c6TTmytISig4ouzY0ZyR+QXbJb9IStOe1FBZ3Mg=="
       },
       "Mauve.Cli.Generators": {
         "type": "Direct",
         "requested": "[1.1.0, )",
         "resolved": "1.1.0",
-        "contentHash": "V98QQWL6bEnXdmbYClHGui7Neeo+LN9u08da7yjJDKQqvfTgU/7Dou/iLAuDAF6b7Nz2RvFaRbTTCQdN/310+A==",
+        "contentHash": "+DcumRBpqr0qBTXlYbB4bYxVKXZ5oh6aeOGaQspir59NiyabEnEcEGZyXK5GxW1WN/BlEyKaMQKHtpP+nK4hYA==",
         "dependencies": {
           "Mauve.Cli": "[1.1.0]"
         }
@@ -70,13 +70,13 @@
         "type": "Direct",
         "requested": "[1.1.0, )",
         "resolved": "1.1.0",
-        "contentHash": "VllxvWaIHFFcYBFb+YXZ4XLO6DDnVMwTW99aN9iJjgnh7BS5eYdNaO3QZnCjlLxnvkc8LxuCM9k1KT3PsX517A=="
+        "contentHash": "IPPjz5qsJIV/jOWbmFXWA97SnXXHUZHqJEjHmWeeEVPvrA1c6TTmytISig4ouzY0ZyR+QXbJb9IStOe1FBZ3Mg=="
       },
       "Mauve.Cli.Generators": {
         "type": "Direct",
         "requested": "[1.1.0, )",
         "resolved": "1.1.0",
-        "contentHash": "V98QQWL6bEnXdmbYClHGui7Neeo+LN9u08da7yjJDKQqvfTgU/7Dou/iLAuDAF6b7Nz2RvFaRbTTCQdN/310+A==",
+        "contentHash": "+DcumRBpqr0qBTXlYbB4bYxVKXZ5oh6aeOGaQspir59NiyabEnEcEGZyXK5GxW1WN/BlEyKaMQKHtpP+nK4hYA==",
         "dependencies": {
           "Mauve.Cli": "[1.1.0]"
         }

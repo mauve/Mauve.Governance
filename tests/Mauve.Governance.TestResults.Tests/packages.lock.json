@@ -148,7 +148,7 @@
         "type": "CentralTransitive",
         "requested": "[1.1.0, )",
         "resolved": "1.1.0",
-        "contentHash": "VllxvWaIHFFcYBFb+YXZ4XLO6DDnVMwTW99aN9iJjgnh7BS5eYdNaO3QZnCjlLxnvkc8LxuCM9k1KT3PsX517A=="
+        "contentHash": "IPPjz5qsJIV/jOWbmFXWA97SnXXHUZHqJEjHmWeeEVPvrA1c6TTmytISig4ouzY0ZyR+QXbJb9IStOe1FBZ3Mg=="
       },
       "Microsoft.CodeAnalysis.CSharp": {
         "type": "CentralTransitive",

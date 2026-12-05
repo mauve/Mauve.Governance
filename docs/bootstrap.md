@@ -81,7 +81,7 @@ Templates version `0.17.0`. The ownership manifest records the Templates
 Tool, not the bundle. Override `GovernanceVersion` and
 `GovernanceTemplatesVersion` consistently during restore/build/pack.
 The 0.15.0 package is the latest published version and does not provide the
-new command tree. After 0.17.0 and Mauve.Cli 1.1.0 are published, use:
+new command tree. After Governance 0.17.0 is published, use:
 
 ```sh
 export NUGET_PACKAGES="$PWD/artifacts/local-governance-cache-$$"
