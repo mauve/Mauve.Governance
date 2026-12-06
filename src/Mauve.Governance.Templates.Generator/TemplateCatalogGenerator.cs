@@ -107,10 +107,22 @@ public sealed class TemplateCatalogGenerator : IIncrementalGenerator
             input != configuration[0]))
         {
             var root = ParseJson(file.Content);
-            RequireProperties(root, "SchemaVersion", "BundleVersion", "Profiles", "FileCount", "Files");
+            var toolVersionElement = root.Element("ToolVersion");
+            RequireProperties(root, toolVersionElement is null
+                ? ["SchemaVersion", "BundleVersion", "Profiles", "FileCount", "Files"]
+                : ["SchemaVersion", "BundleVersion", "Profiles", "FileCount", "Files", "ToolVersion"]);
             var schema = ReadInteger(root, "SchemaVersion");
             var historicalVersion = ReadString(root.Element("BundleVersion")!);
             RequireVersion(historicalVersion);
+            var toolVersion = toolVersionElement is null ? null : ReadString(toolVersionElement);
+            if (toolVersion is not null)
+            {
+                RequireVersion(toolVersion);
+                if (schema != 2)
+                {
+                    throw new InvalidDataException("A historical Tool version requires schema 2.");
+                }
+            }
             if (schema is not (1 or 2) || !versions.Add(historicalVersion) ||
                 System.Version.Parse(historicalVersion).CompareTo(System.Version.Parse(version)) >= 0)
             {
@@ -152,7 +164,12 @@ public sealed class TemplateCatalogGenerator : IIncrementalGenerator
                 code.Append("            [").Append(Literal(pair.Key)).Append("] = ")
                     .Append(Literal(pair.Value)).AppendLine(",");
             }
-            code.AppendLine("        }),");
+            code.Append("        })");
+            if (toolVersion is not null)
+            {
+                code.Append(" { ToolVersion = ").Append(Literal(toolVersion)).Append(" }");
+            }
+            code.AppendLine(",");
         }
         code.AppendLine("    ];");
         code.Append("    internal static readonly string[] RetiredPaths = [")

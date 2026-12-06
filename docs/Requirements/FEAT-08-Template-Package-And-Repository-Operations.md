@@ -2,11 +2,8 @@
 
 ## Status
 
-**IMPLEMENTED** locally. The Templates package, build-generated catalogs,
-independent Tool/bundle identity and typed repository operations pass portable
-tests, package verification, reproducibility and isolated consumer checks.
-Hosted publication of the new package is **PROTECTED/ENVIRONMENT-GATED**
-and has not been observed.
+**IMPLEMENTED** for portable behavior. Hosted publication is
+**PROTECTED/ENVIRONMENT-GATED**; see the [validation gaps](../validation-gaps.md).
 
 ## Capability
 
@@ -15,9 +12,9 @@ during build, and expose explicit repository operations rather than command stri
 
 ## Context
 
-The Templates assembly embeds the authored source tree. Its build-only source
-generator derives the catalog and validates historical manifests. FEAT-02 owns reconciliation behavior;
-FEAT-06 owns release integrity; FEAT-07 owns the unchanged public command grammar.
+Independent template distribution lets consumers review bundle changes
+separately from Tool releases. FEAT-02 owns reconciliation behavior; FEAT-06
+owns release integrity; FEAT-07 owns the public command grammar.
 
 ## Requirements
 
@@ -75,30 +72,15 @@ protected review boundaries owned by FEAT-06.
 
 ## Design
 
-The Templates assembly exposes an internal catalog to its Tool friend assembly,
-not a supported public library API.
-A build-only source generator consumes AdditionalFiles and emits catalog code;
-the authored files are embedded once in Templates. Committed historical JSON
-manifests are migration inputs, not computed from today's templates.
+The catalog is an implementation boundary between Templates and the Tool, not
+a supported public library API. Historical manifests are reviewed migration
+inputs; changing current templates must not rewrite their historical hashes.
 
 The ownership manifest retains schema 2 with an optional `ToolVersion` field.
 Legacy bundles lack this field and use their historically shared version;
 new bundles require it. The field allows a Tool-only update to verify hashes
 against the Tool that rendered the old bundle before writing the new pin.
 Older Tools reject the newly versioned bundle rather than misinterpreting it.
-
-`GovernanceVersion` defaults to 0.17.0 and `GovernanceTemplatesVersion` to
-0.17.0. The Tool's dependency graph records the exact Templates identity;
-the .NET tool archive carries that assembly for offline execution, without
-embedding a second copy of its template resources in the Tool assembly.
-The separate Templates nupkg is included in release verification and publication.
-
-## Implementation Plan
-
-Package and generator extraction, historical manifest migration, typed
-operations, release wiring and managed-copy refresh accompany this promoted
-document. Hosted publication remains recorded as a validation gap, not assumed
-from local runs or test declarations.
 
 ## Metrics Impact
 
@@ -108,21 +90,15 @@ from local runs or test declarations.
 
 ## Verification
 
-`TemplateCatalogTests` covers generated catalog/resource agreement, malformed
-history, unsafe/duplicate paths, placeholder declarations, input-set changes,
-Tool-only version updates and the pre-split 0.16.0 migration.
-`RepositorySetupTests` and `ReleaseUpdaterTests` exercise the typed operations
-and their ownership/preview boundaries. `CliProcessTests` and
-`tests/verify-local-consumer.sh` cover CLI/package behavior.
-Local validation passed the 93-test TestResults suite, locked solution restore,
-Release solution build, all 13 packages and symbols, independent-build package
-reproducibility, local-consumer checks and release-updater/update-PR fixtures.
-Both packaged Tool frameworks (`net10.0` and `net11.0`) installed from an
-isolated feed and initialized, validated and previewed an unchanged consumer
-with Tool 0.16.0 and Templates 0.17.0. Framework and example repository
-validation also passed.
-Hosted publication remains a separate, protected execution boundary; portable
-tests do not establish that it succeeded.
+Verify catalog integrity and version independence with
+[`TemplateCatalogTests`](../../tests/Mauve.Governance.TestResults.Tests/TemplateCatalogTests.cs).
+Verify repository-operation safety with
+[`RepositorySetupTests`](../../tests/Mauve.Governance.TestResults.Tests/RepositorySetupTests.cs)
+and [`ReleaseUpdaterTests`](../../tests/Mauve.Governance.TestResults.Tests/ReleaseUpdaterTests.cs).
+Use the [local-consumer check](../../tests/verify-local-consumer.sh) and
+[package reproducibility check](../../tests/verify-package-reproducibility.sh)
+for distribution behavior. Record run results and hosted-publication evidence
+in the [validation ledger](../validation-gaps.md), not this specification.
 
 ## Diagrams
 

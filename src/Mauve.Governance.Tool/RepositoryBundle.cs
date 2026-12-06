@@ -30,7 +30,7 @@ internal static class RepositoryBundle
         {
             var historical = BundleCatalog.History.SingleOrDefault(bundle =>
                 bundle.SchemaVersion == manifest.SchemaVersion && bundle.Version == manifest.BundleVersion);
-            if (historical is null || manifest.ToolVersion is not null ||
+            if (historical is null || manifest.ToolVersion != historical.ToolVersion ||
                 !historical.Profiles.Contains(manifest.Profile ?? RepositoryProfiles.Core, StringComparer.Ordinal) ||
                 manifest.Files.Length != historical.Hashes.Count || manifest.Files.Any(file =>
                     !historical.Hashes.TryGetValue(file.Path, out var hash) || file.Sha256 != hash))

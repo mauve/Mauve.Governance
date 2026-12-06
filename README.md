@@ -29,8 +29,8 @@ the consumer-side update prerequisites.
 Consumer-distributed governance documents, skills, agents, workflows and
 the pinned tool manifest are authored once in `src/Mauve.Governance.Templates/templates/`
 and embedded in `Mauve.Governance.Templates`. The Tool carries that exact
-reviewed dependency; Templates and Tool have independent versions, both
-currently 0.17.0.
+reviewed dependency; Templates is currently 0.18.0 and the independently
+versioned Tool is 0.17.0.
 The canonical policy is authored in
 `src/Mauve.Governance.Templates/templates/docs/governance.md`; the Tool installs `docs/governance.md`
 here and in consumers. The root README and feature documents remain
@@ -76,7 +76,7 @@ GitHub Packages requires an authenticated package source. Its generic
 `dotnet add package` instruction is for library references, not this Tool.
 
 To enroll an existing directory, use
-`governance repo init <path> --profile core --bundle-version 0.17.0`
+`governance repo init <path> --profile core --bundle-version 0.18.0`
 (or add `--check` to preview). This installs a version-pinned
 `.config/dotnet-tools.json`, managed governance workflows, repo-local skills and custom agents and governance
 documentation, including a [consumer-facing policy copy](governance.md),
@@ -90,7 +90,7 @@ reports drift; `--apply` changes managed files locally for review in a PR.
 The copied policy and governance documentation link to the
 [original policy source](src/Mauve.Governance.Templates/templates/docs/governance.md) and explicitly say not to edit
 managed copies; consumer-specific guidance belongs in separate files.
-Known 0.2.0 through 0.16.0 manifests migrate; unmanaged collisions block
+Known 0.2.0 through 0.17.0 manifests migrate; unmanaged collisions block
 migration and are never adopted implicitly. Hosted update runs remain
 unverified. The
 [`Mauve.Governance.MSTest.Example`](examples/Mauve.Governance.MSTest.Example/)

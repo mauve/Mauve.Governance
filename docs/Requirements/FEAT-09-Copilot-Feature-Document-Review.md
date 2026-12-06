@@ -1,0 +1,116 @@
+# FEAT-09: Copilot feature-document review
+
+## Status
+
+**PARTIAL**. Hosted Copilot behavior remains unverified; see the
+[validation gaps](../validation-gaps.md).
+
+## Capability
+
+Give consumer repositories concise, path-scoped Copilot guidance for reviewing
+added, changed, removed and promoted feature requirements without copying the
+governance policy into a second policy source.
+
+## Context
+
+FEAT-02 owns managed-file reconciliation and feature-document lifecycle;
+FEAT-08 owns the generated Templates catalog. Both profiles install the same
+managed assets, even when a `core` consumer has no feature documents.
+GitHub supports path-specific instructions for Copilot code review and the
+cloud agent using `applyTo` frontmatter in `.github/instructions/`.
+
+## Requirements
+
+### FEAT-09-001 - Managed path-scoped instructions
+
+Both `core` and `core-requirements` MUST install
+`.github/instructions/governance-feature-documents.instructions.md` from the
+Templates source tree as a manifest-owned file. Its `applyTo` MUST cover
+`docs/Requirements/FEAT-*.md` and
+`docs/Requirements/Planned/FEAT-*.md` without excluding code review or the cloud
+agent. It MUST remain dormant for unrelated paths and MUST NOT overwrite
+consumer-authored instructions at an unmanaged collision. Update MUST preserve
+the existing ownership/preview guarantees, including migration of the reviewed
+0.17.0 bundle.
+
+**Acceptance:** portable tests enroll both profiles, compare installed bytes and
+owned hashes, check path frontmatter, reconcile owned edits, reject unmanaged
+collisions without writes, and migrate a reviewed prior manifest. Hosted
+selection requires a Copilot-enabled PR and separately observed evidence.
+
+**Security:** additional instructions cannot silently adopt consumer files,
+weaken managed ownership or grant execution permissions.
+
+### FEAT-09-002 - Concise requirement-change review contract
+
+Instructions MUST direct reviewers to check documented feature structure,
+policy and active/planned cross-requirement consistency; complete and correct
+implementation and behavioral-test coverage of active acceptance conditions;
+failure/security paths, traceability, evidence, status and affected
+metrics/diagnostics/architecture; and retirement, replacement and migration for
+removals or supersession. IDs MUST retain unique ownership and MUST NOT be
+silently reused. Planned work MUST NOT require implementation until promotion.
+Clarifications already satisfied by existing code MUST NOT require artificial
+code changes.
+
+Instructions MUST flag wording that requires continuous updates, including
+current/default version snapshots, implementation inventories, detailed
+rollout/status reports and test-run summaries. Specifications MUST describe
+durable requirements and necessary static historical context, linking to
+code/build metadata and evidence rather than copying their changing contents.
+Required lifecycle sections MUST remain concise and truthful. Normative
+compatibility constraints MUST NOT be confused with incidental current values.
+
+Guidance MUST link to consumer-local policy/lifecycle owners rather than
+redefine them, distinguish unavailable evidence from observed failure or
+success, and request only actionable findings with IDs, locations and impact.
+The complete instruction file MUST remain below a project budget of 4,000
+characters to keep the review guidance concise.
+Neither installation nor review guidance MUST be represented as an enforced
+policy gate, a requested review or passing test-run evidence.
+
+**Acceptance:** portable asset-contract checks cover the scope, brevity,
+review subjects, continuous-update warning and evidence boundaries. A hosted
+review exercise separately checks matching active/planned changes and
+actionable findings; static content checks do not establish model behavior or
+exhaustive review.
+
+**Security:** guidance must flag policy weakening and security acceptance gaps
+without treating changed requirements as authority to bypass existing policy.
+
+## Design
+
+One managed instruction file uses two comma-separated `applyTo` globs and no
+`excludeAgent`. No new workflow, bot token, review-request automation or
+profile-selection logic is needed. Users must enable custom instructions for
+Copilot code review and request reviews themselves or configure GitHub's
+automatic review rules separately. Deleted-file-only PR selection is not
+guaranteed by local tests.
+
+Historical bundle snapshots retain reviewed rendering Tool identities and
+hashes. Migration must not accept arbitrary Tool identities or rewrite
+historical ownership.
+
+GitHub's [repository custom-instruction documentation](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions)
+defines path matching and agent exclusions; the [code-review customization
+guide](https://docs.github.com/en/copilot/tutorials/customize-code-review)
+describes review customization practices.
+
+## Metrics Impact
+
+**Instruments:** none - static instruction installation adds no runtime telemetry.
+
+## Verification
+
+`RepositorySetupTests` checks both-profile installation, manifest hashes,
+frontmatter, concise review content, collisions and owned-edit reconciliation.
+`TemplateCatalogTests` checks 0.17.0 migration and historical catalog validation.
+`tests/verify-local-consumer.sh` checks packaged installation and no-op updates.
+These are portable checks of distribution and declared guidance, not observed
+hosted Copilot selection or semantic review quality. Hosted evidence remains
+recorded in `docs/validation-gaps.md`.
+
+## Diagrams
+
+No diagram is needed: the existing Templates-to-Tool-to-managed-file boundary
+is unchanged; GitHub independently selects the instruction for matching paths.

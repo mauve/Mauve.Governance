@@ -84,6 +84,58 @@ public sealed class TemplateCatalogTests
         Assert.Equal(0, RepositoryValidator.Run(repository.Path));
     }
 
+    [Theory]
+    [InlineData("core")]
+    [InlineData("core-requirements")]
+    [Trait("Feature", "FEAT-09")]
+    [Trait("Requirement", "FEAT-09-001")]
+    public void Versioned_template_bundle_migration_installs_review_without_adopting_unmanaged_files(string profile)
+    {
+        using var repository = new RepositoryDirectory();
+        var previous = BundleCatalog.History.Single(bundle => bundle.Version == "0.17.0");
+        Assert.Equal("0.17.0", previous.ToolVersion);
+        var manifest = new OwnershipManifest(previous.SchemaVersion, previous.Version,
+            previous.Hashes.Select(pair => new OwnedFile(pair.Key, pair.Value)).ToArray(),
+            profile, previous.ToolVersion);
+        var manifestPath = Path.Combine(repository.Path, OwnershipManifestStore.ManifestPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(manifestPath)!);
+        var manifestText = OwnershipManifestStore.Serialize(manifest);
+        File.WriteAllText(manifestPath, manifestText);
+        var instructionPath = Path.Combine(repository.Path,
+            ".github/instructions/governance-feature-documents.instructions.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(instructionPath)!);
+        File.WriteAllText(instructionPath, "consumer review");
+
+        Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(repository.Path, new()));
+        Assert.Equal(manifestText, File.ReadAllText(manifestPath));
+        Assert.Equal("consumer review", File.ReadAllText(instructionPath));
+        Assert.Equal(2, Directory.EnumerateFiles(repository.Path, "*", SearchOption.AllDirectories).Count());
+        File.Delete(instructionPath);
+
+        File.WriteAllText(manifestPath,
+            OwnershipManifestStore.Serialize(manifest with { ToolVersion = null }));
+        Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(repository.Path, new()));
+        File.WriteAllText(manifestPath,
+            OwnershipManifestStore.Serialize(manifest with { ToolVersion = "0.0.0" }));
+        Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(repository.Path, new()));
+        File.WriteAllText(manifestPath, OwnershipManifestStore.Serialize(manifest with
+        {
+            Files = manifest.Files.Select((file, index) =>
+                index == 0 ? file with { Sha256 = new string('A', 64) } : file).ToArray()
+        }));
+        Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(repository.Path, new()));
+        File.WriteAllText(manifestPath, manifestText);
+
+        Assert.Equal(1, RepositoryUpdater.Run(repository.Path, new(Check: true)));
+        Assert.Equal(manifestText, File.ReadAllText(manifestPath));
+        Assert.False(File.Exists(instructionPath));
+        Assert.Equal(0, RepositoryUpdater.Run(repository.Path, new()));
+        Assert.True(File.Exists(instructionPath));
+        Assert.Equal(profile, OwnershipManifestStore.CurrentProfile(repository.Path));
+        Assert.Equal(0, RepositoryUpdater.Run(repository.Path, new(Check: true)));
+        Assert.Equal(0, RepositoryValidator.Run(repository.Path));
+    }
+
     [Fact]
     [Trait("Feature", "FEAT-08")]
     [Trait("Requirement", "FEAT-08-003")]
@@ -163,6 +215,22 @@ public sealed class TemplateCatalogTests
         var history = Inputs().Single(input => input.FilePath.StartsWith("history/", StringComparison.Ordinal));
         Assert.Throws<InvalidDataException>(() => TemplateCatalogGenerator.Generate(
             Inputs().Append(new("history/duplicate.json", null, null, history.Content)), "2.0.0"));
+    }
+
+    [Theory]
+    [InlineData("\"invalid\"", "2")]
+    [InlineData("null", "2")]
+    [InlineData("\"1.0.0\"", "1")]
+    [Trait("Feature", "FEAT-08")]
+    [Trait("Requirement", "FEAT-08-002")]
+    public void Generation_rejects_invalid_historical_rendering_tool_versions(string toolVersion, string schema)
+    {
+        var inputs = Inputs().Select(input => input.FilePath.StartsWith("history/", StringComparison.Ordinal)
+            ? new CatalogInput(input.FilePath, null, null, input.Content
+                .Replace("\"SchemaVersion\":2", $"\"SchemaVersion\":{schema}", StringComparison.Ordinal)
+                .Replace("\"FileCount\":1", $"\"ToolVersion\":{toolVersion},\"FileCount\":1", StringComparison.Ordinal))
+            : input);
+        Assert.Throws<InvalidDataException>(() => TemplateCatalogGenerator.Generate(inputs, "2.0.0"));
     }
 
     [Theory]

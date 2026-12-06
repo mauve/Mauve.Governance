@@ -6,6 +6,19 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Managed, path-scoped Copilot instructions for reviewing active and planned
+  feature documents, specified by FEAT-09. Instructions cover policy and
+  requirement conflicts, lifecycle format, implementation and test coverage,
+  removals, truthful evidence and wording that requires continuous updates;
+  they do not enable automatic review rules.
+
+### Changed
+
+- Advance the Templates bundle to 0.18.0 while retaining Tool 0.17.0; preserve
+  reviewed 0.17.0 ownership hashes and rendering Tool identity for migration.
+
 ## [0.17.0] - 2026-12-05
 
 ### Added
