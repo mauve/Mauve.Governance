@@ -215,6 +215,12 @@ for profile in core core-requirements; do
 
     "$tool" repo init "$consumer" --profile "$profile" --bundle-version "$templates_version"
     "$tool" repo validate "$consumer"
+    review_path=".github/instructions/governance-feature-documents.instructions.md"
+    cmp "$root/src/Mauve.Governance.Templates/templates/$review_path" "$consumer/$review_path"
+    review_hash="$(sha256sum "$consumer/$review_path" | cut -d ' ' -f 1)"
+    jq -e --arg path "$review_path" --arg hash "${review_hash^^}" \
+        '.Files | any(.Path == $path and .Sha256 == $hash)' \
+        "$consumer/.mauve-governance/manifest.json" >/dev/null
 
     project="$consumer/Consumer.Tests.csproj"
     (

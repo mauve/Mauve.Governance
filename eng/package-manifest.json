@@ -3,7 +3,7 @@
   "packages": [
     {
       "id": "Mauve.Governance.Templates",
-      "expectedVersion": "0.17.0",
+      "expectedVersion": "0.18.0",
       "requireSymbols": true,
       "requireRepositoryCommit": true,
       "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
@@ -123,7 +123,7 @@
         "tools/net11.0/any/Mauve.Governance.Templates.dll"
       ],
       "depsJsonDependencies": [
-        { "id": "Mauve.Governance.Templates", "version": "0.17.0" }
+        { "id": "Mauve.Governance.Templates", "version": "0.18.0" }
       ]
     },
     {

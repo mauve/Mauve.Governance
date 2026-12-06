@@ -191,6 +191,8 @@ public sealed class ReleaseUpdaterTests
                 File.Delete(Path.Combine(Root, "governance.md"));
                 File.Delete(Path.Combine(Root, "docs/governance.md"));
                 File.Delete(Path.Combine(Root, "docs/Policies/README.md"));
+                File.Delete(Path.Combine(Root,
+                    ".github/instructions/governance-feature-documents.instructions.md"));
                 File.Copy(Path.Combine(fixtures, "update-0.9.0.sh"),
                     Path.Combine(Root, ".mauve-governance/update.sh"));
                 SetInstalledVersion(installedVersion);
@@ -202,10 +204,13 @@ public sealed class ReleaseUpdaterTests
 
         public void SetInstalledVersion(string version) =>
             File.WriteAllText(Path.Combine(Root, ".config/dotnet-tools.json"),
-                JsonSerializer.Serialize(new { tools = new Dictionary<string, object>
+                JsonSerializer.Serialize(new
                 {
-                    ["mauve.governance.tool"] = new { version }
-                } }));
+                    tools = new Dictionary<string, object>
+                    {
+                        ["mauve.governance.tool"] = new { version }
+                    }
+                }));
 
         private Task<string> RunAsync(string file, IReadOnlyList<string> args,
             IReadOnlyDictionary<string, string>? environment, CancellationToken token)
@@ -257,9 +262,14 @@ public sealed class ReleaseUpdaterTests
                 }
                 File.Delete(Path.Combine(Root, ".mauve-governance/update.sh"));
                 File.WriteAllText(Path.Combine(Root, ".mauve-governance/manifest.json"),
-                    JsonSerializer.Serialize(new { SchemaVersion = 2,
-                        BundleVersion = RepositoryBundle.Version, ToolVersion = ReleaseVersion, Profile = "core",
-                        Files = new[] { new { Path = "docs/governance/new.md", Sha256 = new string('A', 64) } } }));
+                    JsonSerializer.Serialize(new
+                    {
+                        SchemaVersion = 2,
+                        BundleVersion = RepositoryBundle.Version,
+                        ToolVersion = ReleaseVersion,
+                        Profile = "core",
+                        Files = new[] { new { Path = "docs/governance/new.md", Sha256 = new string('A', 64) } }
+                    }));
                 SetInstalledVersion(ReleaseVersion);
                 Directory.CreateDirectory(Path.Combine(Root, "docs/governance"));
                 File.WriteAllText(Path.Combine(Root, "docs/governance/new.md"), "new");

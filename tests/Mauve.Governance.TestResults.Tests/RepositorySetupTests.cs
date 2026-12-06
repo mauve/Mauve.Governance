@@ -6,6 +6,90 @@ namespace Mauve.Governance.TestResults.Tests;
 
 public sealed class RepositorySetupTests
 {
+    [Theory]
+    [InlineData("core")]
+    [InlineData("core-requirements")]
+    [Trait("Feature", "FEAT-09")]
+    [Trait("Requirement", "FEAT-09-001")]
+    public void Feature_review_instructions_are_owned_installed_and_reconciled_for_both_profiles(string profile)
+    {
+        using var directory = new RepositoryDirectory();
+        const string relativePath = ".github/instructions/governance-feature-documents.instructions.md";
+        Assert.Equal(0, RepositoryInitializer.Run(directory.Path, new(profile, RepositoryBundle.Version)));
+        var path = System.IO.Path.Combine(directory.Path, relativePath);
+        var source = System.IO.Path.GetFullPath(System.IO.Path.Combine(
+            AppContext.BaseDirectory, "../../../../../src/Mauve.Governance.Templates/templates", relativePath));
+        var installed = File.ReadAllBytes(path);
+        Assert.Equal(File.ReadAllBytes(source), installed);
+        var manifestPath = System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json");
+        var manifest = OwnershipManifestStore.Load(manifestPath);
+        Assert.Equal(Convert.ToHexString(SHA256.HashData(installed)),
+            Assert.Single(manifest.Files, file => file.Path == relativePath).Sha256);
+
+        var local = System.IO.Path.Combine(directory.Path, ".github/instructions/consumer.instructions.md");
+        File.WriteAllText(local, "consumer-owned instructions");
+        File.AppendAllText(path, "\nowned edit\n");
+        Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
+        Assert.Contains("owned edit", File.ReadAllText(path));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new()));
+        Assert.Equal(installed, File.ReadAllBytes(path));
+        Assert.Equal("consumer-owned instructions", File.ReadAllText(local));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: true)));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-09")]
+    [Trait("Requirement", "FEAT-09-001")]
+    [Trait("Requirement", "FEAT-09-002")]
+    public void Installed_feature_review_instructions_cover_lifecycle_and_truthful_evidence()
+    {
+        using var directory = new RepositoryDirectory();
+        Assert.Equal(0, Init(directory));
+        var text = File.ReadAllText(System.IO.Path.Combine(directory.Path,
+            ".github/instructions/governance-feature-documents.instructions.md"));
+        Assert.StartsWith("---\napplyTo: \"docs/Requirements/FEAT-*.md,docs/Requirements/Planned/FEAT-*.md\"\n---\n", text);
+        Assert.DoesNotContain("excludeAgent", text);
+        Assert.True(text.Length < 4_000, "Keep the complete review instruction below 4,000 characters.");
+        foreach (var subject in new[]
+        {
+            "do not edit directly", "original Mauve.Governance Policy",
+            "[governance.md](../../governance.md)",
+            "[feature lifecycle](../../docs/Requirements/README.md)", "docs/Policies/POL-*.md",
+            "conflicts", "duplicate ownership", "active and planned requirements",
+            "active/planned rules", "ordered sections", "stable unique IDs", "Security/Acceptance", "Metrics Impact",
+            "Verification", "justified omission", "every acceptance condition",
+            "actual implementation and behavioral tests", "failure/security",
+            "source traceability", "docs/validation-gaps.md", "metrics/diagnostics",
+            "architecture", "do not demand implementation", "before promotion",
+            "PARTIAL and environment-gated", "retirement/replacement and migration",
+            "never silently reuse requirement IDs", "skipped tests", "source annotations",
+            "not proof of failure or success", "concrete, actionable findings",
+            "file/line", "not an enforced"
+        })
+        {
+            Assert.Contains(subject, text);
+        }
+    }
+
+    [Theory]
+    [InlineData("core")]
+    [InlineData("core-requirements")]
+    [Trait("Feature", "FEAT-09")]
+    [Trait("Requirement", "FEAT-09-001")]
+    public void Unmanaged_feature_review_instructions_block_enrollment_without_writes(string profile)
+    {
+        using var directory = new RepositoryDirectory();
+        var path = System.IO.Path.Combine(directory.Path,
+            ".github/instructions/governance-feature-documents.instructions.md");
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "consumer-owned review");
+        Assert.Throws<InvalidDataException>(() =>
+            RepositoryInitializer.Run(directory.Path, new(profile, RepositoryBundle.Version)));
+        Assert.Equal("consumer-owned review", File.ReadAllText(path));
+        Assert.Single(Directory.EnumerateFiles(directory.Path, "*", SearchOption.AllDirectories));
+    }
+
     [Fact]
     [Trait("Feature", "FEAT-02")]
     [Trait("Requirement", "FEAT-02-001")]
@@ -686,6 +770,8 @@ public sealed class RepositorySetupTests
     {
         using var directory = new RepositoryDirectory();
         Init(directory);
+        File.Delete(System.IO.Path.Combine(directory.Path,
+            ".github/instructions/governance-feature-documents.instructions.md"));
         var fixture = System.IO.Path.GetFullPath(System.IO.Path.Combine(
             AppContext.BaseDirectory, "../../../../../tests/fixtures/manifest-0.12.0.json"));
         var manifest = System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json");
@@ -732,6 +818,8 @@ public sealed class RepositorySetupTests
 
         var fixture = System.IO.Path.GetFullPath(System.IO.Path.Combine(
             AppContext.BaseDirectory, "../../../../../tests/fixtures/manifest-0.13.0.json"));
+        File.Delete(System.IO.Path.Combine(directory.Path,
+            ".github/instructions/governance-feature-documents.instructions.md"));
         File.WriteAllText(System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json"), File.ReadAllText(fixture));
         File.WriteAllText(System.IO.Path.Combine(directory.Path, "AGENTS.md"), "old");
         Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));

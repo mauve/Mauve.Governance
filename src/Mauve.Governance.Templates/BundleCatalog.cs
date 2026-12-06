@@ -5,7 +5,10 @@ namespace Mauve.Governance.Templates;
 
 internal sealed record TemplateEntry(string Path, string Sha256, bool IsScaffold, bool UsesToolVersion);
 internal sealed record HistoricalBundle(int SchemaVersion, string Version, string[] Profiles,
-    IReadOnlyDictionary<string, string> Hashes);
+    IReadOnlyDictionary<string, string> Hashes)
+{
+    internal string? ToolVersion { get; init; }
+}
 
 internal static partial class BundleCatalog
 {

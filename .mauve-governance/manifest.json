@@ -1,6 +1,6 @@
 {
   "SchemaVersion": 2,
-  "BundleVersion": "0.17.0",
+  "BundleVersion": "0.18.0",
   "Files": [
     {
       "Path": ".config/dotnet-tools.json",
@@ -17,6 +17,10 @@
     {
       "Path": ".github/agents/governance-maintainer.agent.md",
       "Sha256": "72C776C37FD6B3967EAEABE8EF666D0399D2A5E9C6526A22C1DE42D0FD343982"
+    },
+    {
+      "Path": ".github/instructions/governance-feature-documents.instructions.md",
+      "Sha256": "FF6B8BFD8C855144C75A165A7C472CB26CD65B1FF1BC94173BC093500CC220AB"
     },
     {
       "Path": ".github/skills/governance-analyzer-remediation/SKILL.md",

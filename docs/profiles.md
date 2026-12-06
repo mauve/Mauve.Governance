@@ -8,12 +8,12 @@ diagnostic prefixes and performance thresholds are not defaults.
 ## Supported profiles: `core` and `core-requirements`
 
 The current 0.17.0 source tool accepts `--profile core` or
-`--profile core-requirements`, with `--bundle-version 0.17.0`, on `init`.
-It writes the selected `Profile`, `"BundleVersion": "0.17.0"` and
+`--profile core-requirements`, with `--bundle-version 0.18.0`, on `init`.
+It writes the selected `Profile`, `"BundleVersion": "0.18.0"` and
 `"ToolVersion": "0.17.0"` to the
 manifest at `.mauve-governance/manifest.json`, along with owned paths and
 content hashes. `update` preserves the selected profile and migrates known
-0.2.0–0.16.0 manifests (bundles before 0.9.0 were `core`). Unknown profiles,
+0.2.0–0.17.0 manifests (bundles before 0.9.0 were `core`). Unknown profiles,
 manifest schemas, versions and
 owned-file hashes are rejected rather than treated as compatible.
 
@@ -28,6 +28,11 @@ The managed bundle copies a pinned .NET tool manifest, `.editorconfig`,
 `AGENTS.md`, a style guide, two custom agents, three skills, a consumer
 policy, the canonical policy and validation and update-PR workflows.
 It also installs the managed `docs/Policies/README.md` drafting guide.
+Both profiles install path-scoped Copilot instructions for active and planned
+FEAT documents. They guide code review and cloud-agent work; they do not
+request reviews or configure GitHub automatic review rules. Copilot code
+review must have custom instructions enabled. Hosted activation remains
+unverified; see [FEAT-09](Requirements/FEAT-09-Copilot-Feature-Document-Review.md).
 The editable `docs/Requirements/README.md`,
 `docs/Requirements/Planned/README.md` and `docs/validation-gaps.md`
 are copied from templates only when absent; they are not recorded in
