@@ -11,7 +11,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Managed, path-scoped Copilot instructions for reviewing active and planned
   feature documents, specified by FEAT-09. Instructions cover policy and
   requirement conflicts, lifecycle format, implementation and test coverage,
-  removals and truthful evidence; they do not enable automatic review rules.
+  removals, truthful evidence and wording that requires continuous updates;
+  they do not enable automatic review rules.
 
 ### Changed
 

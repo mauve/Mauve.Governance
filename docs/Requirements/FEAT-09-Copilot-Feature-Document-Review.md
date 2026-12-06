@@ -2,10 +2,8 @@
 
 ## Status
 
-**PARTIAL**. The managed instruction asset and portable installation/content
-tests are implemented. Hosted Copilot instruction selection and review quality
-are **PROTECTED/ENVIRONMENT-GATED** and have not been observed. Installing
-instructions does not request a review or configure automatic review rules.
+**PARTIAL**. Hosted Copilot behavior remains unverified; see the
+[validation gaps](../validation-gaps.md).
 
 ## Capability
 
@@ -55,6 +53,14 @@ silently reused. Planned work MUST NOT require implementation until promotion.
 Clarifications already satisfied by existing code MUST NOT require artificial
 code changes.
 
+Instructions MUST flag wording that requires continuous updates, including
+current/default version snapshots, implementation inventories, detailed
+rollout/status reports and test-run summaries. Specifications MUST describe
+durable requirements and necessary static historical context, linking to
+code/build metadata and evidence rather than copying their changing contents.
+Required lifecycle sections MUST remain concise and truthful. Normative
+compatibility constraints MUST NOT be confused with incidental current values.
+
 Guidance MUST link to consumer-local policy/lifecycle owners rather than
 redefine them, distinguish unavailable evidence from observed failure or
 success, and request only actionable findings with IDs, locations and impact.
@@ -64,9 +70,10 @@ Neither installation nor review guidance MUST be represented as an enforced
 policy gate, a requested review or passing test-run evidence.
 
 **Acceptance:** portable asset-contract checks cover the scope, brevity,
-review subjects and evidence boundaries. A hosted review exercise separately
-checks matching active/planned changes and actionable findings; static content
-checks do not establish model behavior or exhaustive review.
+review subjects, continuous-update warning and evidence boundaries. A hosted
+review exercise separately checks matching active/planned changes and
+actionable findings; static content checks do not establish model behavior or
+exhaustive review.
 
 **Security:** guidance must flag policy weakening and security acceptance gaps
 without treating changed requirements as authority to bypass existing policy.
@@ -80,10 +87,9 @@ Copilot code review and request reviews themselves or configure GitHub's
 automatic review rules separately. Deleted-file-only PR selection is not
 guaranteed by local tests.
 
-The Templates bundle advances independently to 0.18.0. Its 0.17.0 historical
-snapshot retains the reviewed rendering Tool version as well as hashes, so
-migration accepts the known installed manifest without accepting arbitrary
-Tool identities. Existing pre-split history remains unchanged.
+Historical bundle snapshots retain reviewed rendering Tool identities and
+hashes. Migration must not accept arbitrary Tool identities or rewrite
+historical ownership.
 
 GitHub's [repository custom-instruction documentation](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions)
 defines path matching and agent exclusions; the [code-review customization

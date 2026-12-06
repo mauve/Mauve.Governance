@@ -20,6 +20,12 @@ and repository context:
   ordered sections, stable unique IDs, accurate Status, explicit
   Security/Acceptance lines, Metrics Impact, Verification and Diagrams or
   justified omission.
+- Flag wording that requires continuous updates: current/default versions,
+  implementation inventories, detailed rollout/status reports and test-run
+  summaries. Keep durable requirements and necessary static historical context;
+  link to code/build metadata and evidence instead of copying their snapshots.
+  Keep mandatory Status/Verification concise; do not remove required sections.
+  Distinguish normative compatibility constraints from incidental current values.
 - For active additions or changes, trace every acceptance condition to the
   actual implementation and behavioral tests, including failure/security
   paths. Check references, source traceability, `docs/validation-gaps.md`,
