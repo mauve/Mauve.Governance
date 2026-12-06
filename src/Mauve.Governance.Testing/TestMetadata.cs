@@ -19,4 +19,13 @@ public static class TestMetadata
     /// public void Checkout() { }
     /// </code></example>
     public const string Requirement = "Requirement";
+
+    /// <summary>The property name for a test's explicit validation target restrictions.</summary>
+    /// <example>With MSTest: <code>
+    /// [TestMethod]
+    /// [TestProperty(TestMetadata.Feature, "FEAT-Checkout")]
+    /// [TestProperty(TestMetadata.ValidationTarget, "portable")]
+    /// public void Checkout() { }
+    /// </code></example>
+    public const string ValidationTarget = "ValidationTarget";
 }

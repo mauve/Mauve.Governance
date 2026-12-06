@@ -1,3 +1,4 @@
+#if GOVERNANCE_OUTCOME_FIXTURE
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Mauve.Governance.LoggerOutcomes.Tests;
@@ -14,7 +15,6 @@ public sealed class OutcomeFixtures
     {
         Assert.IsFalse(shouldFail, "Intentional failure to verify observed TRX outcomes.");
     }
-
     [TestMethod]
     [Ignore]
     [TestProperty("Feature", "FEAT-03")]
@@ -24,3 +24,4 @@ public sealed class OutcomeFixtures
         Assert.Fail("An ignored test must not execute.");
     }
 }
+#endif

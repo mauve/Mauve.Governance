@@ -26,6 +26,11 @@ internal static class RepositoryInitializer
         {
             throw new InvalidDataException("Repository is already enrolled; use update.");
         }
+        var targets = RepositoryFiles.Resolve(state.Root, "docs/validation-targets.md");
+        if (File.Exists(targets))
+        {
+            _ = ValidationTargets.Load(state.Root);
+        }
         if (options.Profile == RepositoryProfiles.Requirements)
         {
             var requirements = Path.Combine(state.Root, "docs", "Requirements");

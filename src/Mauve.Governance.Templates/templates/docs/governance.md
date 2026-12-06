@@ -79,7 +79,11 @@ Test adapters MUST support separate MSTest, xUnit v2, xUnit v3 and NUnit
 packages without replacing their native test runners. A method-level test
 MUST identify one owning feature, MAY identify multiple distinct matching
 requirements, and MAY use either native or verified convenience metadata
-attributes. Invalid, absent or cross-feature metadata MUST fail enabled
+attributes. Repositories MUST define validation targets in an editable
+catalog containing `portable`. Features MAY restrict their applicable
+targets; omission means all configured targets. Tests MAY restrict targets;
+omission means all targets applicable to the owning feature. Invalid,
+absent or cross-feature metadata MUST fail enabled
 gates. Consumer feature documents SHOULD follow the
 [`docs/Requirements/` lifecycle](Requirements/README.md): designs in
 `Planned/` are not active evidence, and promotion accompanies behavioral
@@ -91,7 +95,7 @@ requirements and an editable `docs/validation-gaps.md` ledger in their
 enabled validation gate. Local-only consumers MUST run `governance repo validate`
 before accepting changes; an explicitly disabled hosted job is not a
 passing or required CI gate. Each active requirement MUST have a ledger row and
-either a declared C# source test or a validated repository-local alternative
+either a declared C# source test applicable to each target or a validated repository-local alternative
 procedure or approved, unexpired waiver. A `missing` method alone does not
 satisfy this gate. For release evidence, `docs/validation-gaps.md` SHOULD
 record each applicable missing, manual,
@@ -114,18 +118,20 @@ NotExecuted remain counted but neutral. No observations, including
 skipped-only, mean NotObserved. Passed+Failed means Mixed; Passed+Other
 means Indeterminate; Failed+Other means Failed. Distinct run provenance
 MUST be retained, duplicate identical TRX imports MUST be idempotent,
-and imports MUST be bounded and reject external XML entities.
-The future release-time validation-gap report SHOULD merge the
+and imports MUST be bounded and reject external XML entities. Each automated
+run MUST retain its actual validation target, and verdicts MUST remain
+separate across targets.
+The release-time validation-gap report SHOULD merge the
 consumer's requirement ledger, automated run reports and manual-run
 reports, retaining requirement ID, procedure/version, operator, time,
-environment, artifact identity and actual outcome for manual runs.
+validation target, artifact identity and actual outcome for manual runs.
 Missing tests and unavailable environments MUST remain distinct from
 passing evidence. That merger is **report-only** until a separately
 implemented release gate is selected; it is not supplied by the
 TRX-only `evidence test import` command.
 **Parser/merge and VSTest trait logger with local pass/fail/skip/rerun
 verification for all four fixture frameworks: IMPLEMENTED locally.
-Manual reports, release-time merger and protected hosted evidence:
+The target-aware matrix is report-only; protected hosted evidence remains
 PLANNED.**
 
 ### MG-POL-005 - Managed assets and updates

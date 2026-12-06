@@ -83,7 +83,7 @@ public sealed class GovernanceTrxLogger : ITestLogger
             {
                 throw new InvalidDataException("MG-GOV-TRX-0002: Test has too many runner traits.");
             }
-            if (trait.Name is "Feature" or "Requirement")
+            if (trait.Name is "Feature" or "Requirement" or "ValidationTarget")
             {
                 traits.Add(new TraitSnapshot(trait.Name, Bounded(trait.Value, "test metadata")));
             }

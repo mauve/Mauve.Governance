@@ -70,6 +70,21 @@ public sealed class GovernanceTrxLoggerTests
     [Fact]
     [Trait("Feature", "FEAT-03")]
     [Trait("Requirement", "FEAT-03-003")]
+    public void Detects_conflicting_validation_target_traits_for_the_same_test()
+    {
+        var logger = new GovernanceTrxLogger();
+        var first = Result();
+        first.TestCase.Traits.Add(new Trait("ValidationTarget", "portable"));
+        logger.Record(first);
+        var second = Result();
+        second.TestCase.Traits.Add(new Trait("ValidationTarget", "azure"));
+        Assert.StartsWith("MG-GOV-TRX-0003:", Assert.Throws<InvalidDataException>(
+            () => logger.Record(second)).Message);
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-003")]
     public void Rejects_aggregate_size_and_never_retains_test_result_objects()
     {
         var logger = new GovernanceTrxLogger();

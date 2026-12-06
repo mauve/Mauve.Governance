@@ -14,6 +14,7 @@ public sealed class TestMetadataAnalyzer : DiagnosticAnalyzer
     public const string InvalidFeatureId = "MGTEST002";
     public const string InvalidRequirementId = "MGTEST003";
     public const string ConflictingMetadataId = "MGTEST004";
+    public const string InvalidValidationTargetId = "MGTEST005";
 
     private static readonly DiagnosticDescriptor MissingFeature = Rule(
         MissingFeatureId, "Missing feature", "Test '{0}' must have one Feature metadata value");
@@ -23,9 +24,12 @@ public sealed class TestMetadataAnalyzer : DiagnosticAnalyzer
         InvalidRequirementId, "Invalid requirement", "Requirement '{0}' must belong to the test's feature");
     private static readonly DiagnosticDescriptor ConflictingMetadata = Rule(
         ConflictingMetadataId, "Duplicate metadata", "Test '{0}' has duplicate or conflicting {1} metadata");
+    private static readonly DiagnosticDescriptor InvalidValidationTarget = Rule(
+        InvalidValidationTargetId, "Invalid validation target", "Validation target '{0}' must be a valid identifier");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        ImmutableArray.Create(MissingFeature, InvalidFeature, InvalidRequirement, ConflictingMetadata);
+        ImmutableArray.Create(MissingFeature, InvalidFeature, InvalidRequirement, ConflictingMetadata,
+            InvalidValidationTarget);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -54,6 +58,7 @@ public sealed class TestMetadataAnalyzer : DiagnosticAnalyzer
 
         var featureValues = new List<string>();
         var requirementValues = new List<string>();
+        var targetValues = new List<string>();
         foreach (var attribute in method.GetAttributes())
         {
             if (!TryMetadata(attribute, out var key, out var value))
@@ -68,6 +73,10 @@ public sealed class TestMetadataAnalyzer : DiagnosticAnalyzer
             else if (key == "Requirement")
             {
                 requirementValues.Add(value);
+            }
+            else if (key == "ValidationTarget")
+            {
+                targetValues.Add(value);
             }
         }
 
@@ -97,13 +106,24 @@ public sealed class TestMetadataAnalyzer : DiagnosticAnalyzer
             {
                 context.ReportDiagnostic(Diagnostic.Create(ConflictingMetadata, location, method.Name, "Requirement"));
             }
-
             if (!ValidId(requirement, "FEAT-") ||
                 requirement.IndexOf('-', 5) < 6 ||
                 owner != null && (!requirement.StartsWith(owner + "-", StringComparison.Ordinal) ||
                     !ValidId(requirement.Substring(owner.Length + 1), "")))
             {
                 context.ReportDiagnostic(Diagnostic.Create(InvalidRequirement, location, requirement));
+            }
+        }
+        seen.Clear();
+        foreach (var target in targetValues)
+        {
+            if (!seen.Add(target))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(ConflictingMetadata, location, method.Name, "ValidationTarget"));
+            }
+            if (target.Length > 128 || !ValidId(target, ""))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(InvalidValidationTarget, location, target));
             }
         }
     }
@@ -181,6 +201,11 @@ public sealed class TestMetadataAnalyzer : DiagnosticAnalyzer
             if (name == prefix + "RequirementAttribute")
             {
                 key = "Requirement";
+                return true;
+            }
+            if (name == prefix + "ValidationTargetAttribute")
+            {
+                key = "ValidationTarget";
                 return true;
             }
         }

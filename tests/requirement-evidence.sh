@@ -13,6 +13,10 @@ ids="$(mktemp)"
 trap 'rm -f -- "$ids"' EXIT
 
 jq -e '.Runs | length > 0 and all(.[]; .Tests | length > 0)' "$report" >/dev/null
+if ! jq -e '[.Runs[].ValidationTarget // ""] | unique | length == 1' "$report" >/dev/null; then
+    echo "This legacy projection accepts one target only; use governance evidence matrix for multiple targets." >&2
+    exit 1
+fi
 awk -F '|' '
     /^\|[[:space:]]*FEAT-/ {
         id = $2
@@ -38,7 +42,8 @@ jq -n --slurpfile evidence "$report" --rawfile ids "$ids" '
         {observations: [
           $report.Runs[] as $run |
           $run.Tests[] | select(.Requirements | index($id)) |
-          {runId: $run.RunId, runSha256: $run.Sha256, testId: .Id, name: .Name, outcome: .Outcome}
+          {runId: $run.RunId, runSha256: $run.Sha256, validationTarget: $run.ValidationTarget,
+           testId: .Id, name: .Name, outcome: .Outcome}
         ]}
       ],
       unlistedObservedRequirements: [

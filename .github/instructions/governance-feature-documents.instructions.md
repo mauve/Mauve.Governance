@@ -31,6 +31,12 @@ and repository context:
   paths. Check references, source traceability, `docs/validation-gaps.md`,
   metrics/diagnostics and affected architecture. Report incomplete or incorrect
   coverage; existing code may already satisfy a clarified requirement.
+- Compare validation-target applicability with `docs/validation-targets.md`,
+  implementation boundaries, test restrictions, `docs/validation-gaps.md`,
+  and actual target-scoped evidence. Flag unknown targets, unjustified
+  narrowing or broadening, an omitted declaration whose all-target default is
+  incorrect, and applicable targets without suitable tests. Unavailable
+  targets are not passing evidence.
 - Keep `Planned/` proposals explicitly PLANNED; do not demand implementation
   before promotion. Promotion must accompany implementation, tests and updated
   evidence/status. PARTIAL and environment-gated work must name its gaps.

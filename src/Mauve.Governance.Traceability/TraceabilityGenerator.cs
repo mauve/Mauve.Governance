@@ -15,7 +15,10 @@ public sealed record TraceabilityCase(string Id, string Kind, string Attribute, 
 public sealed record TraceabilityTest(
     string Id, string Framework, string Path,
     [property: System.Text.Json.Serialization.JsonIgnore] int Line, string? Feature,
-    IReadOnlyList<string> Requirements, IReadOnlyList<TraceabilityCase> Cases);
+    IReadOnlyList<string> Requirements, IReadOnlyList<TraceabilityCase> Cases)
+{
+    public IReadOnlyList<string> ValidationTargets { get; init; } = Array.Empty<string>();
+}
 public sealed record TraceabilityRequirement(string Id, IReadOnlyList<string> Tests, int Cases);
 public sealed record TraceabilityFeature(
     string Id, IReadOnlyList<string> Tests, int Cases, IReadOnlyList<TraceabilityRequirement> Requirements);
@@ -131,7 +134,7 @@ public static class TraceabilityGenerator
                         r.Select(x => x.Test.Id).Distinct(Order).OrderBy(id => id, Order).ToArray(),
                         r.Sum(x => x.Test.Cases.Count))).ToArray()))
             .ToArray();
-        return new(1, Disclaimer, sortedTests, features,
+        return new(2, Disclaimer, sortedTests, features,
             diagnostics.OrderBy(d => d.Path, Order).ThenBy(d => d.Line).ThenBy(d => d.Code, Order)
                 .ThenBy(d => d.Message, Order).ToArray());
     }
@@ -463,6 +466,7 @@ public static class TraceabilityGenerator
 
         var features = new List<string>();
         var requirements = new List<string>();
+        var targets = new List<string>();
         foreach (var attribute in attributes)
         {
             var kind = MetadataKind(attribute, imports, injectedImports);
@@ -476,7 +480,7 @@ public static class TraceabilityGenerator
             if (kind == "Native")
             {
                 if (args.Length != 2 || !TryString(args[0], out var key) ||
-                    key is not ("Feature" or "Requirement"))
+                    key is not ("Feature" or "Requirement" or "ValidationTarget"))
                 {
                     // A native property with a different name does not participate in traceability.
                     if (args.Length > 0 && TryString(args[0], out _))
@@ -505,7 +509,8 @@ public static class TraceabilityGenerator
             }
 
             if (kind == "Feature") features.Add(value);
-            else requirements.Add(value);
+            else if (kind == "Requirement") requirements.Add(value);
+            else targets.Add(value);
         }
 
         if (features.Count == 0)
@@ -542,14 +547,29 @@ public static class TraceabilityGenerator
             }
         }
 
-        var cases = BuildCases(attributes, imports, injectedImports, id, path, line, diagnostics);
+        var targetIds = new HashSet<string>(Order);
+        foreach (var target in targets)
+        {
+            if (!targetIds.Add(target))
+            {
+                diagnostics.Add(new("TRACE003", path, line, $"Duplicate ValidationTarget '{target}' on '{id}'."));
+            }
+            if (target.Length > 128 || !ValidId(target, ""))
+            {
+                diagnostics.Add(new("TRACE004", path, line, $"Invalid ValidationTarget identifier '{target}'."));
+            }
+        }
+
+        var cases = BuildCases(attributes, imports, injectedImports, id, path, line,
+            method.ParameterList.Parameters.Count > 0,
+            method.ParameterList.Parameters.Any(parameter => parameter.AttributeLists.Count > 0), diagnostics);
         tests.Add(new(id, framework, path, line, feature,
-            seen.Order(Order).ToArray(), cases));
+            seen.Order(Order).ToArray(), cases) { ValidationTargets = targetIds.Order(Order).ToArray() });
     }
 
     private static IReadOnlyList<TraceabilityCase> BuildCases(
         AttributeSyntax[] attributes, UsingDirectiveSyntax[] imports, string[] injectedImports,
-        string id, string path, int line,
+        string id, string path, int line, bool hasParameters, bool hasParameterAttributes,
         List<TraceabilityDiagnostic> diagnostics)
     {
         var cases = new List<TraceabilityCase>();
@@ -588,9 +608,22 @@ public static class TraceabilityGenerator
                 dynamic ? "DynamicSource" : "Inline", shortName, args));
         }
 
+        if (cases.Count > 0 && cases.All(testCase => testCase.Kind == "Inline") &&
+            (hasParameterAttributes || attributes.Any(attribute =>
+            {
+                var name = ShortName(ResolvedName(attribute.Name, imports));
+                return name.EndsWith("Data", StringComparison.Ordinal) &&
+                    name is not ("InlineData" or "DataRow");
+            })))
+        {
+            cases.Add(new(id + "#" + (cases.Count + 1).ToString("D4",
+                    System.Globalization.CultureInfo.InvariantCulture),
+                "Undetermined", "", Array.Empty<string>()));
+        }
+
         if (cases.Count == 0)
         {
-            var isParameterized = attributes.Any(a => ShortName(ResolvedName(a.Name, imports))
+            var isParameterized = hasParameters || attributes.Any(a => ShortName(ResolvedName(a.Name, imports))
                 is "Theory" or "DataTestMethod");
             cases.Add(new(id + "#0001", isParameterized ? "Undetermined" : "Method",
                 "", Array.Empty<string>()));
@@ -641,7 +674,7 @@ public static class TraceabilityGenerator
             shortName is "Trait" && InNamespace(name, "Xunit", imports, injectedImports) ||
             shortName is "Property" && InNamespace(name, "NUnit.Framework", imports, injectedImports))
             return "Native";
-        if (shortName is not ("Feature" or "Requirement"))
+        if (shortName is not ("Feature" or "Requirement" or "ValidationTarget"))
             return null;
         foreach (var adapter in new[] { "XunitV2", "XunitV3", "NUnit" })
         {
@@ -690,7 +723,7 @@ public static class TraceabilityGenerator
         }
 
         if (expression is MemberAccessExpressionSyntax member &&
-            member.Name.Identifier.ValueText is "Feature" or "Requirement" &&
+            member.Name.Identifier.ValueText is "Feature" or "Requirement" or "ValidationTarget" &&
             (member.Expression.ToString().EndsWith("TestMetadata", StringComparison.Ordinal) ||
              member.Expression.ToString().EndsWith("Metadata", StringComparison.Ordinal)))
         {

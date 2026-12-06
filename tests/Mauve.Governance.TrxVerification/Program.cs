@@ -9,7 +9,10 @@ if (args.Length != 4)
     throw new ArgumentException("Expected one runner-generated TRX per framework.");
 }
 
-var report = args.Aggregate(TrxEvidence.Empty, TrxEvidence.AddTrx);
+var report = args.Aggregate(TrxEvidence.EmptyTargeted,
+    (current, path) => TrxEvidence.AddTrx(current, path, "portable"));
+var identified = args.Aggregate(TrxEvidence.EmptyIdentified,
+    (current, path) => TrxEvidence.AddIdentifiedTrx(current, path, "portable"));
 if (report.Runs.Length != 4 ||
     report.Runs.Select(run => run.Tests.Length).Order().SequenceEqual([2, 3, 3, 3]) is false ||
     report.Features is not [{ Id: "FEAT-Payments", Passed: 11 }] ||
@@ -33,22 +36,36 @@ foreach (var (index, framework) in new[] { "MSTest", "XunitV2", "NUnit", "XunitV
     {
         throw new InvalidDataException($"Incomplete {framework} runner results.");
     }
-    Check(run, "NativeMetadataIsDiscoverable", ["FEAT-Payments-01"]);
-    Check(run, "ParameterizedMetadataIsDiscoverable", ["FEAT-Payments-02"]);
+    var identifiedRun = identified.Runs.Single(item => item.Sha256 == hash);
+    foreach (var test in identifiedRun.Tests)
+    {
+        var method = test.Name.Contains("ParameterizedMetadataIsDiscoverable", StringComparison.Ordinal)
+            ? "ParameterizedMetadataIsDiscoverable" + (framework == "NUnit" ? "(1)" : "")
+            : test.Name.Contains("NativeMetadataIsDiscoverable", StringComparison.Ordinal)
+                ? "NativeMetadataIsDiscoverable" : "ConvenienceMetadataIsDiscoverable";
+        var expected = $"Mauve.Governance.Testing.{framework}.Tests.MetadataTests.{method}";
+        if (test.RunnerFullyQualifiedName != expected)
+        {
+            throw new InvalidDataException($"Unexpected {framework} runner identity for {method}.");
+        }
+    }
+    Check(run, "NativeMetadataIsDiscoverable", ["FEAT-Payments-01"], ["dotnet11", "portable"]);
+    Check(run, "ParameterizedMetadataIsDiscoverable", ["FEAT-Payments-02"], []);
     if (index != 0)
     {
         Check(run, "ConvenienceMetadataIsDiscoverable",
-            ["FEAT-Payments-03", "FEAT-Payments-04"]);
+            ["FEAT-Payments-03", "FEAT-Payments-04"], ["dotnet11", "portable"]);
     }
 }
 
 Console.WriteLine("Verified 11 real runner results with native and convenience metadata in four TRX runs.");
 
-static void Check(ImportedRun run, string name, string[] requirements)
+static void Check(ImportedRun run, string name, string[] requirements, string[] targets)
 {
     var test = run.Tests.Single(test => test.Name.Contains(name, StringComparison.Ordinal));
     if (test.Feature != "FEAT-Payments" || test.Outcome != "Passed" ||
-        !test.Requirements.SequenceEqual(requirements))
+        !test.Requirements.SequenceEqual(requirements) ||
+        test.ValidationTargets is null || !test.ValidationTargets.SequenceEqual(targets))
     {
         throw new InvalidDataException($"Incomplete runner metadata for {name}.");
     }

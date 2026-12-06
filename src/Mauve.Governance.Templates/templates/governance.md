@@ -87,6 +87,13 @@ mean it ran. A missing test is an explicit testing gap, not a skipped
 test. A waiver requires a recorded approver, owner, reason and expiry,
 and never counts as a passing test.
 
+Maintain `docs/validation-targets.md` as the editable catalog of required
+targets, including `portable`. A feature's optional `**Validation targets:**`
+Status line names a subset; omission means every configured target.
+Repeatable test `ValidationTarget` metadata restricts the targets where a
+test applies; omission means all targets applicable to the feature.
+Ledger rows identify applicable targets separately from prerequisites.
+
 For example, a ledger can link `FEAT-Checkout-001` to a portable unit
 test and a separate gated integration test, and identify
 `FEAT-Checkout-002` as missing with an owner and next action. Aim for
@@ -98,16 +105,15 @@ metadata-bearing automated run reports describe actual outcomes.
 Stock TRX loggers may omit feature and requirement metadata; missing
 metadata is an error, not evidence of a successful run.
 
-At release time, the **planned** validation-gap report merges the
+At release time, the validation-gap report merges the
 checked-in ledger, manual-run reports and automated-run reports by
 requirement. A manual report must identify the requirement,
-procedure/version, operator, time, environment, artifact identity and
+procedure/version, operator, time, validation target, artifact identity and
 actual outcome. Retain provenance and distinguish Passed, Failed,
 Skipped, NotExecuted, unavailable, and missing or unobserved evidence;
 one result must not erase a conflicting failure. An unavailable gated
 environment or missing manual report must not appear as a pass. This
-merged report is **not implemented** by the current Tool or profiles;
-it is report-only, not a release-blocking gap gate. Today
+merged report is report-only, not a release-blocking gap gate.
 `governance evidence test import` imports metadata-bearing TRX only and cannot
 invent a missing test or ingest a manual run.
 
@@ -117,9 +123,10 @@ invent a missing test or ingest a manual run.
 requirement method declarations against source links and the editable
 ledger. Both profiles run this check and generate a fresh source-only
 index in required CI without committing it. `governance evidence test import
-<run.trx> --output <report.json>` separately validates
-metadata-bearing TRX and reports observed outcomes; manual reports
-and the merged release-gap report are not implemented.
+<run.trx> --validation-target <target> --output <report.json>` separately
+validates metadata-bearing TRX and reports observed outcomes by target.
+`governance evidence matrix` merges the ledger with automated and manual
+reports; it is not a release gate.
 See the [source-only traceability guide](https://github.com/mauve/Mauve.Governance/blob/main/docs/traceability.md)
 for generation and CI examples; the index ignores source line shifts and
 comment-only edits.

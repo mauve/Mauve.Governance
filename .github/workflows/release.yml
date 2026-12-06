@@ -114,38 +114,17 @@ jobs:
           dotnet build Mauve.Governance.slnx -c Release --no-restore -warnaserror \
             "-p:Version=$TOOL_VERSION" "-p:GovernanceVersion=$TOOL_VERSION" \
             "-p:GovernanceTemplatesVersion=$TEMPLATES_VERSION"
-          mkdir -p "$RUNNER_TEMP/governance-test-results"
-          logger="$GITHUB_WORKSPACE/src/Mauve.Governance.Testing.TrxLogger/bin/Release/net10.0"
-          for project in TestResults Requirements Traceability Testing.TrxLogger Testing.Analyzers Logging.Analyzers; do
-            dotnet test "tests/Mauve.Governance.$project.Tests" -c Release --no-build \
-              --test-adapter-path "$logger" --logger governance-trx \
-              --results-directory "$RUNNER_TEMP/governance-test-results"
-          done
+          bash tests/collect-validation-evidence.sh artifacts/release/validation
           bash tests/verify-requirement-evidence.sh
-          mapfile -t trx_files < <(find "$RUNNER_TEMP/governance-test-results" -maxdepth 1 -type f -name 'governance-*.trx' | LC_ALL=C sort)
-          test "${#trx_files[@]}" -eq 6
-          trx_args=()
-          for file in "${trx_files[@]}"; do trx_args+=("$file"); done
-          dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build --no-restore -- \
-            evidence test import "${trx_args[@]}" --output artifacts/release/test-evidence.json
-          bash tests/requirement-evidence.sh artifacts/release/test-evidence.json \
-            docs/validation-gaps.md artifacts/release/requirements-evidence.json
-          cp "${trx_files[@]}" artifacts/release/
-          cp docs/validation-gaps.md artifacts/release/
+          cp artifacts/release/validation/evidence.json artifacts/release/test-evidence.json
+          cp artifacts/release/validation/matrix.json artifacts/release/requirements-evidence.json
+          cp artifacts/release/validation/procedures.json artifacts/release/procedure-evidence.json
+          cp artifacts/release/validation/traceability.json artifacts/release/traceability.json
+          cp artifacts/release/validation/raw/*.trx artifacts/release/
+          cp docs/validation-gaps.md docs/validation-targets.md artifacts/release/
           bash tests/verify-requirements-aot.sh
-          dotnet test tests/Mauve.Governance.Testing.MSTest.Tests -c Release --no-build
-          dotnet test tests/Mauve.Governance.Testing.XunitV2.Tests -c Release --no-build
-          dotnet test tests/Mauve.Governance.Testing.NUnit.Tests -c Release --no-build
-          dotnet run --project tests/Mauve.Governance.Testing.XunitV3.Tests -c Release --no-build
-          bash tests/verify-metadata-filters.sh
-          bash tests/verify-trx-metadata.sh
-          bash tests/verify-trx-outcomes.sh
-          bash tests/verify-release-updater.sh
           bash tests/verify-update-pr.sh
-          bash tests/verify-local-consumer.sh
           dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- repo validate .
-          dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build --no-restore -- \
-            evidence source generate . artifacts/release/traceability.json
       - name: Pack and verify exact package set
         env:
           VERSION: ${{ steps.release.outputs.version }}
@@ -251,7 +230,7 @@ jobs:
             '{version:$version,templatesVersion:$templatesVersion,commit:$commit,repository:$repository,packageCount:13,nugetFeed:"https://api.nuget.org/v3/index.json",githubFeed:"https://nuget.pkg.github.com/mauve/index.json"}' \
             > artifacts/release/release-manifest.json
           cd artifacts/release
-          sha256sum ./*.nupkg ./*.snupkg ./*.json ./*.trx ./validation-gaps.md ./release-notes.md > SHA256SUMS
+          sha256sum ./*.nupkg ./*.snupkg ./*.json ./*.trx ./validation-gaps.md ./validation-targets.md ./release-notes.md > SHA256SUMS
       - name: Attest release bundle
         uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
@@ -368,6 +347,6 @@ jobs:
           sha256sum --check SHA256SUMS
           flags=()
           if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$TAG" ./*.nupkg ./*.snupkg ./*.json ./*.trx ./validation-gaps.md ./SHA256SUMS \
+          gh release create "$TAG" ./*.nupkg ./*.snupkg ./*.json ./*.trx ./validation-gaps.md ./validation-targets.md ./SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "$TAG" \
             --notes-file release-notes.md "${flags[@]}"

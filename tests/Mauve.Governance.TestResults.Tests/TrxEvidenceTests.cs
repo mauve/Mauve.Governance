@@ -113,6 +113,168 @@ public sealed class TrxEvidenceTests
     }
 
     [Fact]
+    [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-001")]
+    public void Rejects_target_restricted_tests_until_target_aware_import_is_available()
+    {
+        using var fixtures = new Fixtures();
+        var file = fixtures.Write("target.trx", Trx("target-run",
+            ("a", "FEAT-01", "Passed", "FEAT-01-001"))
+            .Replace("</Properties>", "<Property Name=\"ValidationTarget\" Value=\"portable\"/></Properties>",
+                StringComparison.Ordinal));
+        Assert.Throws<InvalidDataException>(() => TrxEvidence.AddTrx(TrxEvidence.Empty, file));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-002")]
+    public void Targeted_import_keeps_outcomes_separate_and_rejects_relabelled_runs()
+    {
+        using var fixtures = new Fixtures();
+        var first = fixtures.Write("portable.trx", Trx("run-1", ("a", "FEAT-01", "Passed", "FEAT-01-001"))
+            .Replace("</Properties>", "<Property Name=\"ValidationTarget\" Value=\"portable\"/></Properties>",
+                StringComparison.Ordinal));
+        var second = fixtures.Write("azure.trx", Trx("run-2", ("a", "FEAT-01", "Failed", "FEAT-01-001")));
+        var report = TrxEvidence.AddTrx(TrxEvidence.EmptyTargeted, first, "portable");
+        report = TrxEvidence.AddTrx(report, second, "azure");
+        Assert.Equal("Passed", Assert.Single(report.Requirements, item => item.ValidationTarget == "portable").Status);
+        Assert.Equal("Failed", Assert.Single(report.Requirements, item => item.ValidationTarget == "azure").Status);
+        var restrictions = Assert.Single(report.Runs, run => run.ValidationTarget == "portable").Tests[0].ValidationTargets;
+        Assert.NotNull(restrictions);
+        Assert.Equal(["portable"], restrictions);
+        Assert.Equal(report, TrxEvidence.AddTrx(report, first, "portable"));
+        Assert.Throws<InvalidDataException>(() => TrxEvidence.AddTrx(report, first, "azure"));
+        Assert.Throws<InvalidDataException>(() => TrxEvidence.AddTrx(TrxEvidence.Empty, first, "portable"));
+        var path = Path.Combine(fixtures.Root, "targeted.json");
+        TrxEvidence.Save(report, path);
+        Assert.Equal(report.Features, TrxEvidence.LoadReport(path).Features);
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-002")]
+    public void Identified_import_preserves_runner_identity_without_changing_legacy_imports()
+    {
+        using var fixtures = new Fixtures();
+        var content = Trx("identified", ("a", "FEAT-01", "Passed", "FEAT-01-001"))
+            .Replace("<TestRun id=", "<TestRun name=\"Mauve Governance test run\" id=", StringComparison.Ordinal)
+            .Replace("</Properties>", "</Properties><TestMethod className=\"App.Tests.Works(42)\" " +
+                "codeBase=\"C:\\build\\App.Tests.dll\" adapterTypeName=\"executor://adapter/\"/>",
+                StringComparison.Ordinal);
+        var file = fixtures.Write("identified.trx", content);
+        var identified = TrxEvidence.AddIdentifiedTrx(TrxEvidence.EmptyIdentified, file, "portable");
+        Assert.Equal(3, identified.SchemaVersion);
+        Assert.Equal("App.Tests.Works(42)", Assert.Single(Assert.Single(identified.Runs).Tests).RunnerFullyQualifiedName);
+        Assert.Equal("App.Tests", Assert.Single(Assert.Single(identified.Runs).Tests).RunnerAssemblyName);
+        Assert.Equal("executor://adapter/", Assert.Single(Assert.Single(identified.Runs).Tests).RunnerExecutorUri);
+        Assert.Equal(identified, TrxEvidence.AddIdentifiedTrx(identified, file, "portable"));
+        var path = Path.Combine(fixtures.Root, "identified.json");
+        TrxEvidence.Save(identified, path);
+        Assert.Equal("App.Tests.Works(42)",
+            Assert.Single(Assert.Single(TrxEvidence.LoadReport(path).Runs).Tests).RunnerFullyQualifiedName);
+        Assert.Equal("App.Tests", Assert.Single(Assert.Single(TrxEvidence.LoadReport(path).Runs).Tests).RunnerAssemblyName);
+        Assert.DoesNotContain("C:\\\\build", File.ReadAllText(path), StringComparison.Ordinal);
+
+        var legacy = TrxEvidence.AddTrx(TrxEvidence.Empty, file);
+        var targeted = TrxEvidence.AddTrx(TrxEvidence.EmptyTargeted, file, "portable");
+        Assert.Null(Assert.Single(Assert.Single(legacy.Runs).Tests).RunnerFullyQualifiedName);
+        Assert.Null(Assert.Single(Assert.Single(targeted.Runs).Tests).RunnerFullyQualifiedName);
+        TrxEvidence.Save(targeted, path);
+        Assert.DoesNotContain("RunnerFullyQualifiedName", File.ReadAllText(path), StringComparison.Ordinal);
+        Assert.Equal(2, TrxEvidence.LoadReport(path).SchemaVersion);
+        Assert.Throws<InvalidDataException>(() => TrxEvidence.AddIdentifiedTrx(targeted, file, "portable"));
+        Assert.Throws<InvalidDataException>(() => TrxEvidence.AddTrx(identified, file, "portable"));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-002")]
+    public void Identified_report_rejects_missing_identity_after_serialization()
+    {
+        using var fixtures = new Fixtures();
+        var content = Trx("identified", ("a", "FEAT-01", "Passed", "FEAT-01-001"))
+            .Replace("<TestRun id=", "<TestRun name=\"Mauve Governance test run\" id=", StringComparison.Ordinal)
+            .Replace("</Properties>", "</Properties><TestMethod className=\"App.Tests.Works\"/>",
+                StringComparison.Ordinal);
+        var file = fixtures.Write("identified.trx", content);
+        var report = TrxEvidence.AddIdentifiedTrx(TrxEvidence.EmptyIdentified, file, "portable");
+        var path = Path.Combine(fixtures.Root, "identified.json");
+        TrxEvidence.Save(report, path);
+        var json = File.ReadAllText(path);
+        Assert.Contains("\"RunnerFullyQualifiedName\":\"App.Tests.Works\"", json, StringComparison.Ordinal);
+        File.WriteAllText(path, json.Replace("\"RunnerFullyQualifiedName\":\"App.Tests.Works\",", "",
+            StringComparison.Ordinal).Replace(",\"RunnerFullyQualifiedName\":\"App.Tests.Works\"", "",
+            StringComparison.Ordinal));
+        Assert.Throws<InvalidDataException>(() => TrxEvidence.LoadReport(path));
+        File.WriteAllText(path, json.Replace("\"RunnerFullyQualifiedName\":\"App.Tests.Works\"",
+            "\"RunnerFullyQualifiedName\":\"App.Tests.Other\",\"RunnerFullyQualifiedName\":\"App.Tests.Works\"",
+            StringComparison.Ordinal));
+        Assert.Throws<InvalidDataException>(() => TrxEvidence.LoadReport(path));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-002")]
+    public void Identified_import_rejects_missing_ambiguous_or_non_governance_identities()
+    {
+        using var fixtures = new Fixtures();
+        var baseTrx = Trx("identified", ("a", "FEAT-01", "Passed", "FEAT-01-001"));
+        var governance = baseTrx.Replace("<TestRun id=", "<TestRun name=\"Mauve Governance test run\" id=",
+            StringComparison.Ordinal);
+        foreach (var content in new[]
+        {
+            baseTrx,
+            governance,
+            governance.Replace("</Properties>", "</Properties><TestMethod className=\"\"/>", StringComparison.Ordinal),
+            governance.Replace("</Properties>",
+                "</Properties><TestMethod className=\"App.Test\"/><TestMethod className=\"App.Other\"/>",
+                StringComparison.Ordinal),
+            governance.Replace("</Properties>", $"</Properties><TestMethod className=\"{new string('x', 4097)}\"/>",
+                StringComparison.Ordinal)
+        })
+        {
+            var file = fixtures.Write("invalid-identity.trx", content);
+            Assert.Throws<InvalidDataException>(() =>
+                TrxEvidence.AddIdentifiedTrx(TrxEvidence.EmptyIdentified, file, "portable"));
+        }
+    }
+
+    [Theory]
+    [InlineData("Passed", "NotObserved")]
+    [InlineData("Failed", "Failed")]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-002")]
+    public void Target_restrictions_do_not_credit_a_pass_on_another_target(string outcome, string expected)
+    {
+        using var fixtures = new Fixtures();
+        var trx = fixtures.Write("restricted.trx", Trx("run", ("a", "FEAT-01", outcome, "FEAT-01-001"))
+            .Replace("</Properties>", "<Property Name=\"ValidationTarget\" Value=\"portable\"/></Properties>",
+                StringComparison.Ordinal));
+        var report = TrxEvidence.AddTrx(TrxEvidence.EmptyTargeted, trx, "azure");
+        Assert.Equal(expected, Assert.Single(report.Requirements).Status);
+        Assert.Equal(outcome, Assert.Single(Assert.Single(report.Runs).Tests).Outcome);
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-002")]
+    public void Targeted_import_rejects_duplicate_or_invalid_test_targets()
+    {
+        using var fixtures = new Fixtures();
+        var trx = Trx("run", ("a", "FEAT-01", "Passed", "FEAT-01-001"));
+        foreach (var properties in new[]
+        {
+            "<Property Name=\"ValidationTarget\" Value=\"bad target\"/>",
+            "<Property Name=\"ValidationTarget\" Value=\"portable\"/><Property Name=\"ValidationTarget\" Value=\"portable\"/>"
+        })
+        {
+            var file = fixtures.Write("invalid.trx", trx.Replace("</Properties>", properties + "</Properties>",
+                StringComparison.Ordinal));
+            Assert.Throws<InvalidDataException>(() => TrxEvidence.AddTrx(TrxEvidence.EmptyTargeted, file, "portable"));
+        }
+    }
+
+    [Fact]
     [Trait("Feature", "FEAT-03")]
     [Trait("Requirement", "FEAT-03-003")]
     public void Reads_schema_property_key_and_value_without_accepting_missing_feature()

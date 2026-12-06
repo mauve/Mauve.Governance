@@ -1,6 +1,7 @@
 using Mauve.Cli.Declarations;
 using Mauve.Cli.Definitions;
 using Mauve.Governance.TestResults;
+using Mauve.Governance.Requirements;
 
 namespace Mauve.Governance.Tool;
 
@@ -14,31 +15,55 @@ internal sealed partial class ImportTestEvidenceCommand
     [CliOption("input", Description = "Existing evidence report to extend.")]
     public string? InputReport { get; init; }
 
+    [CliOption("validation-target", IsRequired = true,
+        Description = "Configured validation target in which every supplied TRX was run.")]
+    public string ValidationTarget { get; init; } = "";
+
+    [CliOption("root", Description = "Enrolled repository containing the validation target catalog (default: current directory).")]
+    public string Root { get; init; } = ".";
+
     [CliOption("output", IsRequired = true, Description = "Path for the versioned JSON evidence report.")]
     public string Output { get; init; } = "";
 
     [CliHandler]
     internal int ExecuteCommand() =>
-        TrxFiles.Any(string.IsNullOrWhiteSpace) || string.IsNullOrWhiteSpace(Output)
-            ? CommandErrors.Usage("At least one TRX file and --output are required.")
-            : CommandErrors.Execute(() => Run([.. TrxFiles], InputReport, Output));
+        TrxFiles.Any(string.IsNullOrWhiteSpace) || string.IsNullOrWhiteSpace(Output) ||
+        string.IsNullOrWhiteSpace(ValidationTarget) || string.IsNullOrWhiteSpace(Root)
+            ? CommandErrors.Usage("At least one TRX file, --validation-target and --output are required.")
+            : CommandErrors.Execute(() => Run([.. TrxFiles], InputReport, Output, Root, ValidationTarget));
 
-    private static int Run(string[] files, string? input, string output)
+    private static int Run(string[] files, string? input, string output, string root, string validationTarget)
     {
         if (files.Any(file => string.Equals(Path.GetFullPath(file), Path.GetFullPath(output), StringComparison.Ordinal)))
         {
             return CommandErrors.Usage("Report output cannot replace a TRX input.");
         }
-        var report = input is null ? TrxEvidence.Empty : TrxEvidence.LoadReport(input);
+        var state = RepositoryState.OpenEnrolled(root);
+        var targetIds = ValidationTargets.Load(state.Root).Select(target => target.Id)
+            .ToHashSet(StringComparer.Ordinal);
+        if (!targetIds.Contains(validationTarget))
+        {
+            throw new InvalidDataException($"Unknown validation target '{validationTarget}'.");
+        }
+        var report = input is null ? TrxEvidence.EmptyIdentified : TrxEvidence.LoadReport(input);
+        if (report.SchemaVersion != 3 || report.Runs.Any(run => !targetIds.Contains(run.ValidationTarget!)))
+        {
+            throw new InvalidDataException("Target-aware import requires a schema-3 report with configured targets; reimport governance-logger TRX files.");
+        }
         foreach (var file in files)
         {
-            report = TrxEvidence.AddTrx(report, file);
+            report = TrxEvidence.AddIdentifiedTrx(report, file, validationTarget);
+        }
+        if (report.Runs.SelectMany(run => run.Tests).SelectMany(test => test.ValidationTargets!)
+            .Any(target => !targetIds.Contains(target)))
+        {
+            throw new InvalidDataException("TRX contains an unknown test validation target.");
         }
         TrxEvidence.Save(report, output);
         Console.WriteLine($"Imported {report.Runs.Length} distinct TRX runs; {report.Features.Length} features:");
         foreach (var feature in report.Features)
         {
-            Console.WriteLine($"{feature.Id}: {feature.Status} (pass={feature.Passed}, fail={feature.Failed}, other={feature.Other}, skipped={feature.Skipped})");
+            Console.WriteLine($"{feature.Id} [{feature.ValidationTarget}]: {feature.Status} (pass={feature.Passed}, fail={feature.Failed}, other={feature.Other}, skipped={feature.Skipped})");
         }
         return 0;
     }

@@ -178,13 +178,15 @@ dotnet test tests/Your.Tests.csproj --logger governance-trx \
   --results-directory TestResults
 "$HOME/.dotnet/tools/governance-local/governance" evidence test import \
   TestResults/governance-<run-id>.trx \
-  --output artifacts/test-evidence.json
+  --validation-target portable --output artifacts/test-evidence.json
 "$HOME/.dotnet/tools/governance-local/governance" evidence source generate . \
   artifacts/traceability.json
 ```
 
 TRX evidence describes observed outcomes. Generated traceability is
-source-only and is not execution evidence. Verify the actual chosen
+source-only and is not execution evidence. `governance evidence matrix`
+produces a report by default; add `--verify` to require passed or validly
+waived requirement and feature cells for all configured targets. Verify the actual chosen
 consumer's framework, analyzers, restore sources, diagnostics and required
 gates separately before claiming product readiness.
 
@@ -216,6 +218,16 @@ manifest remains outside Governance ownership. An unknown schema, an
 unsupported version, unexpected owned hashes or an unmanaged path
 collision blocks migration. Move or reconcile such files explicitly
 before trying again; do not delete consumer material automatically.
+
+For an existing six-column `docs/validation-gaps.md`, insert a
+`Validation targets` column before `Prerequisites` and rename the former
+`Environment / prerequisites` column to `Prerequisites`. Leave the new
+column empty for all targets applicable to the requirement, or list its
+configured target IDs. Updates preserve the editable ledger, so this
+migration must be reviewed and made by the consumer before validation.
+Schema-1 and schema-2 test evidence must be reimported from the original
+governance-logger TRX with the correct `--validation-target` to create
+identity-bearing schema-3 evidence for the completeness matrix.
 
 An ungoverned repository has no update workflow or ownership manifest.
 No central release can reach it by itself: use the local `init` path above.

@@ -48,4 +48,10 @@ if bash "$root/tests/requirement-evidence.sh" "$work/empty.json" "$work/ledger.m
     echo "Expected empty test evidence to fail." >&2
     exit 1
 fi
+jq '.Runs[0].ValidationTarget = "portable" | .Runs[1].ValidationTarget = "azure"' \
+    "$work/report.json" >"$work/multi-target.json"
+if bash "$root/tests/requirement-evidence.sh" "$work/multi-target.json" "$work/ledger.md" "$work/invalid.json"; then
+    echo "Expected multi-target evidence to be rejected by the legacy projection." >&2
+    exit 1
+fi
 echo "Requirement evidence projection verified."

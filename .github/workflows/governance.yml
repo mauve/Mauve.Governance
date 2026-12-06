@@ -25,35 +25,32 @@ jobs:
           global-json-file: global.json
       - run: dotnet restore Mauve.Governance.slnx --locked-mode
       - run: dotnet build Mauve.Governance.slnx -c Release --no-restore -warnaserror
-      - run: dotnet test tests/Mauve.Governance.TestResults.Tests -c Release --no-build
-      - run: dotnet test tests/Mauve.Governance.Requirements.Tests -c Release --no-build
       - run: bash tests/verify-requirements-aot.sh
-      - run: dotnet test tests/Mauve.Governance.Traceability.Tests -c Release --no-build
-      - run: dotnet test tests/Mauve.Governance.Testing.TrxLogger.Tests -c Release --no-build
-      - run: dotnet test tests/Mauve.Governance.Testing.Analyzers.Tests -c Release --no-build
-      - run: dotnet test tests/Mauve.Governance.Logging.Analyzers.Tests -c Release --no-build
-      - run: dotnet test tests/Mauve.Governance.Testing.MSTest.Tests -c Release --no-build
-      - run: dotnet test tests/Mauve.Governance.Testing.XunitV2.Tests -c Release --no-build
-      - run: dotnet test tests/Mauve.Governance.Testing.NUnit.Tests -c Release --no-build
-      - run: dotnet run --project tests/Mauve.Governance.Testing.XunitV3.Tests -c Release --no-build
-      - run: bash tests/verify-metadata-filters.sh
-      - run: bash tests/verify-trx-metadata.sh
-      - run: bash tests/verify-trx-outcomes.sh
+      - run: bash tests/collect-validation-evidence.sh artifacts/validation
       - run: bash tests/verify-requirement-evidence.sh
       - run: |
           echo 'The observed-run-fixtures artifact contains synthetic real-run fixtures. The outcome fixtures intentionally fail and produce Mixed evidence; they are not framework test failures or a release pass verdict. No protected provenance is claimed.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: observed-run-fixtures
+          include-hidden-files: true
           path: |
-            artifacts/trx-metadata-check/*/governance-*.trx
-            artifacts/trx-metadata-check/evidence.json
-            artifacts/trx-outcome-check/*/run-*/governance-*.trx
-            artifacts/trx-outcome-check/evidence.json
+            artifacts/trx-metadata-check/run.*/*/governance-*.trx
+            artifacts/trx-metadata-check/run.*/evidence.json
+            artifacts/trx-metadata-check/run.*/filtered/*/governance-*.trx
+            artifacts/trx-metadata-check/run.*/filtered-evidence.json
+            artifacts/trx-metadata-check/run.*/filtered-matrix.json
+            artifacts/trx-metadata-check/run.*/unrestricted-matrix.json
+            artifacts/trx-metadata-check/run.*/consumer/src/*.cs.txt
+            artifacts/trx-metadata-check/run.*/consumer/docs/Requirements/*.md
+            artifacts/trx-metadata-check/run.*/consumer/docs/Requirements/Planned/*.md
+            artifacts/trx-metadata-check/run.*/consumer/docs/validation-gaps.md
+            artifacts/trx-metadata-check/run.*/consumer/docs/validation-targets.md
+            artifacts/trx-metadata-check/run.*/consumer/.mauve-governance/manifest.json
+            artifacts/trx-outcome-check/run.*/*/run-*/governance-*.trx
+            artifacts/trx-outcome-check/run.*/evidence.json
           if-no-files-found: error
-      - run: bash tests/verify-release-updater.sh
       - run: bash tests/verify-update-pr.sh
-      - run: bash tests/verify-local-consumer.sh
       - run: bash tests/verify-package-reproducibility.sh
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -86,3 +83,9 @@ jobs:
             artifacts/traceability.json
             artifacts/traceability-pr-delta.patch
           if-no-files-found: error
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: validation-target-evidence
+          path: artifacts/validation/
+          if-no-files-found: warn
