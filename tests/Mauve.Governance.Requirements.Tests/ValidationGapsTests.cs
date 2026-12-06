@@ -103,6 +103,29 @@ public sealed class ValidationGapsTests
     }
 
     [Fact]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-003")]
+    public void Report_validates_procedures_for_targets_without_source_links_but_allows_missing_rows()
+    {
+        using var fixture = new Fixture();
+        fixture.WriteFeature(Feature);
+        var path = Path.Combine(fixture.Root, "docs/validation-gaps.md");
+        const string header = """
+            | Requirement | Validation method | Evidence or procedure | Owner | Validation targets | Prerequisites | Gap or waiver details |
+            | --- | --- | --- | --- | --- | --- | --- |
+            """;
+        var applicability = RequirementDocuments.GetTargetApplicability(fixture.Root, ["portable", "azure"]);
+        var links = new[] { ("FEAT-1-001", "portable") };
+        File.WriteAllText(path, header +
+            "\n| FEAT-1-001 | manual | `procedures/missing.md` | Team | azure | | Pending |\n");
+        Assert.Throws<InvalidDataException>(() => ValidationGaps.ReadForReport(fixture.Root, applicability, links));
+        File.WriteAllText(path, header +
+            "\n| FEAT-1-001 | manual | `procedures/check.md` | Team | azure | | Pending |\n");
+        Assert.Single(ValidationGaps.ReadForReport(fixture.Root, applicability, links));
+        Assert.Throws<InvalidDataException>(() => ValidationGaps.Validate(fixture.Root, applicability, links));
+    }
+
+    [Fact]
     [Trait("Feature", "FEAT-03")]
     [Trait("Requirement", "FEAT-03-002")]
     public void Portable_script_is_an_alternative_when_source_annotations_are_absent()

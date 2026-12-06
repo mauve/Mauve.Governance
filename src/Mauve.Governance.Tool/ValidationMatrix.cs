@@ -320,7 +320,7 @@ internal static class ValidationMatrix
         }
     }
 
-    private static string Procedure(string value)
+    internal static string Procedure(string value)
     {
         value = value.Trim();
         if (value.StartsWith('`') && value.EndsWith('`') && value.Length > 2) return value[1..^1];

@@ -40,13 +40,13 @@ internal static class AutomatedProcedures
         return result.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
     }
 
-    internal static bool IsProcedurePath(string value)
+    internal static bool IsProcedurePath(string value, bool allowWhitespace = false)
     {
         return value.Length <= 4096 && !Path.IsPathRooted(value) &&
             !value.Contains('\\') && !value.Contains(':') && !value.Contains('%') &&
             !value.Contains('#') && !value.Contains('?') &&
             value.Split('/').All(segment => segment is not ("" or "." or "..") &&
-                !segment.Any(char.IsWhiteSpace));
+                (allowWhitespace || !segment.Any(char.IsWhiteSpace)));
     }
 
     internal static ProcedureObservation[] Read(string path, JsonSerializerOptions options)

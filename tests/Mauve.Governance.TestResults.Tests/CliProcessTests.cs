@@ -53,7 +53,7 @@ public sealed class CliProcessTests
             (["repo", "upgrade"], ["<root>", "Enrolled Git repository to update from a trusted release."]),
             (["evidence", "source", "generate"], ["<root>", "Source directory to scan for test metadata.", "<output>", "Path to the generated source-only JSON index.", "--check", "Compare with the existing index without writing.", "--language-version", "Override the C# language version inferred from project files.", "--define", "Add a C# preprocessor symbol; may be supplied more than once."]),
             (["evidence", "test", "import"], ["<trx...>", "One or more metadata-bearing TRX run files to import.", "--input", "Existing evidence report to extend.", "--validation-target", "--root", "--output", "Path for the versioned JSON evidence report."]),
-            (["evidence", "matrix"], ["<root>", "--automated", "--manual", "--procedure", "--output", "--verify"]),
+            (["evidence", "matrix"], ["<root>", "--automated", "--manual", "--procedure", "--output", "--verify", "--define", "--language-version"]),
             (["maintainer", "release", "notes"], ["<root>", "Repository containing the annotated release tag and changelog.", "<tag>", "Annotated SemVer release tag, for example v0.16.0.", "--changelog", "Path to the Keep a Changelog document (default: CHANGELOG.md).", "--output", "Path to write the selected release notes."]),
             (["maintainer", "release", "evidence"], ["<directory>", "Release directory containing packages and dependency reports.", "--cache", "NuGet global packages directory used by the restore.", "--manifest", "Package manifest describing the release package IDs.", "--version", "Exact release package version.", "--name", "Human-readable release name.", "--repository", "HTTPS repository URL used as the SPDX namespace."]),
             (["maintainer", "packages", "verify"], ["<directory>", "Directory containing the packages to inspect.", "<version>", "Fallback expected package version; a manifest rule may override it.", "<manifest>", "Versioned JSON rules manifest describing the complete package set."])
@@ -441,12 +441,14 @@ public sealed class CliProcessTests
                 """);
             File.WriteAllText(Path.Combine(directory, "check.sh"), "#!/bin/sh\n");
             File.WriteAllText(Path.Combine(directory, "manual.md"), "Check");
+            File.WriteAllText(Path.Combine(directory, "manual checklist.md"), "Check again");
             var ledger = Path.Combine(directory, "docs/validation-gaps.md");
             File.WriteAllText(ledger, """
                 | Requirement | Validation method | Evidence or procedure | Owner | Validation targets | Prerequisites | Gap or waiver details |
                 | --- | --- | --- | --- | --- | --- | --- |
-                | FEAT-01-002 | portable automated | `check.sh` | Team | `portable` | | |
-                | FEAT-01-002 | manual | `manual.md` | Team | `azure` | | |
+                | FEAT-01-002 | portable automated | [check](check.sh) | Team | `portable` | | |
+                | FEAT-01-002 | manual | [manual](manual.md) | Team | `azure` | | |
+                | FEAT-01-002 | manual | `manual checklist.md` | Team | `azure` | | |
                 """);
             var source = Path.Combine(directory, "source.cs");
             File.WriteAllText(source, "internal class NotATest { }");
@@ -474,12 +476,22 @@ public sealed class CliProcessTests
             var cells = json.RootElement.GetProperty("cells").EnumerateArray().ToArray();
             Assert.Equal("NotObserved", cells.Single(cell => cell.GetProperty("validationTarget").GetString() == "portable").GetProperty("status").GetString());
             Assert.Equal("Mixed", cells.Single(cell => cell.GetProperty("validationTarget").GetString() == "azure").GetProperty("status").GetString());
-            foreach (var input in new[] { targets, ledger, feature, report, manual, source })
+            foreach (var input in new[] { targets, ledger, feature, report, manual, source,
+                Path.Combine(directory, "check.sh"), Path.Combine(directory, "manual.md"),
+                Path.Combine(directory, "manual checklist.md") })
             {
                 var before = File.ReadAllText(input);
                 var collision = Run("evidence", "matrix", directory, "--automated", report,
                     "--manual", manual, "--output", input);
                 Assert.Equal(1, collision.ExitCode);
+                Assert.Equal(before, File.ReadAllText(input));
+            }
+            foreach (var input in new[] { targets, Path.Combine(directory, ".mauve-governance/manifest.json") })
+            {
+                var before = File.ReadAllText(input);
+                var collision = Run("evidence", "test", "import", first, "--root", directory,
+                    "--validation-target", "portable", "--output", input);
+                Assert.Equal(2, collision.ExitCode);
                 Assert.Equal(before, File.ReadAllText(input));
             }
             if (!OperatingSystem.IsWindows())
@@ -489,6 +501,9 @@ public sealed class CliProcessTests
                 var before = File.ReadAllText(targets);
                 Assert.Equal(1, Run("evidence", "matrix", directory, "--automated", report,
                     "--output", Path.Combine(link, "validation-targets.md")).ExitCode);
+                Assert.Equal(before, File.ReadAllText(targets));
+                Assert.Equal(1, Run("evidence", "test", "import", first, "--root", directory,
+                    "--validation-target", "portable", "--output", Path.Combine(link, "validation-targets.md")).ExitCode);
                 Assert.Equal(before, File.ReadAllText(targets));
             }
             var legacy = Path.Combine(directory, "legacy.json");
@@ -618,6 +633,24 @@ public sealed class CliProcessTests
             Assert.Equal("Waived", verifiedJson.RootElement.GetProperty("cells").EnumerateArray()
                 .Single(cell => cell.GetProperty("requirement").GetString() == "FEAT-01-001")
                 .GetProperty("status").GetString());
+            File.AppendAllText(source, """
+
+                #if EXTRA_TESTS
+                class ExtraTests {
+                    [Fact] [Trait("Feature", "FEAT-01")]
+                    [Trait("Requirement", "FEAT-01-002")]
+                    void Extra() {}
+                }
+                #endif
+                """);
+            var conditional = Run("evidence", "matrix", directory, "--automated", report,
+                "--output", matrix, "--verify", "--define", "EXTRA_TESTS");
+            Assert.Equal(1, conditional.ExitCode);
+            Assert.Contains("Incomplete", conditional.Error);
+            Assert.True(Run("evidence", "matrix", directory, "--automated", report,
+                "--output", matrix, "--verify").ExitCode == 0);
+            Assert.Equal(1, Run("evidence", "matrix", directory, "--automated", report,
+                "--output", matrix, "--language-version", "invalid").ExitCode);
             File.AppendAllText(ledger, "| FEAT-01-002 | waived | | Team | `portable` | | " +
                 "approver: Lead; reason: Fixture limitation; expiry: 9999-12-31 |\n");
             var failedTrx = Path.Combine(directory, "failed.trx");

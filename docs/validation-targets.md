@@ -43,6 +43,11 @@ governance evidence matrix . --automated artifacts/portable.json \
   --manual artifacts/manual.json --output artifacts/matrix.json --verify
 ```
 
+When test compilation uses additional C# preprocessor symbols or a language
+version override, pass the same `--define` and `--language-version` options to
+`governance evidence matrix` so its source completeness scan includes the
+applicable tests. `--define` may be supplied more than once.
+
 For a second configured target, run the applicable tests in that target's
 actual environment and import their TRX separately. Download the reports into
 the reporting job before merging them:

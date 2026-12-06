@@ -61,6 +61,48 @@ public sealed class ValidationMatrixTests
     }
 
     [Theory]
+    [InlineData("ManualPending")]
+    [InlineData("Incomplete")]
+    [InlineData("NotObserved")]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-004")]
+    public void Waived_missing_cell_does_not_hide_an_unresolved_feature(string expected)
+    {
+        using var fixture = new Fixture();
+        var targets = new HashSet<string>(["portable"], StringComparer.Ordinal);
+        var applicability = new TargetApplicability(
+            new Dictionary<string, IReadOnlySet<string>> { ["FEAT-1"] = targets },
+            new Dictionary<string, IReadOnlySet<string>> {
+                ["FEAT-1-001"] = targets, ["FEAT-1-002"] = targets
+            })
+        {
+            RequirementFeatures = new Dictionary<string, string> {
+                ["FEAT-1-001"] = "FEAT-1", ["FEAT-1-002"] = "FEAT-1"
+            }
+        };
+        var gaps = new[] {
+            new ValidationGap("FEAT-1-001", ValidationMethod.Missing, "", "Team", "", "Missing") { ValidationTargets = ["portable"] },
+            new ValidationGap("FEAT-1-001", ValidationMethod.Waived, "", "Team", "", "") { ValidationTargets = ["portable"] },
+            new ValidationGap("FEAT-1-002", expected == "ManualPending" ? ValidationMethod.Manual : ValidationMethod.PortableAutomated,
+                expected == "ManualPending" ? "`procedures/check.md`" : "Test", "Team", "", "") { ValidationTargets = ["portable"] }
+        };
+        var source = Source("xUnit v2/v3", [
+            new("App.Tests.Works(int)#0001", "Inline", "", ["1"]),
+            new("App.Tests.Works(int)#0002", "Inline", "", ["2"])
+        ]);
+        source = source with { Tests = [source.Tests[0] with { Requirements = ["FEAT-1-001", "FEAT-1-002"] }] };
+        var reports = expected == "Incomplete"
+            ? new[] { fixture.Identified("run", "Passed", "portable", "App.Tests.Works",
+                "App.Tests.Works(value: 1)", "FEAT-1-002") }
+            : [];
+        var matrix = ValidationMatrix.Build(applicability, targets, gaps, reports, [], source);
+        Assert.Equal("Waived", Assert.Single(matrix.Cells, cell => cell.Requirement == "FEAT-1-001").Status);
+        Assert.Equal(expected, Assert.Single(matrix.Cells, cell => cell.Requirement == "FEAT-1-002").Status);
+        Assert.Equal(expected, Assert.Single(matrix.Features).Status);
+        Assert.NotEmpty(ValidationMatrix.VerificationProblems(matrix, targets));
+    }
+
+    [Theory]
     [InlineData("MSTest", "Works (1)", "App.Tests.Works")]
     [InlineData("NUnit", "Works(1)", "App.Tests.Works(1)")]
     [InlineData("xUnit v2/v3", "App.Tests.Works(value: 1)", "App.Tests.Works")]

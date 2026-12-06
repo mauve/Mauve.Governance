@@ -7,7 +7,7 @@ using Mauve.Governance.Traceability;
 namespace Mauve.Governance.Tool;
 
 [CliCommand("matrix", Description = "Generate a target-scoped validation evidence matrix.")]
-internal sealed partial class ValidationMatrixCommand
+internal sealed partial class ValidationMatrixCommand(CSharpParseOptions parseOptions)
 {
     [CliArgument("root", Description = "Enrolled repository containing feature documents and validation targets.")]
     public string Root { get; init; } = "";
@@ -43,7 +43,8 @@ internal sealed partial class ValidationMatrixCommand
             .ToHashSet(StringComparer.Ordinal);
         var applicability = Mauve.Governance.Requirements.RequirementDocuments.GetTargetApplicability(
             state.Root, targetIds);
-        var traceability = TraceabilityGenerator.GenerateFromDirectory(state.Root);
+        var traceability = TraceabilityGenerator.GenerateFromDirectory(state.Root,
+            parseConfiguration: parseOptions.ToTraceabilityParseOptions());
         if (!traceability.IsValid)
         {
             var diagnostic = traceability.Diagnostics[0];
@@ -56,13 +57,22 @@ internal sealed partial class ValidationMatrixCommand
         var automated = Automated ?? [];
         var manual = Manual ?? [];
         var procedures = Procedure ?? [];
-        var output = UnlinkedPath(Output);
+        var output = RepositoryFiles.UnlinkedPath(Output);
         var requirements = Path.Combine(state.Root, "docs", "Requirements");
         var inputs = automated.Concat(manual).Concat(procedures).Concat([
             state.ManifestFile,
             Path.Combine(state.Root, "docs", "validation-targets.md"),
             Path.Combine(state.Root, "docs", "validation-gaps.md")
         ]);
+        var procedurePaths = gaps.SelectMany(gap => gap.Method switch
+        {
+            ValidationMethod.Manual => new[] { ValidationMatrix.Procedure(gap.EvidenceOrProcedure) }
+                .Where(path => AutomatedProcedures.IsProcedurePath(path, allowWhitespace: true)),
+            ValidationMethod.PortableAutomated or ValidationMethod.EnvironmentGatedAutomated =>
+                AutomatedProcedures.Paths(gap),
+            _ => []
+        });
+        inputs = inputs.Concat(procedurePaths.Select(path => Path.Combine(state.Root, path)));
         if (Directory.Exists(requirements))
         {
             inputs = inputs.Concat(Directory.EnumerateFiles(requirements, "*.md"));
@@ -73,7 +83,7 @@ internal sealed partial class ValidationMatrixCommand
             }
         }
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        if (inputs.Any(path => string.Equals(UnlinkedPath(path), output, comparison)))
+        if (inputs.Any(path => string.Equals(RepositoryFiles.UnlinkedPath(path), output, comparison)))
         {
             throw new InvalidDataException("Matrix output cannot replace an input.");
         }
@@ -109,23 +119,5 @@ internal sealed partial class ValidationMatrixCommand
             Console.WriteLine("Report-only mode; this report is not a release gate.");
         }
         return 0;
-    }
-
-    private static string UnlinkedPath(string path)
-    {
-        var full = Path.GetFullPath(path);
-        var root = Path.GetPathRoot(full)!;
-        var current = root;
-        foreach (var part in Path.GetRelativePath(root, full).Split(Path.DirectorySeparatorChar))
-        {
-            current = Path.Combine(current, part);
-            if (new FileInfo(current).LinkTarget is not null ||
-                (File.Exists(current) || Directory.Exists(current)) &&
-                (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
-            {
-                throw new InvalidDataException("Matrix input and output paths must not traverse links.");
-            }
-        }
-        return full;
     }
 }

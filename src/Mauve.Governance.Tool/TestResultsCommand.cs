@@ -34,11 +34,18 @@ internal sealed partial class ImportTestEvidenceCommand
 
     private static int Run(string[] files, string? input, string output, string root, string validationTarget)
     {
-        if (files.Any(file => string.Equals(Path.GetFullPath(file), Path.GetFullPath(output), StringComparison.Ordinal)))
-        {
-            return CommandErrors.Usage("Report output cannot replace a TRX input.");
-        }
         var state = RepositoryState.OpenEnrolled(root);
+        var outputPath = RepositoryFiles.UnlinkedPath(output);
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var protectedInputs = files.Concat([
+            state.ManifestFile,
+            Path.Combine(state.Root, "docs", "validation-targets.md")
+        ]);
+        if (protectedInputs.Any(file => string.Equals(RepositoryFiles.UnlinkedPath(file), outputPath, comparison)))
+        {
+            return CommandErrors.Usage("Report output cannot replace a TRX or repository input.");
+        }
+        if (input is not null) RepositoryFiles.UnlinkedPath(input);
         var targetIds = ValidationTargets.Load(state.Root).Select(target => target.Id)
             .ToHashSet(StringComparer.Ordinal);
         if (!targetIds.Contains(validationTarget))
@@ -59,7 +66,7 @@ internal sealed partial class ImportTestEvidenceCommand
         {
             throw new InvalidDataException("TRX contains an unknown test validation target.");
         }
-        TrxEvidence.Save(report, output);
+        TrxEvidence.Save(report, outputPath);
         Console.WriteLine($"Imported {report.Runs.Length} distinct TRX runs; {report.Features.Length} features:");
         foreach (var feature in report.Features)
         {
