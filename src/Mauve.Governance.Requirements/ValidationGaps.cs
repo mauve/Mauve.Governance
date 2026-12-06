@@ -228,7 +228,7 @@ public static class ValidationGaps
             }
 
             // Source annotations establish coverage, not an outcome; only alternative methods need a local procedure.
-            if (sourceLinks is null || allowMissing ? !annotated.Contains(id) :
+            if (sourceLinks is null ? !annotated.Contains(id) :
                 targets.Any(target => !sourceLinks.Contains((id, target))))
             {
                 ValidateProcedure(root, evidence, id, method == ValidationMethod.PortableAutomated);

@@ -349,8 +349,8 @@ internal static class ValidationMatrix
     {
         var observed = ObservedStatus(observations);
         if (observed is "Mixed" or "Failed" or "Indeterminate" or "Unavailable") return observed;
-        if (methods.Length == 0 || methods.Any(item => item.Method == ValidationMethod.Missing)) return "Missing";
         if (methods.Any(item => item.Method == ValidationMethod.Waived)) return "Waived";
+        if (methods.Length == 0 || methods.Any(item => item.Method == ValidationMethod.Missing)) return "Missing";
         if (methods.Any(item => item.Method == ValidationMethod.Manual &&
             !observations.Any(observation => observation.Manual?.Procedure == Procedure(item.EvidenceOrProcedure) &&
                 observation.Outcome is "Passed" or "Failed" or "Other"))) return "ManualPending";
@@ -405,7 +405,7 @@ internal static class ValidationMatrix
     {
         var values = statuses.ToHashSet(StringComparer.Ordinal);
         if (values.Contains("Mixed") || values.Contains("Failed") && values.Contains("Passed")) return "Mixed";
-        foreach (var status in new[] { "Failed", "Indeterminate", "Unavailable", "Missing", "Waived", "ManualPending", "Incomplete", "NotObserved", "Passed" })
+        foreach (var status in new[] { "Failed", "Indeterminate", "Unavailable", "Missing", "ManualPending", "Incomplete", "NotObserved", "Waived", "Passed" })
         {
             if (values.Contains(status)) return status;
         }
