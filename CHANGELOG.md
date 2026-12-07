@@ -6,6 +6,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Prepared the 0.18.0 release; its changes are listed below.
+
 ## [0.18.0] - 2026-12-07
 
 ### Added
