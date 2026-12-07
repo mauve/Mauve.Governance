@@ -89,6 +89,14 @@ selects no tests is not a pass.
 
 ## Record actual test outcomes
 
+These commands require a VSTest-enabled test project. Install the matching
+runner packages in addition to the Governance adapter:
+
+- MSTest: `MSTest`.
+- xUnit v2: `Microsoft.NET.Test.Sdk` and `xunit.runner.visualstudio`.
+- xUnit v3: `xunit.v3`, `Microsoft.NET.Test.Sdk`, and `xunit.runner.visualstudio`.
+- NUnit: `Microsoft.NET.Test.Sdk` and `NUnit3TestAdapter`.
+
 The standard VSTest logger can omit test traits from TRX. Install
 `Mauve.Governance.Testing.TrxLogger` in the test project and select the
 `governance-trx` logger:

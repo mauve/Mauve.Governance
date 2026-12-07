@@ -95,8 +95,8 @@ governance evidence matrix . \
 ```
 
 The command is report-only by default. Add `--verify` to fail unless every
-configured target is represented and every applicable requirement-target
-cell is `Passed` or validly `Waived`:
+configured target is represented and every applicable requirement-target and
+feature-target result is `Passed` or validly `Waived`:
 
 ```sh
 governance evidence matrix . \

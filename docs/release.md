@@ -4,12 +4,15 @@ The Governance Tool and Templates bundle have separate version numbers.
 Enrollment needs both: install a Tool version and pass its compatible bundle
 version to `governance repo init`.
 
-Before installing, check the
-[GitHub releases](https://github.com/mauve/Mauve.Governance/releases) and the
-package feeds available to your organization. A version in the source tree
-or a successful CI build does not mean that version has been published or is
-available from your feed. Do not mix a Tool release with a bundle from a
-different release unless the release notes say that pair is supported.
+These guides use the command tree introduced in Tool `0.17.0`; older releases
+do not support these commands. Check the
+[GitHub releases](https://github.com/mauve/Mauve.Governance/releases) and your
+trusted package feed for a compatible Tool and bundle. If unavailable, use the
+[local consumer procedure](contributing/local-consumer.md).
+
+A source-tree version or successful CI build does not prove publication.
+Do not mix a Tool release with a bundle from a different release unless the
+release notes say that pair is supported.
 
 ## Package feeds
 
