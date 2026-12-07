@@ -1,5 +1,9 @@
 # Feature specification lifecycle
 
+**Contributor guide:** Use this folder to describe and review repository
+features. For setup and day-to-day use of Mauve.Governance, start with the
+[user documentation](https://github.com/mauve/Mauve.Governance/tree/main/docs).
+
 This editable guide starts from a Mauve.Governance template. Adapt it to this
 repository without weakening the installed
 [policy](../../governance.md) or the

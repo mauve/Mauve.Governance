@@ -2,10 +2,10 @@ using Mauve.Cli.Declarations;
 
 namespace Mauve.Governance.Tool;
 
-[CliCommand("doctor", Description = "Report enforced and unavailable governance capabilities.")]
+[CliCommand("doctor", Description = "List checks available in this repository and their limits.")]
 internal sealed partial class DoctorCommand(CSharpParseOptions parseOptions)
 {
-    [CliArgument("root", Description = "Enrolled repository directory to diagnose.")]
+    [CliArgument("root", Description = "Enrolled repository to inspect.")]
     public string Root { get; init; } = "";
 
     [CliHandler]

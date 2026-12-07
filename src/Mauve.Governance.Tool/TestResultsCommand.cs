@@ -16,7 +16,7 @@ internal sealed partial class ImportTestEvidenceCommand
     public string? InputReport { get; init; }
 
     [CliOption("validation-target", IsRequired = true,
-        Description = "Configured validation target in which every supplied TRX was run.")]
+        Description = "Configured target where every supplied TRX file was run.")]
     public string ValidationTarget { get; init; } = "";
 
     [CliOption("root", Description = "Enrolled repository containing the validation target catalog (default: current directory).")]

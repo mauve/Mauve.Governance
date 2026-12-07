@@ -6,7 +6,7 @@ using Mauve.Governance.Traceability;
 
 namespace Mauve.Governance.Tool;
 
-[CliCommand("governance", IsRoot = true, Description = "Mauve.Governance repository policy and evidence tool.")]
+[CliCommand("governance", IsRoot = true, Description = "Install repository governance files and work with validation evidence.")]
 [CliChild<RepoCommand>]
 [CliChild<EvidenceCommand>]
 [CliChild<MaintainerCommand>]
@@ -14,7 +14,7 @@ internal sealed partial class GovernanceCommand
 {
 }
 
-[CliCommand("repo", Description = "Enroll, reconcile, validate, and diagnose a repository.")]
+[CliCommand("repo", Description = "Enroll a repository, update its owned files, and run available checks.")]
 [CliChild<InitCommand>]
 [CliChild<UpdateCommand>]
 [CliChild<ValidateCommand>]
@@ -24,7 +24,7 @@ internal sealed partial class RepoCommand
 {
 }
 
-[CliCommand("evidence", Description = "Generate source traceability and import test-run evidence.")]
+[CliCommand("evidence", Description = "Review test links and import outcomes reported by test runners.")]
 [CliChild<SourceCommand>]
 [CliChild<TestEvidenceCommand>]
 [CliChild<ValidationMatrixCommand>]
@@ -32,19 +32,19 @@ internal sealed partial class EvidenceCommand
 {
 }
 
-[CliCommand("source", Description = "Work with source-only test traceability.")]
+[CliCommand("source", Description = "Index test links declared in source files; this does not run tests.")]
 [CliChild<GenerateCommand>]
 internal sealed partial class SourceCommand
 {
 }
 
-[CliCommand("test", Description = "Work with observed test-run evidence.")]
+[CliCommand("test", Description = "Import outcomes reported by test runners.")]
 [CliChild<ImportTestEvidenceCommand>]
 internal sealed partial class TestEvidenceCommand
 {
 }
 
-[CliCommand("maintainer", Description = "Prepare and verify Governance releases.")]
+[CliCommand("maintainer", Description = "Prepare and check Governance package releases.")]
 [CliChild<ReleaseCommand>]
 [CliChild<PackagesCommand>]
 internal sealed partial class MaintainerCommand
@@ -64,14 +64,14 @@ internal sealed partial class PackagesCommand
 {
 }
 
-[CliOptionPack(Title = "C# parsing", Description = "Configure C# source parsing.")]
+[CliOptionPack(Title = "C# source options", Description = "Set how C# source files are parsed.")]
 internal sealed partial class CSharpParseOptions
 {
-    [CliOption("language-version", Description = "Override the C# language version inferred from project files.")]
+    [CliOption("language-version", Description = "Use this C# language version instead of the project setting.")]
     public string? LanguageVersion { get; init; }
 
     [CliOption("define", Arity = OptionArity.RepeatedSingleCollection,
-        Description = "Add a C# preprocessor symbol; may be supplied more than once.")]
+        Description = "Add a C# preprocessor symbol. Use this option more than once to add multiple symbols.")]
     public IReadOnlyList<string>? Defines { get; init; }
 
     internal TraceabilityParseOptions ToTraceabilityParseOptions() =>

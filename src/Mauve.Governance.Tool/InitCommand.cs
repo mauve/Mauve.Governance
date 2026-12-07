@@ -11,7 +11,7 @@ internal sealed partial class InitCommand
     [CliOption("profile", IsRequired = true, Description = "Policy profile: core or core-requirements.")]
     public string Profile { get; init; } = "";
 
-    [CliOption("bundle-version", IsRequired = true, Description = "Exact current governance bundle version to install.")]
+    [CliOption("bundle-version", IsRequired = true, Description = "Exact bundle version supported by this Tool.")]
     public string BundleVersion { get; init; } = "";
 
     [CliOption("check", Description = "Preview enrollment without writing files.")]

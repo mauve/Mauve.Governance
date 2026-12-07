@@ -3,7 +3,7 @@ using Mauve.Governance.Traceability;
 
 namespace Mauve.Governance.Tool;
 
-[CliCommand("validate", Description = "Check managed-file integrity and selected policy.")]
+[CliCommand("validate", Description = "Check owned files and supported declarations for the selected profile.")]
 internal sealed partial class ValidateCommand(CSharpParseOptions parseOptions)
 {
     [CliArgument("root", Description = "Enrolled repository directory to validate.")]

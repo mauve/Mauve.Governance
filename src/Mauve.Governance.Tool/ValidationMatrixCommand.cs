@@ -6,28 +6,28 @@ using Mauve.Governance.Traceability;
 
 namespace Mauve.Governance.Tool;
 
-[CliCommand("matrix", Description = "Generate a target-scoped validation evidence matrix.")]
+[CliCommand("matrix", Description = "Build a report of validation results for configured targets.")]
 internal sealed partial class ValidationMatrixCommand(CSharpParseOptions parseOptions)
 {
-    [CliArgument("root", Description = "Enrolled repository containing feature documents and validation targets.")]
+    [CliArgument("root", Description = "Enrolled repository with feature documents and validation targets.")]
     public string Root { get; init; } = "";
 
     [CliOption("automated", Arity = OptionArity.RepeatedSingleCollection,
-        Description = "Target-aware automated evidence report; may be supplied more than once.")]
+        Description = "Automated TRX evidence report. Use this option more than once to add reports.")]
     public IReadOnlyList<string>? Automated { get; init; }
 
     [CliOption("manual", Arity = OptionArity.RepeatedSingleCollection,
-        Description = "Versioned manual evidence JSON; may be supplied more than once.")]
+        Description = "Manual evidence report. Use this option more than once to add reports.")]
     public IReadOnlyList<string>? Manual { get; init; }
 
     [CliOption("procedure", Arity = OptionArity.RepeatedSingleCollection,
-        Description = "Automated procedure observations; may be supplied more than once.")]
+        Description = "Automated procedure report. Use this option more than once to add reports.")]
     public IReadOnlyList<string>? Procedure { get; init; }
 
     [CliOption("output", IsRequired = true, Description = "Path for the versioned matrix JSON report.")]
     public string Output { get; init; } = "";
 
-    [CliOption("verify", Description = "Fail if any configured target or applicable cell is not passed or waived.")]
+    [CliOption("verify", Description = "Fail unless all configured targets and applicable results are passed or validly waived.")]
     public bool Verify { get; init; }
 
     [CliHandler]

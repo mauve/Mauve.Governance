@@ -1,10 +1,10 @@
 {
   "SchemaVersion": 2,
-  "BundleVersion": "0.19.0",
+  "BundleVersion": "0.20.0",
   "Files": [
     {
       "Path": ".config/dotnet-tools.json",
-      "Sha256": "EFECDA6F31C5F19F8BB72652622BF4AE0549778623EED3032E4346DF0595F971"
+      "Sha256": "6CC4AB0089C5F39E330F479F13E6C2A6991676E7E82C61F901AABF4EE255CBD0"
     },
     {
       "Path": ".editorconfig",
@@ -64,5 +64,5 @@
     }
   ],
   "Profile": "core",
-  "ToolVersion": "0.17.0"
+  "ToolVersion": "0.18.0"
 }
