@@ -6,6 +6,39 @@ namespace Mauve.Governance.Traceability.Tests;
 public sealed class TraceabilityGeneratorTests
 {
     [Fact]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-004")]
+    public void Parameter_data_without_enumerable_rows_is_not_an_ordinary_method()
+    {
+        var report = Generate(("nunit.cs", """
+            using NUnit.Framework;
+            class Tests {
+                [Test] [Property("Feature", "FEAT-1")] [Property("Requirement", "FEAT-1-001")]
+                public void Works([Values(1, 2)] int value) { }
+            }
+            """));
+        Assert.True(report.IsValid, report.ToJson());
+        Assert.Equal("Undetermined", Assert.Single(Assert.Single(report.Tests).Cases).Kind);
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-004")]
+    public void Unknown_data_provider_is_not_hidden_by_inline_rows()
+    {
+        var report = Generate(("theory.cs", """
+            using Xunit;
+            class Tests {
+                [Theory] [InlineData(1)] [CustomData]
+                [Trait("Feature", "FEAT-1")] [Trait("Requirement", "FEAT-1-001")]
+                public void Works(int value) { }
+            }
+            """));
+        Assert.True(report.IsValid, report.ToJson());
+        Assert.Equal(["Inline", "Undetermined"], Assert.Single(report.Tests).Cases.Select(item => item.Kind));
+    }
+
+    [Fact]
     [Trait("Feature", "FEAT-03")]
     [Trait("Requirement", "FEAT-03-002")]
     public void NativeFrameworkAnnotationsAndParameterizedCases()
@@ -171,8 +204,31 @@ public sealed class TraceabilityGeneratorTests
 
         Assert.Equal(report.ToJson(), TraceabilityGenerator.Generate([second, first]).ToJson());
         Assert.Equal(2, report.Diagnostics.Count(d => d.Code == "TRACE007"));
-        Assert.Contains("\"schemaVersion\": 1", report.ToJson());
+        Assert.Contains("\"schemaVersion\": 2", report.ToJson());
         Assert.Contains("\"evidenceDisclaimer\"", report.ToJson());
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-002")]
+    public void RetainsAndValidatesTestTargetRestrictions()
+    {
+        var report = Generate(("source.cs", """
+            using Xunit;
+            using Mauve.Governance.Testing.XunitV2;
+            class C {
+                [Fact] [Feature("FEAT-1")]
+                [ValidationTarget("azure")] [Trait("ValidationTarget", "portable")]
+                void Test() {}
+                [Fact] [Feature("FEAT-1")]
+                [Trait("ValidationTarget", "bad target")]
+                [Trait("ValidationTarget", "bad target")]
+                void Invalid() {}
+            }
+            """));
+        Assert.Equal(["azure", "portable"], report.Tests.Single(test => test.Id.Contains("Test()")).ValidationTargets);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "TRACE003");
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "TRACE004");
     }
 
     [Fact]

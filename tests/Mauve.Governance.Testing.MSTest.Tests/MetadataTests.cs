@@ -9,8 +9,19 @@ public sealed class MetadataTests
     [TestMethod]
     [TestProperty(Metadata.Feature, "FEAT-Payments")]
     [TestProperty(Metadata.Requirement, "FEAT-Payments-01")]
-    public void NativeMetadataIsDiscoverable() =>
+    [TestProperty(Metadata.ValidationTarget, "portable")]
+#if GOVERNANCE_TARGET_FIXTURE
+    [TestProperty(Metadata.ValidationTarget, "dotnet11")]
+#endif
+    public void NativeMetadataIsDiscoverable()
+    {
+        var expectedRuntime = System.Environment.GetEnvironmentVariable("GOVERNANCE_EXPECT_RUNTIME_MAJOR");
+        if (expectedRuntime is not null)
+        {
+            Assert.AreEqual(expectedRuntime, System.Environment.Version.Major.ToString());
+        }
         Assert.IsNotNull(typeof(MetadataTests).GetMethod(nameof(NativeMetadataIsDiscoverable)));
+    }
 
     [TestMethod]
     [DataRow(1)]

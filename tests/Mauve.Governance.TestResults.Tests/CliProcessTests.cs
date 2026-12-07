@@ -52,7 +52,8 @@ public sealed class CliProcessTests
             (["repo", "doctor"], ["<root>", "Enrolled repository directory to diagnose.", "--language-version", "Override the C# language version inferred from project files.", "--define", "Add a C# preprocessor symbol; may be supplied more than once."]),
             (["repo", "upgrade"], ["<root>", "Enrolled Git repository to update from a trusted release."]),
             (["evidence", "source", "generate"], ["<root>", "Source directory to scan for test metadata.", "<output>", "Path to the generated source-only JSON index.", "--check", "Compare with the existing index without writing.", "--language-version", "Override the C# language version inferred from project files.", "--define", "Add a C# preprocessor symbol; may be supplied more than once."]),
-            (["evidence", "test", "import"], ["<trx...>", "One or more metadata-bearing TRX run files to import.", "--input", "Existing evidence report to extend.", "--output", "Path for the versioned JSON evidence report."]),
+            (["evidence", "test", "import"], ["<trx...>", "One or more metadata-bearing TRX run files to import.", "--input", "Existing evidence report to extend.", "--validation-target", "--root", "--output", "Path for the versioned JSON evidence report."]),
+            (["evidence", "matrix"], ["<root>", "--automated", "--manual", "--procedure", "--output", "--verify", "--define", "--language-version"]),
             (["maintainer", "release", "notes"], ["<root>", "Repository containing the annotated release tag and changelog.", "<tag>", "Annotated SemVer release tag, for example v0.16.0.", "--changelog", "Path to the Keep a Changelog document (default: CHANGELOG.md).", "--output", "Path to write the selected release notes."]),
             (["maintainer", "release", "evidence"], ["<directory>", "Release directory containing packages and dependency reports.", "--cache", "NuGet global packages directory used by the restore.", "--manifest", "Package manifest describing the release package IDs.", "--version", "Exact release package version.", "--name", "Human-readable release name.", "--repository", "HTTPS repository URL used as the SPDX namespace."]),
             (["maintainer", "packages", "verify"], ["<directory>", "Directory containing the packages to inspect.", "<version>", "Fallback expected package version; a manifest rule may override it.", "<manifest>", "Versioned JSON rules manifest describing the complete package set."])
@@ -387,13 +388,16 @@ public sealed class CliProcessTests
             var report = Path.Combine(directory, "report.json");
             File.WriteAllText(first, Trx("first"));
             File.WriteAllText(second, Trx("second"));
+            Assert.Equal(0, RepositoryInitializer.Run(directory, new("core", RepositoryBundle.Version)));
 
-            var result = Run("evidence", "test", "import", first, second, "--output", report);
+            var result = Run("evidence", "test", "import", first, second, "--root", directory,
+                "--validation-target", "portable", "--output", report);
             Assert.Equal(0, result.ExitCode);
             Assert.Contains("Imported 2 distinct TRX runs", result.Output);
             Assert.True(File.Exists(report));
 
-            var collision = Run("evidence", "test", "import", first, "--output", first);
+            var collision = Run("evidence", "test", "import", first, "--root", directory,
+                "--validation-target", "portable", "--output", first);
             Assert.Equal(2, collision.ExitCode);
             Assert.Contains("MG-GOV-0001", collision.Error);
         }
@@ -403,11 +407,275 @@ public sealed class CliProcessTests
         }
     }
 
+    [Fact]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-004")]
+    public void Targeted_imports_and_matrix_are_report_only_and_preserve_inputs()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-matrix-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            Assert.Equal(0, RepositoryInitializer.Run(directory, new("core", RepositoryBundle.Version)));
+            var targets = Path.Combine(directory, "docs/validation-targets.md");
+            File.AppendAllText(targets, "| azure | Azure validation | Access |\n");
+            var feature = Path.Combine(directory, "docs/Requirements/FEAT-01-Evidence.md");
+            File.WriteAllText(feature, """
+                # FEAT-01: Evidence
+                ## Status
+                **PARTIAL**
+                ## Capability
+                Evidence
+                ## Context
+                Evidence
+                ## Requirements
+                ### FEAT-01-002 - Results
+                **Acceptance:** Results
+                **Security:** Safe
+                ## Metrics Impact
+                **Instruments:** none - fixture
+                ## Verification
+                Tests
+                ## Diagrams
+                None
+                """);
+            File.WriteAllText(Path.Combine(directory, "check.sh"), "#!/bin/sh\n");
+            File.WriteAllText(Path.Combine(directory, "manual.md"), "Check");
+            File.WriteAllText(Path.Combine(directory, "manual checklist.md"), "Check again");
+            var ledger = Path.Combine(directory, "docs/validation-gaps.md");
+            File.WriteAllText(ledger, """
+                | Requirement | Validation method | Evidence or procedure | Owner | Validation targets | Prerequisites | Gap or waiver details |
+                | --- | --- | --- | --- | --- | --- | --- |
+                | FEAT-01-002 | portable automated | [check](check.sh) | Team | `portable` | | |
+                | FEAT-01-002 | manual | [manual](manual.md) | Team | `azure` | | |
+                | FEAT-01-002 | manual | `manual checklist.md` | Team | `azure` | | |
+                """);
+            var source = Path.Combine(directory, "source.cs");
+            File.WriteAllText(source, "internal class NotATest { }");
+            var first = Path.Combine(directory, "first.trx");
+            var second = Path.Combine(directory, "second.trx");
+            File.WriteAllText(first, Trx("first"));
+            File.WriteAllText(second, Trx("second").Replace("outcome=\"Passed\"", "outcome=\"Failed\"", StringComparison.Ordinal));
+            var report = Path.Combine(directory, "evidence.json");
+            Assert.Equal(0, Run("evidence", "test", "import", first, "--root", directory,
+                "--validation-target", "portable", "--output", report).ExitCode);
+            var secondImport = Run("evidence", "test", "import", second, "--root", directory,
+                "--validation-target", "azure", "--input", report, "--output", report);
+            Assert.True(secondImport.ExitCode == 0, secondImport.Error);
+            var manual = Path.Combine(directory, "manual.json");
+            File.WriteAllText(manual, """
+                {"schemaVersion":1,"observations":[{"id":"manual-1","requirement":"FEAT-01-002",
+                "validationTarget":"azure","procedure":"manual.md","procedureVersion":"1",
+                "operator":"Tester","timestamp":"2026-01-01T12:00:00Z","artifact":"build-1","outcome":"Passed"}]}
+                """);
+            var matrix = Path.Combine(directory, "matrix.json");
+            var result = Run("evidence", "matrix", directory, "--automated", report,
+                "--manual", manual, "--output", matrix);
+            Assert.Equal(0, result.ExitCode);
+            using var json = JsonDocument.Parse(File.ReadAllText(matrix));
+            var cells = json.RootElement.GetProperty("cells").EnumerateArray().ToArray();
+            Assert.Equal("NotObserved", cells.Single(cell => cell.GetProperty("validationTarget").GetString() == "portable").GetProperty("status").GetString());
+            Assert.Equal("Mixed", cells.Single(cell => cell.GetProperty("validationTarget").GetString() == "azure").GetProperty("status").GetString());
+            foreach (var input in new[] { targets, ledger, feature, report, manual, source,
+                Path.Combine(directory, "check.sh"), Path.Combine(directory, "manual.md"),
+                Path.Combine(directory, "manual checklist.md") })
+            {
+                var before = File.ReadAllText(input);
+                var collision = Run("evidence", "matrix", directory, "--automated", report,
+                    "--manual", manual, "--output", input);
+                Assert.Equal(1, collision.ExitCode);
+                Assert.Equal(before, File.ReadAllText(input));
+            }
+            foreach (var input in new[] { targets, Path.Combine(directory, ".mauve-governance/manifest.json") })
+            {
+                var before = File.ReadAllText(input);
+                var collision = Run("evidence", "test", "import", first, "--root", directory,
+                    "--validation-target", "portable", "--output", input);
+                Assert.Equal(2, collision.ExitCode);
+                Assert.Equal(before, File.ReadAllText(input));
+            }
+            if (!OperatingSystem.IsWindows())
+            {
+                var link = Path.Combine(directory, "linked-docs");
+                Directory.CreateSymbolicLink(link, Path.Combine(directory, "docs"));
+                var before = File.ReadAllText(targets);
+                Assert.Equal(1, Run("evidence", "matrix", directory, "--automated", report,
+                    "--output", Path.Combine(link, "validation-targets.md")).ExitCode);
+                Assert.Equal(before, File.ReadAllText(targets));
+                Assert.Equal(1, Run("evidence", "test", "import", first, "--root", directory,
+                    "--validation-target", "portable", "--output", Path.Combine(link, "validation-targets.md")).ExitCode);
+                Assert.Equal(before, File.ReadAllText(targets));
+            }
+            var legacy = Path.Combine(directory, "legacy.json");
+            Mauve.Governance.TestResults.TrxEvidence.Save(Mauve.Governance.TestResults.TrxEvidence.Empty, legacy);
+            Assert.Equal(1, Run("evidence", "matrix", directory, "--automated", legacy, "--output", matrix).ExitCode);
+            Assert.Equal(1, Run("evidence", "test", "import", first, "--root", directory,
+                "--validation-target", "portable", "--input", legacy, "--output", matrix).ExitCode);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-001")]
+    [Trait("Requirement", "FEAT-10-003")]
+    [Trait("Requirement", "FEAT-10-004")]
+    public void Requirement_targets_control_ledger_defaults_and_shared_test_matrix_cells()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-requirement-targets-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            Assert.Equal(0, RepositoryInitializer.Run(directory, new("core", RepositoryBundle.Version)));
+            File.AppendAllText(Path.Combine(directory, "docs/validation-targets.md"),
+                "| azure | Azure validation | Access |\n| aws | AWS validation | Access |\n");
+            File.WriteAllText(Path.Combine(directory, "docs/Requirements/FEAT-01-Evidence.md"), """
+                # FEAT-01: Evidence
+                ## Status
+                **PARTIAL**
+                ## Capability
+                Evidence
+                ## Context
+                Evidence
+                ## Requirements
+                ### FEAT-01-001 - Azure
+                **Validation targets:** `azure`
+                **Acceptance:** Results
+                **Security:** Safe
+                ### FEAT-01-002 - Portable
+                **Validation targets:** `portable`
+                **Acceptance:** Results
+                **Security:** Safe
+                ## Metrics Impact
+                **Instruments:** none - fixture
+                ## Verification
+                Tests
+                ## Diagrams
+                None
+                """);
+            var source = Path.Combine(directory, "test.cs");
+            const string testSource = """
+                using Xunit;
+                namespace App;
+                class Tests {
+                    [Fact] [Trait("Feature", "FEAT-01")]
+                    [Trait("Requirement", "FEAT-01-001")]
+                    [Trait("Requirement", "FEAT-01-002")]
+                    void Works() {}
+                }
+                """;
+            File.WriteAllText(source, testSource);
+            var ledger = Path.Combine(directory, "docs/validation-gaps.md");
+            const string ledgerContent = """
+                | Requirement | Validation method | Evidence or procedure | Owner | Validation targets | Prerequisites | Gap or waiver details |
+                | --- | --- | --- | --- | --- | --- | --- |
+                | FEAT-01-001 | portable automated | `App.Tests.Works` | Team | | | |
+                | FEAT-01-002 | portable automated | `App.Tests.Works` | Team | | | |
+                """;
+            File.WriteAllText(ledger, ledgerContent);
+            var valid = Run("repo", "validate", directory);
+            Assert.True(valid.ExitCode == 0, valid.Error);
+            File.WriteAllText(ledger, ledgerContent.Replace("| Team | | | |", "| Team | `portable` | | |", StringComparison.Ordinal));
+            Assert.Equal(1, Run("repo", "validate", directory).ExitCode);
+            File.WriteAllText(ledger, ledgerContent);
+            File.WriteAllText(source, testSource.Replace("FEAT-01-002", "FEAT-01-999", StringComparison.Ordinal));
+            Assert.Equal(1, Run("repo", "validate", directory).ExitCode);
+            File.WriteAllText(source, testSource);
+
+            var trx = Path.Combine(directory, "run.trx");
+            File.WriteAllText(trx, """
+                <TestRun name="Mauve Governance test run" id="run"><TestDefinitions>
+                <UnitTest id="test" name="App.Tests.Works"><Properties>
+                <Property Name="Feature" Value="FEAT-01"/>
+                <Property Name="Requirement" Value="FEAT-01-001"/>
+                <Property Name="Requirement" Value="FEAT-01-002"/>
+                </Properties><TestMethod className="App.Tests.Works"/></UnitTest>
+                </TestDefinitions><Results><UnitTestResult testId="test"
+                testName="App.Tests.Works" outcome="Passed"/></Results></TestRun>
+                """);
+            var report = Path.Combine(directory, "report.json");
+            var import = Run("evidence", "test", "import", trx, "--root", directory,
+                "--validation-target", "portable", "--output", report);
+            Assert.True(import.ExitCode == 0, import.Error);
+            var matrix = Path.Combine(directory, "matrix.json");
+            var result = Run("evidence", "matrix", directory, "--automated", report, "--output", matrix);
+            Assert.True(result.ExitCode == 0, result.Error);
+            using var json = JsonDocument.Parse(File.ReadAllText(matrix));
+            var cells = json.RootElement.GetProperty("cells").EnumerateArray().ToArray();
+            Assert.Equal(2, cells.Length);
+            var azure = cells.Single(cell => cell.GetProperty("requirement").GetString() == "FEAT-01-001");
+            var portable = cells.Single(cell => cell.GetProperty("requirement").GetString() == "FEAT-01-002");
+            Assert.Equal("azure", azure.GetProperty("validationTarget").GetString());
+            Assert.Equal("NotObserved", azure.GetProperty("status").GetString());
+            Assert.Equal("portable", portable.GetProperty("validationTarget").GetString());
+            Assert.Equal("Passed", portable.GetProperty("status").GetString());
+            var aws = json.RootElement.GetProperty("features").EnumerateArray()
+                .Single(item => item.GetProperty("validationTarget").GetString() == "aws");
+            Assert.Equal("NotObserved", aws.GetProperty("status").GetString());
+            var rejected = Run("evidence", "matrix", directory, "--automated", report,
+                "--output", matrix, "--verify");
+            Assert.Equal(1, rejected.ExitCode);
+            Assert.Contains("NotObserved", rejected.Error);
+            Assert.True(File.Exists(matrix));
+
+            var targetFile = Path.Combine(directory, "docs/validation-targets.md");
+            File.WriteAllText(targetFile, File.ReadAllText(targetFile)
+                .Replace("| aws | AWS validation | Access |\n", "", StringComparison.Ordinal));
+            File.AppendAllText(ledger, "\n| FEAT-01-001 | waived | | Team | `azure` | | " +
+                "approver: Lead; reason: Fixture limitation; expiry: 9999-12-31 |\n");
+            var verified = Run("evidence", "matrix", directory, "--automated", report,
+                "--output", matrix, "--verify");
+            Assert.True(verified.ExitCode == 0, verified.Error);
+            using var verifiedJson = JsonDocument.Parse(File.ReadAllText(matrix));
+            Assert.Equal("Waived", verifiedJson.RootElement.GetProperty("cells").EnumerateArray()
+                .Single(cell => cell.GetProperty("requirement").GetString() == "FEAT-01-001")
+                .GetProperty("status").GetString());
+            File.AppendAllText(source, """
+
+                #if EXTRA_TESTS
+                class ExtraTests {
+                    [Fact] [Trait("Feature", "FEAT-01")]
+                    [Trait("Requirement", "FEAT-01-002")]
+                    void Extra() {}
+                }
+                #endif
+                """);
+            var conditional = Run("evidence", "matrix", directory, "--automated", report,
+                "--output", matrix, "--verify", "--define", "EXTRA_TESTS");
+            Assert.Equal(1, conditional.ExitCode);
+            Assert.Contains("Incomplete", conditional.Error);
+            Assert.True(Run("evidence", "matrix", directory, "--automated", report,
+                "--output", matrix, "--verify").ExitCode == 0);
+            Assert.Equal(1, Run("evidence", "matrix", directory, "--automated", report,
+                "--output", matrix, "--language-version", "invalid").ExitCode);
+            File.AppendAllText(ledger, "| FEAT-01-002 | waived | | Team | `portable` | | " +
+                "approver: Lead; reason: Fixture limitation; expiry: 9999-12-31 |\n");
+            var failedTrx = Path.Combine(directory, "failed.trx");
+            File.WriteAllText(failedTrx, File.ReadAllText(trx)
+                .Replace("id=\"run\"", "id=\"failed\"", StringComparison.Ordinal)
+                .Replace("outcome=\"Passed\"", "outcome=\"Failed\"", StringComparison.Ordinal));
+            var failedImport = Run("evidence", "test", "import", failedTrx, "--root", directory,
+                "--validation-target", "portable", "--input", report, "--output", report);
+            Assert.True(failedImport.ExitCode == 0, failedImport.Error);
+            var failed = Run("evidence", "matrix", directory, "--automated", report,
+                "--output", matrix, "--verify");
+            Assert.Equal(1, failed.ExitCode);
+            Assert.Contains("Mixed", failed.Error);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static string Trx(string id) =>
-        $"<TestRun id=\"{id}\"><TestDefinitions><UnitTest id=\"test\" name=\"test\"><Properties>" +
+        $"<TestRun name=\"Mauve Governance test run\" id=\"{id}\"><TestDefinitions><UnitTest id=\"test\" name=\"test\"><Properties>" +
         "<Property Name=\"Feature\" Value=\"FEAT-01\"/>" +
         "<Property Name=\"Requirement\" Value=\"FEAT-01-002\"/>" +
-        "</Properties></UnitTest></TestDefinitions><Results>" +
+        "</Properties><TestMethod className=\"App.Tests.Test\"/></UnitTest></TestDefinitions><Results>" +
         "<UnitTestResult testId=\"test\" testName=\"test\" outcome=\"Passed\"/></Results></TestRun>";
 
     private static void WritePackage(string path, string id = "Example", string version = "1.0.0",

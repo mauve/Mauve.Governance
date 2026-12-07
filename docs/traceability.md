@@ -16,6 +16,9 @@ numbers are not stored in the JSON**, so adding comments or moving tests
 within a file does not make the index stale. Errors still identify their
 current source path and line on standard error.
 
+Schema version 2 additionally records explicit `ValidationTarget` test
+metadata. This is a source declaration, not proof of execution.
+
 ## Generate and review
 
 From the repository root, with the Tool installed:
@@ -103,10 +106,10 @@ For requirements without a C# source link, alternative ledger methods
 need an existing repository-local procedure file. For example:
 
 ```md
-| FEAT-Checkout-001 | manual | `procedures/checkout.md` | Team |  | Pending run |
-| FEAT-Checkout-002 | portable automated | `tests/checkout.sh` | Team | Runner | Pending run |
-| FEAT-Checkout-003 | environment-gated automated | `tests/checkout.sh` | Team | Hosted access | Pending run |
-| FEAT-Checkout-004 | waived |  | Team |  | approver: Lead; reason: Reviewed exception; expiry: 2030-01-01 |
+| FEAT-Checkout-001 | manual | `procedures/checkout.md` | Team |  |  | Pending run |
+| FEAT-Checkout-002 | portable automated | `tests/checkout.sh` | Team |  | Runner | Pending run |
+| FEAT-Checkout-003 | environment-gated automated | `tests/checkout.sh` | Team | `azure` | Hosted access | Pending run |
+| FEAT-Checkout-004 | waived |  | Team |  |  | approver: Lead; reason: Reviewed exception; expiry: 2030-01-01 |
 ```
 
 Portable non-C# automation must reference a supported script file, and
@@ -120,7 +123,8 @@ whether any test ran or passed. To record observed outcomes, run tests
 with a metadata-bearing TRX logger and import the results separately:
 
 ```sh
-governance evidence test import TestResults/run.trx --output TestResults/evidence.json
+governance evidence test import TestResults/run.trx --validation-target portable \
+  --output TestResults/evidence.json
 ```
 
 Missing Feature metadata in TRX is an error; the source index is never

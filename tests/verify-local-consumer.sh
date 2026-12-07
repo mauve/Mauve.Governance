@@ -155,9 +155,9 @@ EOF
     cat > "$consumer/docs/validation-gaps.md" <<'EOF'
 # Validation gaps
 
-| Requirement | Validation method | Evidence or procedure | Owner | Environment / prerequisites | Gap or waiver details |
-| --- | --- | --- | --- | --- | --- |
-| FEAT-Consumer-001 | portable automated | `src/ConsumerTests.cs` | Consumer smoke test | .NET 10 SDK | Executed locally by the consumer readiness script. |
+| Requirement | Validation method | Evidence or procedure | Owner | Validation targets | Prerequisites | Gap or waiver details |
+| --- | --- | --- | --- | --- | --- | --- |
+| FEAT-Consumer-001 | portable automated | `src/ConsumerTests.cs` | Consumer smoke test |  | .NET 10 SDK | Executed locally by the consumer readiness script. |
 EOF
     cat > "$consumer/src/ConsumerTests.cs" <<'EOF'
 using Mauve.Governance.Testing.MSTest;
@@ -240,7 +240,7 @@ for profile in core core-requirements; do
         exit 1
     fi
     report="$consumer/test-evidence.json"
-    "$tool" evidence test import "${trx_files[0]}" --output "$report"
+    "$tool" evidence test import "${trx_files[0]}" --root "$consumer" --validation-target portable --output "$report"
     jq -e '
         .Runs | length == 1
     ' "$report" >/dev/null
@@ -250,6 +250,11 @@ for profile in core core-requirements; do
     jq -e '
         .Requirements | any(.Id == "FEAT-Consumer-001" and .Status == "Passed" and .Passed == 1)
     ' "$report" >/dev/null
+    "$tool" evidence matrix "$consumer" --automated "$report" --output "$consumer/matrix.json" --verify
+    jq -e '
+        .cells | any(.requirement == "FEAT-Consumer-001" and .validationTarget == "portable"
+            and .status == "Passed" and .testCompleteness.completeness == "Complete")
+    ' "$consumer/matrix.json" >/dev/null
 
     traceability="$consumer/traceability.json"
     "$tool" evidence source generate "$consumer" "$traceability"
@@ -265,12 +270,14 @@ for profile in core core-requirements; do
 
 This file must survive a no-op Governance update.
 EOF
+    printf '| dotnet11 | Custom runtime target | SDK |\n' >> "$consumer/docs/validation-targets.md"
+    "$tool" repo validate "$consumer"
     before="$(find "$consumer/docs/Requirements" -type f -print0 |
-        sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md")"
+        sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md" "$consumer/docs/validation-targets.md")"
     "$tool" repo update "$consumer" --check
     "$tool" repo update "$consumer" --apply
     after="$(find "$consumer/docs/Requirements" -type f -print0 |
-        sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md")"
+        sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md" "$consumer/docs/validation-targets.md")"
     if [[ "$before" != "$after" ]]; then
         echo "No-op $profile update modified consumer-owned requirement files." >&2
         diff -u <(printf '%s\n' "$before") <(printf '%s\n' "$after") || true

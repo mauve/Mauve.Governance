@@ -58,10 +58,15 @@ was actually observed. They cannot stand in for each other. Stock VSTest
 TRX output drops native metadata in the pinned runners; the Governance
 VSTest logger preserves traits exposed by the runner, and real TRX import
 now works for MSTest, xUnit v2/v3 and NUnit fixtures. The TRX reader accepts
-recorded `Feature` and
-`Requirement` properties only, preserves per-run observations, and rejects
+recorded `Feature`, `Requirement`, and optional `ValidationTarget` properties,
+preserves per-run observations with a separately declared actual target, and rejects
 results without metadata. Its JSON report is derived evidence, not a signed
 attestation; source integrity and protected lanes need separate provenance.
+The validation matrix joins the consumer's editable target catalog,
+feature applicability and ledger with target-scoped automated and manual
+observations; it never substitutes static declarations for execution evidence.
+An explicit `--verify` option gates on passed or validly waived target cells;
+the default remains report-only.
 
 ## Update ownership
 

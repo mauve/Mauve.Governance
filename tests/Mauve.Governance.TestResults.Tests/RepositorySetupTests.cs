@@ -9,6 +9,26 @@ public sealed class RepositorySetupTests
     [Theory]
     [InlineData("core")]
     [InlineData("core-requirements")]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-001")]
+    public void Target_catalog_is_scaffolded_and_preserved_on_update(string profile)
+    {
+        using var directory = new RepositoryDirectory();
+        Assert.Equal(0, RepositoryInitializer.Run(directory.Path, new(profile, RepositoryBundle.Version)));
+        var catalog = System.IO.Path.Combine(directory.Path, "docs/validation-targets.md");
+        Assert.Contains("| portable |", File.ReadAllText(catalog));
+        File.AppendAllText(catalog, "| azure | Azure tests | Access |\n");
+        var before = File.ReadAllText(catalog);
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new()));
+        Assert.Equal(before, File.ReadAllText(catalog));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
+        File.Delete(catalog);
+        Assert.Throws<InvalidDataException>(() => RepositoryValidator.Run(directory.Path));
+    }
+
+    [Theory]
+    [InlineData("core")]
+    [InlineData("core-requirements")]
     [Trait("Feature", "FEAT-09")]
     [Trait("Requirement", "FEAT-09-001")]
     public void Feature_review_instructions_are_owned_installed_and_reconciled_for_both_profiles(string profile)
@@ -65,6 +85,8 @@ public sealed class RepositorySetupTests
             "Verification", "justified omission", "every acceptance condition",
             "actual implementation and behavioral tests", "failure/security",
             "source traceability", "docs/validation-gaps.md", "metrics/diagnostics",
+            "docs/validation-targets.md", "all-target default", "test restrictions",
+            "actual target-scoped evidence", "unjustified",
             "architecture", "do not demand implementation", "before promotion",
             "PARTIAL and environment-gated", "retirement/replacement and migration",
             "never silently reuse requirement IDs", "skipped tests", "source annotations",
@@ -212,8 +234,8 @@ public sealed class RepositorySetupTests
         Assert.Contains("docs/Policies/POL-XXXX-Name-Of-Policy.md", policy);
         Assert.Contains("manual-run reports", policy);
         Assert.Contains("report-only", policy);
-        Assert.Contains("not implemented", policy);
-        Assert.Contains("merged release-gap report are not implemented.", policy);
+        Assert.Contains("governance evidence matrix", policy);
+        Assert.Contains("it is not a release gate", policy);
         Assert.Contains("The Tool does not parse or enforce", policy);
         Assert.Contains("does not run that build or validate the diagnostic catalog", policy);
         Assert.Contains("Reject the affected operation on invalid or untrusted input", policy);
@@ -353,8 +375,8 @@ public sealed class RepositorySetupTests
         Assert.Throws<InvalidDataException>(() =>
             RepositoryValidator.Run(directory.Path));
         File.WriteAllText(ledger, """
-            | Requirement | Validation method | Evidence or procedure | Owner | Environment / prerequisites | Gap or waiver details |
-            | --- | --- | --- | --- | --- | --- |
+            | Requirement | Validation method | Evidence or procedure | Owner | Validation targets | Prerequisites | Gap or waiver details |
+            | --- | --- | --- | --- | --- | --- | --- |
             """);
         Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
@@ -431,9 +453,9 @@ public sealed class RepositorySetupTests
             RepositoryValidator.Run(directory.Path));
         File.WriteAllText(System.IO.Path.Combine(directory.Path, "procedure.md"), "Manual verification steps");
         File.WriteAllText(System.IO.Path.Combine(directory.Path, "docs/validation-gaps.md"), """
-            | Requirement | Validation method | Evidence or procedure | Owner | Environment / prerequisites | Gap or waiver details |
-            | --- | --- | --- | --- | --- | --- |
-            | FEAT-1-001 | manual | `procedure.md` | Maintainer | Local | No run observed. |
+            | Requirement | Validation method | Evidence or procedure | Owner | Validation targets | Prerequisites | Gap or waiver details |
+            | --- | --- | --- | --- | --- | --- | --- |
+            | FEAT-1-001 | manual | `procedure.md` | Maintainer |  | Local | No run observed. |
             """);
         Assert.Equal(0, RepositoryValidator.Run(directory.Path));
 

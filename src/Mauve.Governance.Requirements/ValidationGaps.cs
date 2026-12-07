@@ -14,7 +14,10 @@ public enum ValidationMethod
 }
 
 public sealed record ValidationGap(string RequirementId, ValidationMethod Method,
-    string EvidenceOrProcedure, string Owner, string Prerequisites, string Details);
+    string EvidenceOrProcedure, string Owner, string Prerequisites, string Details)
+{
+    public IReadOnlyList<string> ValidationTargets { get; init; } = Array.Empty<string>();
+}
 
 public static class ValidationGaps
 {
@@ -23,6 +26,11 @@ public static class ValidationGaps
         "Requirement", "Validation method", "Evidence or procedure", "Owner",
         "Environment / prerequisites", "Gap or waiver details"
     ];
+    private static readonly string[] TargetColumns =
+    [
+        "Requirement", "Validation method", "Evidence or procedure", "Owner",
+        "Validation targets", "Prerequisites", "Gap or waiver details"
+    ];
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().UsePipeTables().Build();
     private static readonly Regex Waiver = new(
         @"^approver:\s*(?<approver>[^;]+);\s*reason:\s*(?<reason>[^;]+);\s*expiry:\s*(?<expiry>\d{4}-\d{2}-\d{2})$",
@@ -30,6 +38,31 @@ public static class ValidationGaps
 
     public static IReadOnlyList<ValidationGap> Validate(string root,
         IEnumerable<string>? sourceRequirementIds = null, DateOnly? today = null)
+        => ValidateCore(root, sourceRequirementIds, null, null, today, allowMissing: false);
+
+    public static IReadOnlyList<ValidationGap> Validate(string root, TargetApplicability applicability,
+        IEnumerable<(string RequirementId, string Target)> sourceLinks, DateOnly? today = null)
+    {
+        ArgumentNullException.ThrowIfNull(applicability);
+        ArgumentNullException.ThrowIfNull(sourceLinks);
+        var links = sourceLinks.ToHashSet();
+        return ValidateCore(root, links.Select(link => link.RequirementId), applicability, links, today,
+            allowMissing: false);
+    }
+
+    public static IReadOnlyList<ValidationGap> ReadForReport(string root, TargetApplicability applicability,
+        IEnumerable<(string RequirementId, string Target)> sourceLinks, DateOnly? today = null)
+    {
+        ArgumentNullException.ThrowIfNull(applicability);
+        ArgumentNullException.ThrowIfNull(sourceLinks);
+        var links = sourceLinks.ToHashSet();
+        return ValidateCore(root, links.Select(link => link.RequirementId), applicability, links, today,
+            allowMissing: true);
+    }
+
+    private static IReadOnlyList<ValidationGap> ValidateCore(string root,
+        IEnumerable<string>? sourceRequirementIds, TargetApplicability? applicability,
+        HashSet<(string RequirementId, string Target)>? sourceLinks, DateOnly? today, bool allowMissing)
     {
         ArgumentNullException.ThrowIfNull(root);
         var active = RequirementDocuments.GetActiveRequirementIds(root);
@@ -67,20 +100,21 @@ public static class ValidationGaps
             var lines = source.AsSpan(table.Span.Start, table.Span.Length).ToString()
                 .Split('\n').Select(line => line.TrimEnd('\r')).ToArray();
             var heading = Cells(lines[0]);
+            var columns = applicability is null ? Columns : TargetColumns;
             if (heading is not null && heading.Length > 0 &&
                 heading[0].Equals("Requirement", StringComparison.Ordinal) &&
-                !heading.SequenceEqual(Columns))
+                !heading.SequenceEqual(columns))
             {
                 throw new InvalidDataException("Validation gaps ledger columns are malformed.");
             }
 
-            if (heading is null || !heading.SequenceEqual(Columns))
+            if (heading is null || !heading.SequenceEqual(columns))
             {
                 continue;
             }
 
             ledgerTables++;
-            if (lines.Length < 2 || Cells(lines[1]) is not { Length: 6 } divider ||
+            if (lines.Length < 2 || Cells(lines[1]) is not { } divider || divider.Length != columns.Length ||
                 divider.Any(cell => !Regex.IsMatch(cell, @"^:?-{3,}:?$")))
             {
                 throw new InvalidDataException("Validation gaps ledger has a malformed table separator.");
@@ -89,26 +123,33 @@ public static class ValidationGaps
             foreach (var line in lines.Skip(2).Where(line => !string.IsNullOrWhiteSpace(line)))
             {
                 var cells = Cells(line);
-                if (cells is not { Length: 6 } || cells.Any(cell => cell.Contains('\n')))
+                if (cells is null || cells.Length != columns.Length || cells.Any(cell => cell.Contains('\n')))
                 {
                     throw new InvalidDataException("Validation gaps ledger has a malformed row.");
                 }
 
-                entries.Add(ParseRow(cells, root, active, annotated, today ?? DateOnly.FromDateTime(DateTime.UtcNow)));
+                entries.Add(ParseRow(cells, root, active, annotated, applicability, sourceLinks, allowMissing,
+                    today ?? DateOnly.FromDateTime(DateTime.UtcNow)));
             }
         }
 
         if (ledgerTables != 1)
         {
-            throw new InvalidDataException("Validation gaps ledger must contain exactly one six-column table.");
+            throw new InvalidDataException("Validation gaps ledger must contain exactly one correctly formatted table.");
         }
 
         foreach (var id in active)
         {
             var rows = entries.Where(entry => entry.RequirementId == id).ToArray();
-            if (rows.Length == 0 || rows.All(entry => entry.Method == ValidationMethod.Missing))
+            if (!allowMissing && (rows.Length == 0 || rows.All(entry => entry.Method == ValidationMethod.Missing)))
             {
                 throw new InvalidDataException($"Requirement {id} has no declared validation method or valid waiver.");
+            }
+            if (!allowMissing && applicability is not null && applicability.Requirements[id].Any(target =>
+                !rows.Any(entry => entry.Method != ValidationMethod.Missing &&
+                    entry.ValidationTargets.Contains(target, StringComparer.Ordinal))))
+            {
+                throw new InvalidDataException($"Requirement {id} has no declared validation method or valid waiver for an applicable target.");
             }
         }
 
@@ -116,13 +157,33 @@ public static class ValidationGaps
     }
 
     private static ValidationGap ParseRow(string[] cells, string root, IReadOnlySet<string> active,
-        IReadOnlySet<string> annotated, DateOnly today)
+        IReadOnlySet<string> annotated, TargetApplicability? applicability,
+        HashSet<(string RequirementId, string Target)>? sourceLinks, bool allowMissing, DateOnly today)
     {
-        var (id, methodText, evidence, owner, prerequisites, details) =
-            (cells[0], cells[1], cells[2], cells[3], cells[4], cells[5]);
+        var (id, methodText, evidence, owner) = (cells[0], cells[1], cells[2], cells[3]);
+        var prerequisites = cells[applicability is null ? 4 : 5];
+        var details = cells[applicability is null ? 5 : 6];
         if (!active.Contains(id))
         {
             throw new InvalidDataException($"Unknown or planned requirement ID in validation gaps ledger: {id}.");
+        }
+        var targets = Array.Empty<string>();
+        if (applicability is not null)
+        {
+            if (!applicability.Requirements.TryGetValue(id, out var applicable))
+            {
+                throw new InvalidDataException($"Requirement {id} has no validation target applicability.");
+            }
+            targets = string.IsNullOrWhiteSpace(cells[4])
+                ? applicable.Order(StringComparer.Ordinal).ToArray()
+                : cells[4].Split(',').Select(static item => item.Trim().Trim('`')).ToArray();
+            if (targets.Length == 0 || targets.Any(target => !ValidationTargets.IsValidId(target) ||
+                    !applicable.Contains(target)) ||
+                targets.Distinct(StringComparer.Ordinal).Count() != targets.Length)
+            {
+                throw new InvalidDataException($"Validation method for {id} has invalid or inapplicable targets.");
+            }
+            Array.Sort(targets, StringComparer.Ordinal);
         }
 
         var method = methodText.ToLowerInvariant() switch
@@ -167,13 +228,14 @@ public static class ValidationGaps
             }
 
             // Source annotations establish coverage, not an outcome; only alternative methods need a local procedure.
-            if (!annotated.Contains(id))
+            if (sourceLinks is null ? !annotated.Contains(id) :
+                targets.Any(target => !sourceLinks.Contains((id, target))))
             {
                 ValidateProcedure(root, evidence, id, method == ValidationMethod.PortableAutomated);
             }
         }
 
-        return new ValidationGap(id, method, evidence, owner, prerequisites, details);
+        return new ValidationGap(id, method, evidence, owner, prerequisites, details) { ValidationTargets = targets };
     }
 
     private static void ValidateProcedure(string root, string evidence, string id, bool requireNonCSharp)

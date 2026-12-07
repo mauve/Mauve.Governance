@@ -14,6 +14,13 @@ Capability, Context, Requirements, Metrics Impact, Verification and Diagrams.
 Each active requirement has a unique `### FEAT-<id>-<requirement>` heading
 with explicit **Acceptance:** and **Security:** evidence. Link its validation
 method in `docs/validation-gaps.md`; a documented test is not proof it ran.
+In `Status`, an optional `**Validation targets:**` line lists comma-separated
+backticked IDs from `docs/validation-targets.md`. Omission means every
+configured target applies. The same optional line under a requirement heading
+selects a subset of the feature's targets; omission inherits the feature's
+targets. Test `ValidationTarget` metadata restricts the feature targets on
+which a test applies; each linked requirement uses the intersection with its
+own targets.
 
 Two optional sections, `Design` then `Implementation Plan`, may appear once
 each between `Requirements` and `Metrics Impact`; no other extra sections are

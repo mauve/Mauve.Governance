@@ -1,8 +1,17 @@
 using Markdig;
 using Markdig.Syntax;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Mauve.Governance.Requirements;
+
+public sealed record TargetApplicability(
+    IReadOnlyDictionary<string, IReadOnlySet<string>> Features,
+    IReadOnlyDictionary<string, IReadOnlySet<string>> Requirements)
+{
+    public IReadOnlyDictionary<string, string> RequirementFeatures { get; init; } =
+        new Dictionary<string, string>(StringComparer.Ordinal);
+}
 
 public static class RequirementDocuments
 {
@@ -30,12 +39,30 @@ public static class RequirementDocuments
             counts.PlannedDocuments, counts.PlannedRequirements);
     }
 
+    public static TargetApplicability GetTargetApplicability(
+        string root, IEnumerable<string> targetIds, bool strictPlanned = false)
+    {
+        ArgumentNullException.ThrowIfNull(targetIds);
+        var targets = new HashSet<string>(targetIds, StringComparer.Ordinal);
+        if (targets.Count == 0 || targets.Any(static id => !ValidationTargets.IsValidId(id)))
+        {
+            throw new InvalidDataException("Validation target catalog is empty or invalid.");
+        }
+        var counts = new Counts { Targets = targets };
+        ValidateCore(root, strictPlanned, counts);
+        return new(counts.FeatureTargets, counts.RequirementTargets) { RequirementFeatures = counts.RequirementFeatures };
+    }
+
     private static readonly string[] MetricLabels =
         ["Instruments", "Emission points", "Tags", "Privacy", "Dashboards", "Tests"];
 
     private sealed class Counts
     {
         public readonly HashSet<string> Declared = new(StringComparer.Ordinal);
+        public readonly Dictionary<string, IReadOnlySet<string>> FeatureTargets = new(StringComparer.Ordinal);
+        public readonly Dictionary<string, IReadOnlySet<string>> RequirementTargets = new(StringComparer.Ordinal);
+        public readonly Dictionary<string, string> RequirementFeatures = new(StringComparer.Ordinal);
+        public HashSet<string>? Targets;
         public int ActiveDocuments;
         public int ActiveRequirements;
         public int PlannedDocuments;
@@ -176,6 +203,17 @@ public static class RequirementDocuments
             }
 
             CheckDeclarations(source, blocks, structural, counts.Declared);
+            var targetDeclarations = counts.Targets is null ? null : ReadTargets(source, blocks, counts.Targets);
+            var targets = targetDeclarations?.Feature;
+            if (!planned && targets is not null)
+            {
+                if (counts.FeatureTargets.TryGetValue(feature, out var existing) &&
+                    !existing.SetEquals(targets))
+                {
+                    throw new InvalidDataException($"Feature {feature} has conflicting validation targets.");
+                }
+                counts.FeatureTargets[feature] = targets;
+            }
 
             if (planned && !blocks.OfType<ParagraphBlock>()
                 .Any(paragraph => ParagraphLines(source, paragraph)
@@ -212,6 +250,12 @@ public static class RequirementDocuments
                 {
                     counts.ActiveRequirements++;
                     active.Add(id);
+                    if (targets is not null)
+                    {
+                        counts.RequirementTargets.Add(id,
+                            targetDeclarations!.Requirements.GetValueOrDefault(index) ?? targets);
+                        counts.RequirementFeatures.Add(id, feature);
+                    }
                 }
 
                 if (planned && !strictPlanned)
@@ -253,6 +297,77 @@ public static class RequirementDocuments
                     : "Active feature document must own a requirement.");
             }
         }
+    }
+
+    private sealed record TargetDeclarations(
+        IReadOnlySet<string> Feature, IReadOnlyDictionary<int, IReadOnlySet<string>> Requirements);
+
+    private static TargetDeclarations ReadTargets(string source, Block[] blocks, HashSet<string> catalog)
+    {
+        const string prefix = "**Validation targets:**";
+        string? featureValue = null;
+        var requirementValues = new Dictionary<int, string>();
+        var section = string.Empty;
+        var requirementIndex = -1;
+        for (var index = 0; index < blocks.Length; index++)
+        {
+            var block = blocks[index];
+            if (block is HeadingBlock { Level: 2 } heading)
+            {
+                section = HeadingText(source, heading);
+                requirementIndex = -1;
+            }
+            else if (block is HeadingBlock { Level: 3 } requirement)
+            {
+                requirementIndex = section == "Requirements" &&
+                    HeadingText(source, requirement).StartsWith("FEAT-", StringComparison.Ordinal) ? index : -1;
+            }
+            else if (block is ParagraphBlock paragraph)
+            {
+                foreach (var line in ParagraphLines(source, paragraph))
+                {
+                    if (!line.StartsWith(prefix, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+                    var value = line[prefix.Length..].Trim();
+                    if (section == "Status" && requirementIndex < 0 && featureValue is null)
+                    {
+                        featureValue = value;
+                    }
+                    else if (section != "Requirements" || requirementIndex < 0 ||
+                        !requirementValues.TryAdd(requirementIndex, value))
+                    {
+                        throw new InvalidDataException(
+                            "Validation targets must occur at most once in Status or under each requirement.");
+                    }
+                }
+            }
+        }
+        var featureTargets = ParseTargets(featureValue, catalog, "Feature");
+        var requirements = requirementValues.ToDictionary(pair => pair.Key,
+            pair => ParseTargets(pair.Value, featureTargets, "Requirement"));
+        return new(featureTargets, requirements);
+    }
+
+    private static IReadOnlySet<string> ParseTargets(string? value, IReadOnlySet<string> allowed, string scope)
+    {
+        if (value is null)
+        {
+            return new HashSet<string>(allowed, StringComparer.Ordinal);
+        }
+        if (!Regex.IsMatch(value, @"\A`[A-Za-z0-9][A-Za-z0-9._-]*`(?:\s*,\s*`[A-Za-z0-9][A-Za-z0-9._-]*`)*\z",
+                RegexOptions.CultureInvariant | RegexOptions.NonBacktracking))
+        {
+            throw new InvalidDataException("Validation targets must be comma-separated backticked IDs.");
+        }
+        var ids = value.Split(',').Select(static item => item.Trim().Trim('`')).ToArray();
+        if (ids.Any(id => !ValidationTargets.IsValidId(id) || !allowed.Contains(id)) ||
+            ids.Distinct(StringComparer.Ordinal).Count() != ids.Length)
+        {
+            throw new InvalidDataException($"{scope} has unknown, inapplicable or duplicate validation targets.");
+        }
+        return new HashSet<string>(ids, StringComparer.Ordinal);
     }
 
     // Instruments and Diagnostics are declared in backticks under bold labels; declarations must be

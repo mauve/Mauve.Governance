@@ -19,4 +19,7 @@ public static class Metadata
     /// public void Checkout() { }
     /// </code></example>
     public const string Requirement = TestMetadata.Requirement;
+
+    /// <summary>The name of a validation target trait; repeat it for distinct targets.</summary>
+    public const string ValidationTarget = TestMetadata.ValidationTarget;
 }

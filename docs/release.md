@@ -4,7 +4,7 @@
 framework adapters together. The current Tool/package-set version is `0.17.0`;
 the Templates library overrides that default through its own
 `GovernanceTemplatesVersion`, currently
-`0.18.0`. The release tag follows the Tool version; the Templates package may
+`0.19.0`. The release tag follows the Tool version; the Templates package may
 use a different version. The latest published version is `0.15.0`. Mauve.Cli
 1.1.0 is available on NuGet.org; the committed locks identify the published
 package hashes. Version 0.15.0 is available on public GitHub Packages
@@ -203,5 +203,9 @@ are local reconciliation only; neither opens a PR.
 feature-document/source/ledger declarations. It is not complete policy
 validation, an analyzer build gate, an observed test-results import, or a
 release-readiness verdict. The editable validation ledger and automated
-TRX report remain separate evidence inputs; a future release-time merger is
-not supplied by the Tool's `evidence test import` command.
+TRX report remain separate evidence inputs; `governance evidence matrix`
+merges them with manual and automated-procedure observations. It is
+report-only by default; the release workflow selects `--verify` to require
+passed or validly waived cells for every configured target. It retains its target catalog, raw
+TRX, procedure observations, source index and matrix; a workflow definition
+is not itself proof of a hosted run.

@@ -143,7 +143,8 @@ directory unless absolute. The old flat command names are not aliases.
 | `repo doctor` | `<root> [--language-version <version>] [--define <symbol>...]` | Report enforced and unavailable capabilities. |
 | `repo upgrade` | `<root>` | Prepare a managed-file update from the trusted release; workflow use requires `GITHUB_OUTPUT`. |
 | `evidence source generate` | `<root> <output> [--check] [--language-version <version>] [--define <symbol>...]` | Generate source-only test traceability. |
-| `evidence test import` | `<trx>... --output <report> [--input <report>]` | Import one or more metadata-bearing TRX runs. |
+| `evidence test import` | `<trx>... --validation-target <id> --output <report> [--input <report>]` | Import metadata-bearing TRX runs for one target. |
+| `evidence matrix` | `<root> --output <report> [--automated <report>] [--manual <report>] [--procedure <report>] [--verify]` | Merge target-scoped evidence; optionally verify passed or waived cells. |
 | `maintainer release notes` | `<root> <tag> [--changelog <path>] [--output <path>]` | Validate a tag and extract its changelog section. |
 | `maintainer release evidence` | `<directory> --cache <path> --manifest <path> --version <version> --name <name> --repository <url>` | Create release license and SPDX evidence. |
 | `maintainer packages verify` | `<directory> <version> <manifest>` | Verify a package set against its manifest. |
@@ -164,6 +165,8 @@ reads runner traits without looking up source, emitting real TRX usable by
 `evidence test import` for MSTest, xUnit v2/v3 and NUnit. The four-framework
 [fixture script](tests/verify-trx-metadata.sh) verifies the observed mapping;
 xUnit v3 uses its VSTest adapter for logger loading.
+The [target-specific runner guide](docs/testing-adapters.md#running-tests-for-a-validation-target)
+shows each framework's commands and explains how to include unannotated tests.
 An [outcome fixture](tests/verify-trx-outcomes.sh) separately verifies real
 parameterized pass/fail, skipped and repeated runs for all four frameworks.
 Skipped and NotExecuted outcomes are recorded but do not contribute to a

@@ -37,6 +37,15 @@ diagnostic codes anywhere in a document. Instrument names and diagnostic
 codes MUST be unique across all active and planned documents; the feature
 documents are the source of truth, so there is no separate catalog.
 
+An optional `**Validation targets:**` line in `Status` lists comma-separated
+backticked IDs from `docs/validation-targets.md`. Omission means all
+configured targets apply. An optional line of the same form beneath an
+individual requirement heading narrows that requirement to a subset of its
+feature's targets; omission inherits the feature's targets. Tests may restrict
+their applicable feature targets with repeatable `ValidationTarget` metadata.
+For each linked requirement, only the intersection with that requirement's
+targets applies.
+
 Two optional extension sections are accepted, each at most once and only
 between `Requirements` and `Metrics Impact`, in this order: `Design`, then
 `Implementation Plan`. No other section names are accepted. `governance

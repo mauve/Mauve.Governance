@@ -6,8 +6,8 @@ It is not manifest-owned and updates must not overwrite your evidence. See the
 [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md)
 and the installed [policy](../governance.md).
 
-| Requirement | Validation method | Evidence or procedure | Owner | Environment / prerequisites | Gap or waiver details |
-| --- | --- | --- | --- | --- | --- |
+| Requirement | Validation method | Evidence or procedure | Owner | Validation targets | Prerequisites | Gap or waiver details |
+| --- | --- | --- | --- | --- | --- | --- |
 
 Use one row per method when a requirement has multiple methods. Classify each
 as **missing**, **manual**, **portable automated**, **environment-gated

@@ -17,7 +17,7 @@
     <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="TemplateKind" />
     <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="RequiresToolVersion" />
     <AdditionalFiles Include="templates/**/*" TemplatePath="%(RecursiveDir)%(Filename)%(Extension)" TemplateKind="managed" />
-    <AdditionalFiles Update="templates/docs/Requirements/README.md;templates/docs/Requirements/Planned/README.md;templates/docs/validation-gaps.md;templates/docs/AGENT_INSTRUCTIONS.md"
+    <AdditionalFiles Update="templates/docs/Requirements/README.md;templates/docs/Requirements/Planned/README.md;templates/docs/validation-gaps.md;templates/docs/validation-targets.md;templates/docs/AGENT_INSTRUCTIONS.md"
                      TemplateKind="scaffold" />
     <AdditionalFiles Update="templates/.config/dotnet-tools.json" RequiresToolVersion="true" />
     <AdditionalFiles Include="history/*.json;bundle.json" />

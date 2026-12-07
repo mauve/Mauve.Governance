@@ -27,6 +27,7 @@ internal sealed partial class RepoCommand
 [CliCommand("evidence", Description = "Generate source traceability and import test-run evidence.")]
 [CliChild<SourceCommand>]
 [CliChild<TestEvidenceCommand>]
+[CliChild<ValidationMatrixCommand>]
 internal sealed partial class EvidenceCommand
 {
 }
