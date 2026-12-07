@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <GovernanceVersion Condition="'$(GovernanceVersion)' == ''">0.17.0</GovernanceVersion>
-    <GovernanceTemplatesVersion Condition="'$(GovernanceTemplatesVersion)' == ''">0.19.0</GovernanceTemplatesVersion>
+    <GovernanceTemplatesVersion Condition="'$(GovernanceTemplatesVersion)' == ''">0.20.0</GovernanceTemplatesVersion>
     <Version>$(GovernanceVersion)</Version>
     <Authors>mauve</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -11,6 +11,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageReleaseNotes>https://github.com/mauve/Mauve.Governance/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <PackageTags>governance;repository;testing</PackageTags>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

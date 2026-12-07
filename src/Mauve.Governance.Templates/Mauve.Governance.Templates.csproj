@@ -2,9 +2,10 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
+    <Description>Internal template assets used by Mauve.Governance.Tool. Not a supported direct-reference package.</Description>
+    <PackageTags>governance;templates;internal</PackageTags>
     <Version>$(GovernanceTemplatesVersion)</Version>
     <PackageVersion>$(GovernanceTemplatesVersion)</PackageVersion>
-    <Description>Reviewed template bundles for Mauve.Governance.Tool. Implementation package, not a supported public API.</Description>
     <DefaultItemExcludes>$(DefaultItemExcludes);templates/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>

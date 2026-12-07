@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
     <IsAotCompatible>true</IsAotCompatible>
     <PackageId>Mauve.Governance.Requirements</PackageId>
+    <Description>Validate Mauve.Governance feature documents and validation metadata.</Description>
+    <PackageTags>governance;requirements;markdown;validation</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Mauve.Governance.Requirements.Tests" />

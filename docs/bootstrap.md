@@ -1,266 +1,62 @@
-# Enroll or update a repository
+# Enroll a repository
 
-The [Mauve.Governance Policy](governance.md) is authoritative in this
-repository. Consumer-facing policy, skills, agents and
-workflows installed by the tool originate from embedded `src/Mauve.Governance.Templates/templates/`
-assets, including `.editorconfig`, `AGENTS.md`, `governance.md` and
-`style-guide.md`. These are **managed copies: do not edit
-them directly**. Propose
-changes to their templates and the original policy source here; add
-consumer-specific rules in separate unmanaged files. The Governance root
-itself is enrolled as a consumer: its `governance.md`, `style-guide.md` and
-`docs/governance.md` are generated from templates. Its root README and
-feature documents remain authored in place. The [profile reference](profiles.md) specifies
-what each supported profile does and does not enforce.
+Enrollment adds the selected Mauve.Governance bundle to a repository. The
+Tool records which files it owns so later updates can check or replace those
+files without adopting or overwriting unrelated files.
 
-The Tool also creates starter `docs/Requirements/README.md`,
-`docs/Requirements/Planned/README.md` and `docs/validation-gaps.md`
-from templates when missing. Unlike managed files, these are editable
-repository documents: the Tool never takes ownership of or overwrites
-existing content. The extension drafting guide at `docs/Policies/README.md`
-is managed; write individual `POL-*.md` extensions beside it.
+## Before you start
 
-| Authored template | Installed here | Ownership |
-| --- | --- | --- |
-| `src/Mauve.Governance.Templates/templates/governance.md` | `governance.md` | Managed consumer policy. |
-| `src/Mauve.Governance.Templates/templates/docs/governance.md` | `docs/governance.md` | Managed copy of the canonical policy; edit the template, not this copy. |
-| `src/Mauve.Governance.Templates/templates/style-guide.md` | `style-guide.md` | Managed style guide. |
-| `src/Mauve.Governance.Templates/templates/docs/Policies/README.md` | `docs/Policies/README.md` | Managed drafting guide; matches its template. |
-| `src/Mauve.Governance.Templates/templates/docs/Requirements/README.md` | `docs/Requirements/README.md` | Editable starter, expanded here for this repository. |
-| `src/Mauve.Governance.Templates/templates/docs/Requirements/Planned/README.md` | `docs/Requirements/Planned/README.md` | Editable starter, expanded here for this repository. |
-| `src/Mauve.Governance.Templates/templates/docs/validation-gaps.md` | `docs/validation-gaps.md` | Editable starter with this repository's requirement rows. |
-| `src/Mauve.Governance.Templates/templates/docs/AGENT_INSTRUCTIONS.md` | `docs/AGENT_INSTRUCTIONS.md` | Editable repository-owned agent instructions, linked from the managed `AGENTS.md`; `validate` requires it to exist. |
+1. Install a Tool version that is available from a package feed you trust.
+   The [release guide](release.md) explains how to check availability.
+2. Choose `core` or `core-requirements`. See
+   [what each profile checks](profiles.md).
+3. Use the exact Templates bundle version supported by that Tool release.
+   The Tool and Templates versions are separate.
 
-## Local-first bootstrap and consumer verification
+## Preview and enroll
 
-No public Governance NuGet release or hosted consumer run is currently
-verified. For local verification, pack the Tool and its Governance
-dependencies from this checkout:
+Preview the files that enrollment would create:
 
 ```sh
-mkdir -p artifacts/local-feed
-dotnet pack src/Mauve.Governance.TestResults -c Release -o artifacts/local-feed
-dotnet pack src/Mauve.Governance.Traceability -c Release -o artifacts/local-feed
-dotnet pack src/Mauve.Governance.Requirements -c Release -o artifacts/local-feed
-dotnet pack src/Mauve.Governance.Templates -c Release -o artifacts/local-feed
-dotnet pack src/Mauve.Governance.Testing -c Release -o artifacts/local-feed
-dotnet pack src/Mauve.Governance.Testing.MSTest -c Release -o artifacts/local-feed
-dotnet pack src/Mauve.Governance.Testing.Analyzers -c Release -o artifacts/local-feed
-dotnet pack src/Mauve.Governance.Logging.Analyzers -c Release -o artifacts/local-feed
-dotnet pack src/Mauve.Governance.Testing.TrxLogger -c Release -o artifacts/local-feed
-dotnet pack src/Mauve.Governance.Tool -c Release -o artifacts/local-feed
+governance repo init . --profile core \
+  --bundle-version <bundle-version> --check
 ```
 
-Configure NuGet so Governance packages can only resolve from that feed and
-third-party dependencies resolve from NuGet.org. NuGet may use cached
-packages without applying source mapping, so also point `NUGET_PACKAGES` (or
-`globalPackagesFolder`) at a fresh consumer-local directory:
-
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-  <packageSources>
-    <clear />
-    <add key="governance-local" value="/absolute/path/to/artifacts/local-feed" />
-    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-  </packageSources>
-  <packageSourceMapping>
-    <packageSource key="governance-local">
-      <package pattern="Mauve.Governance.*" />
-    </packageSource>
-    <packageSource key="nuget.org">
-      <package pattern="*" />
-    </packageSource>
-  </packageSourceMapping>
-</configuration>
-```
-
-`Directory.Build.props` defines Tool/package-set version `0.17.0` and separate
-Templates version `0.18.0`. The ownership manifest records the Templates
-`BundleVersion` and rendering `ToolVersion`; the local tool manifest pins the
-Tool, not the bundle. Override `GovernanceVersion` and
-`GovernanceTemplatesVersion` consistently during restore/build/pack.
-The 0.15.0 package is the latest published version and does not provide the
-new command tree. After Governance 0.17.0 is published, use:
+Review the preview, then run the same command without `--check`:
 
 ```sh
-export NUGET_PACKAGES="$PWD/artifacts/local-governance-cache-$$"
-mkdir "$NUGET_PACKAGES"
-dotnet tool install Mauve.Governance.Tool --version 0.17.0 \
-  --tool-path "$HOME/.dotnet/tools/governance-local" \
-  --configfile /path/to/NuGet.Config
-"$HOME/.dotnet/tools/governance-local/governance" repo init \
-  /path/to/your/repository --profile core --bundle-version 0.18.0
-"$HOME/.dotnet/tools/governance-local/governance" repo validate \
-  /path/to/your/repository
+governance repo init . --profile core \
+  --bundle-version <bundle-version>
 ```
 
-After `init` has installed the consumer's pinned tool manifest, verify that
-it restores from the same feed/cache mapping:
+Replace `.` with the repository path if you are running the command
+elsewhere. Use `core-requirements` if the repository must keep the required
+feature-lifecycle documents.
+
+Enrollment stops if a managed path already contains a file that Governance
+does not own. Review that collision rather than moving it into the manifest.
+After enrollment, inspect the changes and run:
 
 ```sh
-cd /path/to/your/repository
-dotnet tool restore --configfile /path/to/NuGet.Config
-dotnet tool run governance -- repo validate .
+governance repo validate .
 ```
 
-If no feed publishes the pinned tool, a consumer can instead run the Tool
-from a Governance checkout, using that checkout's pinned SDK; the pinned
-tool manifest then cannot restore, so keep hosted validation disabled:
+Validation checks the selected profile. It is not a full policy audit and
+does not build all consumer projects or prove that tests ran.
+
+## Update managed files
+
+Check for changes before applying them:
 
 ```sh
-dotnet run --project /path/to/Mauve.Governance/src/Mauve.Governance.Tool \
-  -f net11.0 -c Release -- repo validate /path/to/your/repository
+governance repo update . --check
+governance repo update . --apply
 ```
 
-`repo init --profile core-requirements` creates any missing
-`docs/Requirements/README.md`, `docs/Requirements/Planned/README.md` and
-`docs/validation-gaps.md` starters and never overwrites existing files. If
-feature documents already exist without both lifecycle READMEs, add the
-READMEs first so the documents are validated before enrollment. Review the
-generated ownership manifest and diff, and keep editable feature documents
-and `docs/validation-gaps.md` outside Governance ownership.
+`--apply` changes only manifest-owned files. Review the resulting diff and
+submit it through your normal pull-request process. This local command does
+not open a pull request. The hosted updater is opt-in and its hosted behavior
+must be verified separately.
 
-`governance repo validate` also prints planned-work counts; these are design
-backlog, not coverage. Add `--strict-planned` to apply the active section and
-per-requirement Security/Acceptance checks to `Planned/` documents (planned
-documents still carry no evidence or traceability).
-
-The managed `.editorconfig` must not be edited. Consumers tighten severities
-in their own files: a `.globalconfig` (`is_global = true`) or a nested
-`.editorconfig` in a subdirectory (nested files override parent settings),
-plus project properties such as `TreatWarningsAsErrors`.
-
-Run the end-to-end synthetic local package consumer from this repository:
-
-```sh
-bash tests/verify-local-consumer.sh
-```
-
-It packs locally, installs the exact Tool from an isolated local feed and
-cache, creates fresh `core` and `core-requirements` MSTest consumers, runs
-the packaged analyzer/adapter/TRX logger, imports real TRX, generates
-source-only traceability, checks update no-ops, checks editable-file
-preservation, and checks negative metadata and logging diagnostics.
-Third-party packages still come from NuGet.org. This synthetic fixture is
-not acceptance evidence from a product consumer or a hosted run.
-
-The Tool targets .NET 10 and 11. The MSTest metadata adapter and TRX logger
-target .NET 10; consumers using those packages must target `net10.0` and have
-the .NET 10 SDK/runtime. The analyzers target `netstandard2.0`, but no earlier
-consumer framework is validated by this end-to-end check. The repository
-workflow provisions the baseline .NET 10 SDK/runtime `10.0.404` and then the
-consumer SDK pinned in `global.json`. Add
-`Mauve.Governance.Testing.Analyzers` and the framework adapter to the test
-project; add `Mauve.Governance.Logging.Analyzers` where logging analysis is
-wanted. The package carries Tool assets for both .NET 10 and 11, but this
-end-to-end consumer fixture exercises MSTest on .NET 10 only. The `.editorconfig`
-only configures diagnostics: the consumer must require its own project build
-to enforce them.
-
-The package-reference pattern used by the local MSTest consumer is:
-
-```xml
-<ItemGroup>
-  <PackageReference Include="MSTest" Version="4.5.1" />
-  <PackageReference Include="Mauve.Governance.Testing.MSTest" Version="0.15.0" />
-  <PackageReference Include="Mauve.Governance.Testing.Analyzers" Version="0.15.0" />
-  <PackageReference Include="Mauve.Governance.Logging.Analyzers" Version="0.15.0" />
-  <PackageReference Include="Mauve.Governance.Testing.TrxLogger" Version="0.15.0" />
-</ItemGroup>
-```
-
-After annotating and running a test, execute the runner logger and evidence
-import in the consumer:
-
-```sh
-dotnet test tests/Your.Tests.csproj --logger governance-trx \
-  --results-directory TestResults
-"$HOME/.dotnet/tools/governance-local/governance" evidence test import \
-  TestResults/governance-<run-id>.trx \
-  --validation-target portable --output artifacts/test-evidence.json
-"$HOME/.dotnet/tools/governance-local/governance" evidence source generate . \
-  artifacts/traceability.json
-```
-
-TRX evidence describes observed outcomes. Generated traceability is
-source-only and is not execution evidence. `governance evidence matrix`
-produces a report by default; add `--verify` to require passed or validly
-waived requirement and feature cells for all configured targets. Verify the actual chosen
-consumer's framework, analyzers, restore sources, diagnostics and required
-gates separately before claiming product readiness.
-
-## Published/hosted bootstrap
-
-GitHub Packages hosts the public 0.15.0 packages at
-`https://nuget.pkg.github.com/mauve/index.json`. Configure an authenticated
-source and install the exact `Mauve.Governance.Tool` version using the same
-`init --check`, review and `validate` sequence described above. NuGet.org
-staging is not a restore feed; its staged packages must be promoted before a
-NuGet.org restore can use them. Version 0.15.0 is available on NuGet.org; a
-hosted consumer restore remains unverified.
-
-Hosted NuGet-dependent policy checks are disabled unless the Actions variable
-`GOVERNANCE_HOSTED_ENABLED` is exactly `true`. Update PR automation is
-disabled unless `GOVERNANCE_RELEASE_UPDATES_ENABLED` is exactly `true`;
-neither opt-in makes an unpublished package or unverified App operational.
-Do not configure or advertise scheduled update PR automation until the
-release workflow, GitHub App permissions and a hosted update run have been
-verified.
-
-## Existing Governance installation
-
-Use a trusted newer tool to run `governance repo update <repository>
---check`, then `--apply` in a review branch. Known 0.2.0-0.15.0
-ownership manifests migrate to the current bundle; edited *owned* files
-are replaced in the proposed diff, while any file absent from the old
-manifest remains outside Governance ownership. An unknown schema, an
-unsupported version, unexpected owned hashes or an unmanaged path
-collision blocks migration. Move or reconcile such files explicitly
-before trying again; do not delete consumer material automatically.
-
-For an existing six-column `docs/validation-gaps.md`, insert a
-`Validation targets` column before `Prerequisites` and rename the former
-`Environment / prerequisites` column to `Prerequisites`. Leave the new
-column empty for all targets applicable to the requirement, or list its
-configured target IDs. Updates preserve the editable ledger, so this
-migration must be reviewed and made by the consumer before validation.
-Schema-1 and schema-2 test evidence must be reimported from the original
-governance-logger TRX with the correct `--validation-target` to create
-identity-bearing schema-3 evidence for the completeness matrix.
-
-An ungoverned repository has no update workflow or ownership manifest.
-No central release can reach it by itself: use the local `init` path above.
-`update --check` and `update --apply` reconcile an installed version and
-change local files only; they never open a PR. Release discovery and
-automated update PRs are deferred pending a verified published feed and
-authorized hosted execution. The former `.mauve-governance/update.sh` is
-retired: migrations
-remove it only when a previous manifest records its ownership.
-
-## Feature lifecycle and scope
-
-Keep active features under `docs/Requirements/` and proposed work under
-`docs/Requirements/Planned/`, following the
-[feature lifecycle](Requirements/README.md). Feature documents are
-consumer-authored, never overwritten by template reconciliation. The
-reusable `Mauve.Governance.Requirements` library validates the document
-structure used by the Tool; a Markdown heading inside a code block is
-not a policy section. .NET repositories should adopt Central Package
-Management and committed lock files. The current `core` gate checks
-managed-file integrity, present feature-document structure and
-active-requirement/source/ledger declarations; it is **not** the full
-policy or observed evidence gate. For run
-evidence use metadata-bearing TRX and `governance evidence test import`, not the
-source-only traceability index.
-
-The copied `.editorconfig` sets the logging and test-metadata analyzer
-diagnostics to errors, but the `core` workflow does not install the analyzer
-package or build projects. .NET consumers that need enforcement must install
-`Mauve.Governance.Logging.Analyzers` in their projects and require a build
-in CI. The distributed style guide is advisory; it does not add a formatting
-gate.
-
-Publishing the tool package and release assets, hosting the GitHub App,
-and protecting the consumer's required checks are external prerequisites;
-the repository currently has no verified public release or hosted PR run.
+For framework contributors who need to test an unpublished Tool and bundle,
+see the [local consumer procedure](contributing/local-consumer.md).

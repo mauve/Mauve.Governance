@@ -4,5 +4,7 @@
     <LangVersion>latest</LangVersion>
     <IsPackable>true</IsPackable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Shared metadata keys and attributes for Mauve.Governance test adapters.</Description>
+    <PackageTags>governance;testing;metadata</PackageTags>
   </PropertyGroup>
 </Project>

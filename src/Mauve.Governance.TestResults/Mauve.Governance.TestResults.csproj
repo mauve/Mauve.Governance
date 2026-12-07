@@ -5,6 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackageId>Mauve.Governance.TestResults</PackageId>
+    <Description>Read and merge test-run evidence from metadata-bearing TRX files.</Description>
+    <PackageTags>governance;testing;trx;evidence</PackageTags>
   </PropertyGroup>
 
 </Project>

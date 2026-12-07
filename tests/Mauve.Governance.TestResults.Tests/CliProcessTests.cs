@@ -46,13 +46,13 @@ public sealed class CliProcessTests
     {
         (string[] Path, string[] HelpText)[] commands =
         [
-            (["repo", "init"], ["<root>", "Repository directory to enroll.", "--profile", "Policy profile: core or core-requirements.", "--bundle-version", "Exact current governance bundle version to install.", "--check", "Preview enrollment without writing files."]),
+            (["repo", "init"], ["<root>", "Repository directory to enroll.", "--profile", "Policy profile: core or core-requirements.", "--bundle-version", "Exact bundle version supported by this Tool.", "--check", "Preview enrollment without writing files."]),
             (["repo", "update"], ["<root>", "Enrolled repository directory to reconcile.", "--check", "Report pending changes without writing; excludes --apply.", "--apply", "Apply changes to owned files; excludes --check."]),
-            (["repo", "validate"], ["<root>", "Enrolled repository directory to validate.", "--strict-planned", "Apply active-document checks to Planned documents.", "--language-version", "Override the C# language version inferred from project files.", "--define", "Add a C# preprocessor symbol; may be supplied more than once."]),
-            (["repo", "doctor"], ["<root>", "Enrolled repository directory to diagnose.", "--language-version", "Override the C# language version inferred from project files.", "--define", "Add a C# preprocessor symbol; may be supplied more than once."]),
+            (["repo", "validate"], ["<root>", "Enrolled repository directory to validate.", "--strict-planned", "Apply active-document checks to Planned documents.", "--language-version", "Use this C# language version instead of the project setting.", "--define", "Add a C# preprocessor symbol. Use this option more than once to add multiple symbols."]),
+            (["repo", "doctor"], ["<root>", "Enrolled repository to inspect.", "--language-version", "Use this C# language version instead of the project setting.", "--define", "Add a C# preprocessor symbol. Use this option more than once to add multiple symbols."]),
             (["repo", "upgrade"], ["<root>", "Enrolled Git repository to update from a trusted release."]),
-            (["evidence", "source", "generate"], ["<root>", "Source directory to scan for test metadata.", "<output>", "Path to the generated source-only JSON index.", "--check", "Compare with the existing index without writing.", "--language-version", "Override the C# language version inferred from project files.", "--define", "Add a C# preprocessor symbol; may be supplied more than once."]),
-            (["evidence", "test", "import"], ["<trx...>", "One or more metadata-bearing TRX run files to import.", "--input", "Existing evidence report to extend.", "--validation-target", "--root", "--output", "Path for the versioned JSON evidence report."]),
+            (["evidence", "source", "generate"], ["<root>", "Source directory to scan for test metadata.", "<output>", "Path to the generated source-only JSON index.", "--check", "Compare with the existing index without writing.", "--language-version", "Use this C# language version instead of the project setting.", "--define", "Add a C# preprocessor symbol. Use this option more than once to add multiple symbols."]),
+            (["evidence", "test", "import"], ["<trx...>", "One or more metadata-bearing TRX run files to import.", "--input", "Existing evidence report to extend.", "--validation-target", "Configured target where every supplied TRX file was run.", "--root", "--output", "Path for the versioned JSON evidence report."]),
             (["evidence", "matrix"], ["<root>", "--automated", "--manual", "--procedure", "--output", "--verify", "--define", "--language-version"]),
             (["maintainer", "release", "notes"], ["<root>", "Repository containing the annotated release tag and changelog.", "<tag>", "Annotated SemVer release tag, for example v0.16.0.", "--changelog", "Path to the Keep a Changelog document (default: CHANGELOG.md).", "--output", "Path to write the selected release notes."]),
             (["maintainer", "release", "evidence"], ["<directory>", "Release directory containing packages and dependency reports.", "--cache", "NuGet global packages directory used by the restore.", "--manifest", "Package manifest describing the release package IDs.", "--version", "Exact release package version.", "--name", "Human-readable release name.", "--repository", "HTTPS repository URL used as the SPDX namespace."]),
@@ -69,6 +69,38 @@ public sealed class CliProcessTests
                 Assert.Contains(expected, text);
             }
         }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-07")]
+    [Trait("Requirement", "FEAT-07-001")]
+    public void Cli_reference_lists_each_command_with_its_current_syntax()
+    {
+        var path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../docs/cli.md"));
+        var reference = File.ReadAllText(path);
+        string[] entries =
+        [
+            "| `repo init` | `<root> --profile <name> --bundle-version <version> [--check]` |",
+            "| `repo update` | `<root> (--check \\| --apply)` |",
+            "| `repo validate` | `<root> [--strict-planned] [--language-version <version>] [--define <symbol>...]` |",
+            "| `repo doctor` | `<root> [--language-version <version>] [--define <symbol>...]` |",
+            "| `repo upgrade` | `<root>` |",
+            "| `evidence source generate` | `<root> <output> [--check] [--language-version <version>] [--define <symbol>...]` |",
+            "| `evidence test import` | `<trx>... --validation-target <id> --output <report> [--input <report>]` |",
+            "| `evidence matrix` | `<root> --output <report> [--automated <report>] [--manual <report>] [--procedure <report>] [--verify]` |",
+            "| `maintainer release notes` | `<root> <tag> [--changelog <path>] [--output <path>]` |",
+            "| `maintainer release evidence` | `<directory> --cache <path> --manifest <path> --version <version> --name <name> --repository <url>` |",
+            "| `maintainer packages verify` | `<directory> <version> <manifest>` |"
+        ];
+
+        foreach (var entry in entries)
+        {
+            Assert.Contains(entry, reference);
+        }
+
+        Assert.Contains("not full policy validation", reference);
+        Assert.Contains("report-only", reference);
+        Assert.Contains("does not run tests", reference);
     }
 
     [Fact]

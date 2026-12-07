@@ -13,11 +13,19 @@ versions follow [Semantic Versioning](https://semver.org/).
   requirement conflicts, lifecycle format, implementation and test coverage,
   removals, truthful evidence and wording that requires continuous updates;
   they do not enable automatic review rules.
+- Copilot pull-request review guidance for changelog entries and source-first
+  synchronization of managed template assets.
 
 ### Changed
 
-- Advance the Templates bundle to 0.18.0 while retaining Tool 0.17.0; preserve
+- Advance the Templates bundle to 0.20.0 while retaining Tool 0.17.0; preserve
   reviewed 0.17.0 ownership hashes and rendering Tool identity for migration.
+- Reorganize user documentation in plain English, separate it from contributor
+  guidance, and add package-specific READMEs and an end-to-end example.
+- Clarify profile selection, package availability versus hosted consumer
+  verification, and the CLI reference and help text.
+- Move each package's description and tags into its project file while
+  preserving the evaluated package metadata.
 
 ## [0.17.0] - 2026-12-05
 

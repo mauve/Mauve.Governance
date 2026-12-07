@@ -4,6 +4,8 @@
     <LangVersion>latest</LangVersion>
     <IsPackable>true</IsPackable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Mauve.Governance feature and requirement metadata attributes for xUnit v2.</Description>
+    <PackageTags>governance;testing;xunit;metadata</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit" />

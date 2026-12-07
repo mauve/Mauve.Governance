@@ -1,76 +1,64 @@
-# Validation targets
+# Validation targets and evidence matrices
 
-This editable catalog names the targets in which validation is required.
-`portable` is required. Add a row for each other target; names are independent
-and do not imply that one target satisfies another.
+A validation target names the environment where a check must run. Examples
+include a portable test run, a specific .NET runtime, or a cloud environment.
+A target is a requirement for validation; it does not provision that
+environment or prove a test ran there.
+
+## Configure targets
+
+Edit `docs/validation-targets.md` in the consumer repository. Keep the
+required `portable` target, then add a row for each other required target.
+For example, add an `azure` target with a description of the check and its
+required test subscription and credentials. Target names are identifiers;
+two names do not mean the same environment.
 
 | Target | Description | Prerequisites |
 | --- | --- | --- |
 | portable | Portable automated validation | No privileged or external environment |
 
-Add rows for other required targets, for example `dotnet11-aot` or `azure`.
-Features may name a subset in their `Status` section:
+In a feature document, an optional `**Validation targets:**` line selects
+which configured targets apply. Without it, every configured target applies.
+An individual requirement can narrow its feature's target list in the same
+way.
 
-```md
-**Validation targets:** `portable`, `azure`
-```
+Tests can use repeatable `ValidationTarget` metadata to apply to selected
+targets. Tests without target metadata apply to every target that applies to
+their feature. Ledger rows can list specific targets; an empty target cell
+means all targets that apply to that requirement.
 
-Omission means all configured targets. Under an individual requirement
-heading, the same declaration selects a subset of the feature's targets;
-omitting it inherits the feature's targets:
+## Run tests and import their reports
 
-```md
-### FEAT-Example-001 - Azure behavior
-**Validation targets:** `azure`
-```
-
-Tests may use repeatable `ValidationTarget` metadata; omission means all
-targets applicable to the owning feature. A test linked to multiple
-requirements contributes only where its own and each requirement's targets
-intersect. Ledger rows list comma-separated target IDs from the requirement's
-targets, or leave the cell empty to apply to all of that requirement's targets.
-
-See [running tests for a validation target](testing-adapters.md#running-tests-for-a-validation-target)
-for MSTest, xUnit v2, xUnit v3 and NUnit commands, including how to include
-tests without explicit target metadata.
-
-Import each set of TRX files with the actual run target:
+Run each test on the actual target environment. Use the Governance TRX
+logger to preserve test metadata, then import the emitted TRX with that
+target's ID:
 
 ```sh
-governance evidence test import TestResults/run.trx \
-  --validation-target portable --output artifacts/portable.json
-governance evidence matrix . --automated artifacts/portable.json \
-  --manual artifacts/manual.json --output artifacts/matrix.json --verify
+dotnet test path/to/Tests.csproj --logger governance-trx \
+  --results-directory TestResults/portable
+
+governance evidence test import TestResults/portable/governance-run.trx \
+  --root . --validation-target portable \
+  --output artifacts/portable.json
 ```
 
-When test compilation uses additional C# preprocessor symbols or a language
-version override, pass the same `--define` and `--language-version` options to
-`governance evidence matrix` so its source completeness scan includes the
-applicable tests. `--define` may be supplied more than once.
+Use the TRX path written by your test run. Do not select a target based only
+on the report filename. Import runs from other targets into separate evidence
+reports or merge them with `--input`.
 
-For a second configured target, run the applicable tests in that target's
-actual environment and import their TRX separately. Download the reports into
-the reporting job before merging them:
+An exact test filter selects only tests that explicitly name that target.
+It does not include tests without target metadata. Run applicable untagged
+tests separately without the filter. A filter that discovers no tests is
+not a passing result.
 
-```sh
-governance evidence test import TestResults/dotnet11/run.trx \
-  --validation-target dotnet11 --output artifacts/dotnet11.json
-governance evidence matrix . --automated artifacts/portable.json \
-  --automated artifacts/dotnet11.json --output artifacts/matrix.json
-```
+For source completeness checks that use additional C# preprocessor symbols
+or a language-version override, pass the same `--define` or
+`--language-version` values to `governance evidence matrix`.
 
-In GitHub Actions, retain each job's raw TRX and evidence report with
-`actions/upload-artifact`, then use `actions/download-artifact` in the
-reporting job before running the merge. The repository owns provisioning and
-selection for each target; a report filename does not attest the environment.
+## Add manual or procedure evidence
 
-Each TRX batch must have run on the specified target and come from the
-`governance-trx` logger. The importer produces schema-3 reports containing
-runner identities. Schema-1 and schema-2 reports remain readable through the
-library but must be reimported from their original TRX files for this matrix.
-
-Manual evidence is versioned JSON. Each observation needs a unique ID and
-must match a manual procedure in the ledger:
+Manual checks and supported non-C# procedures can be recorded as versioned
+JSON observations. For example:
 
 ```json
 {
@@ -89,62 +77,54 @@ must match a manual procedure in the ledger:
 }
 ```
 
-Automated non-C# procedures listed in the ledger use separate observations:
+The observation must match an applicable manual procedure in the editable
+`docs/validation-gaps.md` ledger. Automated procedure observations use the
+same report format and must match a procedure listed in an applicable
+automated ledger row. A declared procedure is not itself a run observation.
 
-```json
-{
-  "schemaVersion": 1,
-  "observations": [{
-    "id": "job-123-check",
-    "requirement": "FEAT-Example-001",
-    "validationTarget": "portable",
-    "procedure": "tests/check.sh",
-    "timestamp": "2026-01-01T12:00:00Z",
-    "artifact": "https://example.test/actions/runs/123",
-    "outcome": "Passed",
-    "producer": "CI"
-  }]
-}
+## Build and verify a matrix
+
+The matrix combines the configured targets, feature applicability, validation
+ledger, source declarations, and supplied automated or manual observations:
+
+```sh
+governance evidence matrix . \
+  --automated artifacts/portable.json \
+  --manual artifacts/manual.json \
+  --output artifacts/matrix.json
 ```
 
-Supply these files with repeatable `--procedure` options. The procedure must
-match a normalized repository-relative path in an applicable automated ledger
-row; a declared path is not a run observation.
+The command is report-only by default. Add `--verify` to fail unless every
+configured target is represented and every applicable requirement-target
+cell is `Passed` or validly `Waived`:
 
-Outcomes are `Passed`, `Failed`, `Skipped`, `NotExecuted`, `Unavailable`,
-or `Other`. The matrix is report-only by default. With `--verify`, it writes
-the matrix then exits nonzero unless every configured target is represented
-and every applicable requirement and feature target is `Passed` or `Waived`.
-An empty matrix fails verification. A valid waiver is approved, owned and
-unexpired; it accepts the requirement-target gap, not a passing test result.
-Observed failed, mixed, unavailable or indeterminate results take precedence
-over a waiver. A waiver applies to the whole requirement-target cell, so
-review its retained missing tests and methods as well as its stated reason.
-This option can be made a required CI check.
-It compares each requirement-target cell with its applicable source tests;
-unannotated tests are expected on every applicable feature target. A test
-linked to multiple requirements contributes independently to each.
-The matrix contains cells only for applicable requirement-target pairs; a
-feature target with no applicable requirements is `NotObserved`, not passed.
-Skipped results do not satisfy an expected test, and a later pass does not
-erase a failure. `testCompleteness` lists expected, observed, missing, dynamic
-and unmatched test identities. `missingProcedures` lists unobserved automated
-procedures. `Incomplete` means some required evidence is still missing.
+```sh
+governance evidence matrix . \
+  --automated artifacts/portable.json \
+  --manual artifacts/manual.json \
+  --output artifacts/matrix.json \
+  --verify
+```
 
-Dynamic or undetermined data requires a non-neutral method observation; the
-report lists those cases because the full runtime data set cannot be proven
-from source. Static rows require exact case matching: currently integer and
-Boolean literals are supported for all four runners, and short ASCII
-strings and null for xUnit v2/v3. For single-ASCII-string xUnit v2 cases, the
-supported VSTest adapter's exact case ID also permits long string arguments,
-including truncated displays. This requires assembly and executor metadata
-from the original Governance TRX; reimport older schema-3 reports to retain
-it. Inline rows mixed with dynamic data remain
-unmatched because a runner may render both sources identically. Other literals,
-custom display names, ambiguous
-renderings and unrecognized runner identity conventions remain unobserved
-rather than being inferred from counts. Overloaded source tests with the same
-runner identity are rejected. The source index is not runner discovery and
-cannot establish that dynamically generated or otherwise unrecognized tests
-were inventoried. Review those limitations and the actual runner artifacts
-before interpreting a pass as exhaustive evidence.
+A waiver accepts a gap for one requirement and target; it is not a passing
+test. It must have an approver, owner, reason, and expiry. A failure,
+unavailable result, or conflicting observation is not hidden by a waiver.
+Skipped results do not satisfy a required test, and a later pass does not
+erase an earlier failure.
+
+## Limits to keep in mind
+
+- An evidence report records what its input files say. It is not a signed
+  attestation of the machine, identity, or protected environment that
+  produced them.
+- The source index describes declared tests. It cannot establish that the
+  runner discovered or executed them.
+- Dynamic test data and some runner-specific parameterized identities cannot
+  be matched completely from source. Review unmatched cases and runner
+  artifacts before treating a matrix as exhaustive.
+- The matrix contains only requirement-target combinations that apply. A
+  target with no applicable requirement is `NotObserved`, not passed.
+- Without `--verify`, the matrix is a report and does not fail a build.
+
+See the [test metadata guide](testing-adapters.md) for adapter and logger
+setup, and the [traceability guide](traceability.md) for source declarations.

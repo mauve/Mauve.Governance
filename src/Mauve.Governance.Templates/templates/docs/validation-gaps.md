@@ -1,30 +1,35 @@
-# Validation gaps and requirement evidence
+# Validation methods and gaps
 
-This editable ledger starts from a Mauve.Governance template; add a row for
-**every active requirement** in `docs/Requirements/`, even when all tests pass.
-It is not manifest-owned and updates must not overwrite your evidence. See the
-[original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md)
-and the installed [policy](../governance.md).
+This editable ledger lists how each active requirement is checked. Add at
+least one row for **every active requirement** in `docs/Requirements/`,
+including requirements with automated tests. This file is yours to edit;
+bundle updates do not overwrite it.
+
+The ledger describes validation methods. It does not record that a test ran
+or passed. Use test-run reports and the evidence matrix to review actual
+outcomes. Follow the [installed Governance policy](../governance.md).
 
 | Requirement | Validation method | Evidence or procedure | Owner | Validation targets | Prerequisites | Gap or waiver details |
 | --- | --- | --- | --- | --- | --- | --- |
 
-Use one row per method when a requirement has multiple methods. Classify each
-as **missing**, **manual**, **portable automated**, **environment-gated
-automated**, or **waived**. List comma-separated target IDs applicable to the
-requirement, or leave the target cell empty for all its applicable targets.
-Link the test or manual procedure, name gated
-prerequisites, and record the actual evidence separately from the intended
-method. A waiver needs an approver, owner, reason and expiry; it is not a pass.
-a missing or unavailable test is a gap, not an observed success. An
-alternative to a C# source test needs a repository-local procedure file
-in the Evidence or procedure column. The source declaration gate validates
-the ledger but does not merge it with manual or TRX run reports.
-The matrix can also consume separately recorded automated
-procedure observations; see the
-[validation-target guide](https://github.com/mauve/Mauve.Governance/blob/main/docs/validation-targets.md).
-By default it is report-only; `--verify` accepts `Passed` and valid `Waived`
-cells for all configured targets, without treating a waiver as a pass.
-For a waiver, record `approver: Name; reason: Explanation; expiry: YYYY-MM-DD`
-in Gap or waiver details, and an Owner in its own column. A missing-only
-row fails the declaration gate.
+Use one row for each validation method. The method must be one of
+**missing**, **manual**, **portable automated**,
+**environment-gated automated**, or **waived**. List the applicable target
+IDs, or leave the target cell empty when the method applies to every target
+for that requirement.
+
+Link to the test or procedure. Name any required environment or other
+prerequisite. Keep run results separate from the planned method. A missing
+or unavailable check is a gap, not a pass. A non-C# automated check must
+link to a procedure file in this repository.
+
+A waiver needs an approver, an owner, a reason, and an expiry. Record
+`approver: Name; reason: Explanation; expiry: YYYY-MM-DD` in the final
+column. A waiver accepts a gap; it does not turn the requirement into a
+passing test.
+
+The source declaration check validates the ledger but does not combine it
+with test-run reports. The evidence matrix can combine the ledger with TRX,
+manual, and procedure reports. It is report-only unless you run it with
+`--verify`. See the
+[Mauve.Governance validation-target guide](https://github.com/mauve/Mauve.Governance/blob/main/docs/validation-targets.md).

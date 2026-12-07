@@ -106,7 +106,7 @@ imports, manual observations and matrix reporting. The editable
 `docs/validation-gaps.md` records their declarations. Real-runner and
 consumer scripts exercise local integration; declarations and unavailable
 hosted targets are not passing execution evidence. The
-[adapter guide](../testing-adapters.md#running-tests-for-a-validation-target)
+[adapter guide](../testing-adapters.md#restrict-tests-to-validation-targets)
 explains framework-specific selection, unrestricted tests and evidence import.
 
 ## Diagrams
