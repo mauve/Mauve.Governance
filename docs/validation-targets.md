@@ -78,9 +78,33 @@ JSON observations. For example:
 ```
 
 The observation must match an applicable manual procedure in the editable
-`docs/validation-gaps.md` ledger. Automated procedure observations use the
-same report format and must match a procedure listed in an applicable
-automated ledger row. A declared procedure is not itself a run observation.
+`docs/validation-gaps.md` ledger.
+
+Automated procedure observations use a separate format. They do not have
+`procedureVersion` or `operator` fields; `procedure` identifies the procedure
+listed in an applicable automated row in the ledger. Supply them with the
+matrix command's repeatable `--procedure` option, not `--manual`:
+
+```json
+{
+  "schemaVersion": 1,
+  "observations": [{
+    "id": "procedure-2026-001",
+    "requirement": "FEAT-Example-001",
+    "validationTarget": "portable",
+    "procedure": "tests/check.sh",
+    "timestamp": "2026-01-01T12:00:00Z",
+    "artifact": "build-123",
+    "outcome": "Passed",
+    "producer": "CI"
+  }]
+}
+```
+
+`producer` is optional. Outcomes may be `Passed`, `Failed`, `Skipped`,
+`NotExecuted`, `Unavailable`, or `Other`. Pass the JSON report path with
+`--procedure` when building the matrix. A declared procedure is not itself a
+run observation.
 
 ## Build and verify a matrix
 
