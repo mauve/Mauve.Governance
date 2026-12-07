@@ -75,18 +75,18 @@ packages without applying source mapping, so also point `NUGET_PACKAGES` (or
 </configuration>
 ```
 
-`Directory.Build.props` defines Tool/package-set version `0.17.0` and separate
+`Directory.Build.props` defines Tool/package-set version `0.18.0` and separate
 Templates version `0.20.0`. The ownership manifest records the Templates
 `BundleVersion` and rendering `ToolVersion`; the local tool manifest pins the
 Tool, not the bundle. Override `GovernanceVersion` and
 `GovernanceTemplatesVersion` consistently during restore/build/pack.
 The 0.15.0 package is the latest published version and does not provide the
-new command tree. After Governance 0.17.0 is published, use:
+new command tree. After Governance 0.18.0 is published, use:
 
 ```sh
 export NUGET_PACKAGES="$PWD/artifacts/local-governance-cache-$$"
 mkdir "$NUGET_PACKAGES"
-dotnet tool install Mauve.Governance.Tool --version 0.17.0 \
+dotnet tool install Mauve.Governance.Tool --version 0.18.0 \
   --tool-path "$HOME/.dotnet/tools/governance-local" \
   --configfile /path/to/NuGet.Config
 "$HOME/.dotnet/tools/governance-local/governance" repo init \

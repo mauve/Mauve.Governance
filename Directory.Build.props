@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <GovernanceVersion Condition="'$(GovernanceVersion)' == ''">0.17.0</GovernanceVersion>
+    <GovernanceVersion Condition="'$(GovernanceVersion)' == ''">0.18.0</GovernanceVersion>
     <GovernanceTemplatesVersion Condition="'$(GovernanceTemplatesVersion)' == ''">0.20.0</GovernanceTemplatesVersion>
     <Version>$(GovernanceVersion)</Version>
     <Authors>mauve</Authors>

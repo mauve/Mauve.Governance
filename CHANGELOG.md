@@ -6,6 +6,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-07
+
 ### Added
 
 - Managed, path-scoped Copilot instructions for reviewing active and planned
@@ -18,8 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Advance the Templates bundle to 0.20.0 while retaining Tool 0.17.0; preserve
-  reviewed 0.17.0 ownership hashes and rendering Tool identity for migration.
+- Advance the Templates bundle to 0.20.0, preserving reviewed 0.17.0 ownership
+  hashes and historical Tool identity for migration.
 - Reorganize user documentation in plain English, separate it from contributor
   guidance, and add package-specific READMEs and an end-to-end example.
 - Clarify profile selection, package availability versus hosted consumer
@@ -62,6 +64,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Improved doctor capability reports and consumer SDK provisioning in managed
   workflows.
 
-[Unreleased]: https://github.com/mauve/Mauve.Governance/commits/main
+[Unreleased]: https://github.com/mauve/Mauve.Governance/compare/v0.18.0...main
+[0.18.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.18.0
 [0.17.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.17.0
 [0.15.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.15.0
