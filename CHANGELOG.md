@@ -20,6 +20,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Name changed relative paths when repository validation finds managed-file
   or ownership-manifest drift.
 - Include all target-specific TRX runs in collected validation evidence.
+- Run xUnit v3 metadata-filter verification on both supported target frameworks.
 - Include accepted validation-method names and configured validation-target
   IDs in ledger diagnostics.
 - Prepared the 0.18.0 release; its changes are listed below.

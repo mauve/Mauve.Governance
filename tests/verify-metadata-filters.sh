@@ -14,7 +14,9 @@ for framework in MSTest XunitV2 NUnit; do
     grep -Eq 'Passed:[[:space:]]+1,[[:space:]]+Skipped:[[:space:]]+0,[[:space:]]+Total:[[:space:]]+1,' <<< "$output"
 done
 
-output=$(dotnet run --no-restore --project tests/Mauve.Governance.Testing.XunitV3.Tests \
-    -- -trait 'Requirement=FEAT-Payments-04' -noLogo)
-printf '%s\n' "$output"
-grep -Eq 'Total:[[:space:]]+1,[[:space:]]+Errors:[[:space:]]+0,[[:space:]]+Failed:[[:space:]]+0,' <<< "$output"
+for target_framework in net10.0 net11.0; do
+    output=$(dotnet run --no-restore --project tests/Mauve.Governance.Testing.XunitV3.Tests \
+        --framework "$target_framework" -- -trait 'Requirement=FEAT-Payments-04' -noLogo)
+    printf '[%s]\n%s\n' "$target_framework" "$output"
+    grep -Eq 'Total:[[:space:]]+1,[[:space:]]+Errors:[[:space:]]+0,[[:space:]]+Failed:[[:space:]]+0,' <<< "$output"
+done
