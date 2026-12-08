@@ -46,6 +46,20 @@ public static class RequirementDocuments
         return new(FeatureSummaries(counts.ActiveFeatures), FeatureSummaries(counts.PlannedFeatures));
     }
 
+    /// <summary>Read titles from validated feature documents, preferring active feature titles.
+    /// A null feature title indicates conflicting titles within the selected lifecycle.</summary>
+    public static FeatureDocumentTitles GetTitles(string root)
+    {
+        var counts = new Counts { CollectTitles = true };
+        ValidateCore(root, strictPlanned: false, counts);
+        var features = new Dictionary<string, string?>(counts.PlannedTitles, StringComparer.Ordinal);
+        foreach (var (id, title) in counts.ActiveTitles)
+        {
+            features[id] = title;
+        }
+        return new(features, counts.RequirementTitles);
+    }
+
     public static TargetApplicability GetTargetApplicability(
         string root, IEnumerable<string> targetIds, bool strictPlanned = false)
     {
@@ -71,6 +85,10 @@ public static class RequirementDocuments
         public readonly Dictionary<string, string> RequirementFeatures = new(StringComparer.Ordinal);
         public readonly Dictionary<string, int> ActiveFeatures = new(StringComparer.Ordinal);
         public readonly Dictionary<string, int> PlannedFeatures = new(StringComparer.Ordinal);
+        public readonly Dictionary<string, string?> ActiveTitles = new(StringComparer.Ordinal);
+        public readonly Dictionary<string, string?> PlannedTitles = new(StringComparer.Ordinal);
+        public readonly Dictionary<string, string?> RequirementTitles = new(StringComparer.Ordinal);
+        public bool CollectTitles;
         public HashSet<string>? Targets;
         public int ActiveDocuments;
         public int ActiveRequirements;
@@ -212,6 +230,22 @@ public static class RequirementDocuments
             }
             var featureRequirements = planned ? counts.PlannedFeatures : counts.ActiveFeatures;
             featureRequirements.TryAdd(feature, 0);
+            if (counts.CollectTitles)
+            {
+                var featureTitle = first[(2 + feature.Length)..].Trim().TrimStart(':').Trim();
+                if (featureTitle.Length != 0)
+                {
+                    var titles = planned ? counts.PlannedTitles : counts.ActiveTitles;
+                    if (titles.TryGetValue(feature, out var existing) && existing != featureTitle)
+                    {
+                        titles[feature] = null;
+                    }
+                    else
+                    {
+                        titles[feature] = featureTitle;
+                    }
+                }
+            }
 
             CheckDeclarations(source, blocks, structural, counts.Declared);
             var targetDeclarations = counts.Targets is null ? null : ReadTargets(source, blocks, counts.Targets);
@@ -252,6 +286,14 @@ public static class RequirementDocuments
                     throw new InvalidDataException("Duplicate, malformed or cross-feature requirement ID.");
                 }
 
+                if (counts.CollectTitles)
+                {
+                    var requirementTitle = title[id.Length..].Trim().TrimStart('-').Trim();
+                    if (requirementTitle.Length != 0)
+                    {
+                        counts.RequirementTitles.Add(id, requirementTitle);
+                    }
+                }
                 requirements++;
                 if (planned)
                 {
@@ -602,3 +644,6 @@ public sealed record FeatureRequirementSummary(string FeatureId, int Requirement
 
 public sealed record RequirementFeatureSummaries(
     IReadOnlyList<FeatureRequirementSummary> Active, IReadOnlyList<FeatureRequirementSummary> Planned);
+
+public sealed record FeatureDocumentTitles(
+    IReadOnlyDictionary<string, string?> Features, IReadOnlyDictionary<string, string?> Requirements);

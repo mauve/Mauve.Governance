@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Add a feature-document title API and a grouped Markdown diff command for
+  source-only test declaration indexes.
+- Add `governance --version` and `governance version --require` to report and
+  check the Tool package version.
 - Add an editable feature-document starter scaffold with planning prompts.
 - Add .NET 11 assets for MSTest, NUnit, xUnit v3 and the Governance TRX logger.
 - Preserve assembly-cleanup failures as separate run issues instead of
@@ -15,6 +19,18 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Report source-declared test counts per feature and requirement as Markdown.
+- Consolidate policy workflow setup and report source-only traceability and
+  Markdown declaration diffs from the Tool in CI; prepare Tool 0.19.0 and
+  Templates bundle 0.27.0 together.
+- Fail source-report workflow steps when generation or diff commands fail.
+- Reject unsupported local Tool versions before running the consumer policy
+  workflow, while continuing to build the Tool from source in this repository.
+- Cancel superseded repository Governance CI runs for the same pull request or
+  ref, and document which GitHub Actions workflows are repository-owned versus
+  distributed by the Governance template set.
+- Use the source-built Governance Tool for repository-local validation instead
+  of the packaged CLI pinned for consumers.
 - Require schema-3 identity-bearing TRX imports, propagate run issues into
   validation-matrix verdicts without counting them as test observations, and
   classify cleanup failures only after a same-ID result exists. Reject

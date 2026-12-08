@@ -32,8 +32,9 @@ not retain the former flat command names as aliases.
 
 The command paths are:
 
+- `version`, with an optional requirement for the Tool package version
 - `repo init`, `repo update`, `repo validate`, `repo doctor`, `repo upgrade`
-- `evidence source generate`, `evidence test import`
+- `evidence source generate`, `evidence source diff`, `evidence test import`
 - `maintainer release notes`, `maintainer release evidence`,
   `maintainer packages verify`
 
@@ -42,12 +43,14 @@ Operation failures handled by the Tool MUST retain `MG-GOV-0002` and their
 existing exit behavior. Successful `repo validate` output MUST report the
 installed template version and active and planned feature requirement counts.
 Planned work MUST be labeled so it cannot be mistaken for executed-test
-evidence.
+evidence. The Tool MUST report its package version and reject invalid or
+unsatisfied version requirements.
 
 **Acceptance:** process tests verify the complete help tree, documented
 arguments/options, repeated positional TRX input, update mode validation,
 rejection of old flat names, stable diagnostic codes and exit codes, and the
-grouped validation report with truthful planned-work labels.
+grouped validation report with truthful planned-work labels. Version checks
+cover accepted, rejected and malformed requirements.
 
 **Security:** parsing and cross-validation MUST complete before side effects;
 unexpected parser input MUST not be interpreted as a different operation.

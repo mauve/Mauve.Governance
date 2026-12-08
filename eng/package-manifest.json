@@ -3,7 +3,7 @@
   "packages": [
     {
       "id": "Mauve.Governance.Templates",
-      "expectedVersion": "0.21.0",
+      "expectedVersion": "0.27.0",
       "requireSymbols": true,
       "requireRepositoryCommit": true,
       "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
@@ -64,7 +64,7 @@
         "lib/net11.0/Mauve.Governance.Testing.MSTest.dll"
       ],
       "dependencies": [
-        { "id": "Mauve.Governance.Testing", "version": "0.18.0" },
+        { "id": "Mauve.Governance.Testing", "version": "0.19.0" },
         { "id": "MSTest.TestFramework", "version": "4.5.1" }
       ]
     },
@@ -79,7 +79,7 @@
         "lib/net11.0/Mauve.Governance.Testing.NUnit.dll"
       ],
       "dependencies": [
-        { "id": "Mauve.Governance.Testing", "version": "0.18.0" },
+        { "id": "Mauve.Governance.Testing", "version": "0.19.0" },
         { "id": "NUnit", "version": "4.6.1" }
       ]
     },
@@ -103,7 +103,7 @@
       "licenseExpression": "MIT",
       "requiredFiles": ["lib/netstandard2.0/Mauve.Governance.Testing.XunitV2.dll"],
       "dependencies": [
-        { "id": "Mauve.Governance.Testing", "version": "0.18.0" },
+        { "id": "Mauve.Governance.Testing", "version": "0.19.0" },
         { "id": "xunit", "version": "2.9.3" }
       ]
     },
@@ -118,7 +118,7 @@
         "lib/net11.0/Mauve.Governance.Testing.XunitV3.dll"
       ],
       "dependencies": [
-        { "id": "Mauve.Governance.Testing", "version": "0.18.0" },
+        { "id": "Mauve.Governance.Testing", "version": "0.19.0" },
         { "id": "xunit.v3.extensibility.core", "version": "4.0.2" }
       ]
     },
@@ -135,7 +135,7 @@
         "tools/net11.0/any/Mauve.Governance.Templates.dll"
       ],
       "depsJsonDependencies": [
-        { "id": "Mauve.Governance.Templates", "version": "0.21.0" }
+        { "id": "Mauve.Governance.Templates", "version": "0.27.0" }
       ]
     },
     {

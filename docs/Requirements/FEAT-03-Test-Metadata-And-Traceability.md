@@ -58,7 +58,9 @@ parameterized/dynamic descriptors, duplicate identities, invalid
 metadata, deterministic output, bounded source traversal, active versus
 planned requirement inventory, missing declarations, alternative
 procedures and expired waivers. CI uploads the index and a PR
-base/head declaration delta as source-only review artifacts. Project-aware
+base/head declaration delta as source-only review artifacts. Diff tests cover
+added, removed and changed declarations, unchanged indexes and invalid input.
+Project-aware
 parsing tests cover C# 15 union syntax, framework and project symbols,
 language/define overrides and rejection of conditional or unresolved
 settings.

@@ -14,6 +14,37 @@ consumer setup and use, start with the [user documentation](../README.md).
 - Treat files listed in `.mauve-governance/manifest.json` as managed. Change
   their authored sources under `src/Mauve.Governance.Templates/templates/`;
   do not edit installed copies directly.
+- For commands run against this repository, use the source-built Tool via
+  `dotnet run --project src/Mauve.Governance.Tool -f net11.0 -- ...`.
+  Packaged-tool invocations belong in isolated consumer tests and consumer
+  workflows.
+
+## GitHub Actions workflow ownership
+
+The workflows have two owners. The distinction matters when changing them.
+
+### Mauve.Governance repository-owned
+
+- `.github/workflows/governance.yml` builds, tests and validates this
+  framework repository.
+- `.github/workflows/release.yml` verifies and stages framework packages,
+  then drafts releases.
+
+### Governance template-set-owned
+
+- `.github/workflows/governance-policy.yml` validates consumer policy.
+  Its source is
+  `src/Mauve.Governance.Templates/templates/.github/workflows/governance-policy.yml`.
+- `.github/workflows/governance-update.yml` proposes consumer managed-asset
+  updates. Its source is
+  `src/Mauve.Governance.Templates/templates/.github/workflows/governance-update.yml`.
+
+The template-set workflows are also installed at the repository root and in
+the MSTest example, where their paths are listed in ownership manifests.
+Those copies are not repository-owned variants: make changes in the template
+source, then propagate them through the normal bundle update process. The
+repository-owned CI and release workflows are not distributed by the
+Templates package.
 
 ## Framework design
 
