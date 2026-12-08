@@ -79,6 +79,7 @@ record tests/verify-metadata-filters.sh FEAT-Payments-01 FEAT-Payments-02 FEAT-P
 bash tests/verify-trx-metadata.sh
 record tests/verify-trx-metadata.sh FEAT-01-003 FEAT-03-003 FEAT-10-002
 bash tests/verify-trx-outcomes.sh
+record tests/verify-trx-outcomes.sh FEAT-03-003
 bash tests/verify-matrix-case-completeness.sh
 record tests/verify-matrix-case-completeness.sh FEAT-10-004
 bash tests/verify-release-updater.sh

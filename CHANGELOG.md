@@ -22,6 +22,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Include all target-specific TRX runs in collected validation evidence.
 - Run xUnit v3 metadata-filter verification on both supported target frameworks.
 - Strip conditional-compilation wrappers from extracted source-only runner fixtures.
+- Record completed TRX outcome verification as procedure evidence for FEAT-03-003.
 - Include accepted validation-method names and configured validation-target
   IDs in ledger diagnostics.
 - Prepared the 0.18.0 release; its changes are listed below.
