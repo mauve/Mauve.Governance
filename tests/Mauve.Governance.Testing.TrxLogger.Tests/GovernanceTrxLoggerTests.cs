@@ -175,6 +175,38 @@ public sealed class GovernanceTrxLoggerTests
     }
 
     [Fact]
+    [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-003")]
+    public void Does_not_classify_a_first_failed_test_as_assembly_cleanup_from_its_message_alone()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-trx-{Guid.NewGuid():N}");
+        try
+        {
+            var logger = new GovernanceTrxLogger();
+            logger.Initialize(new LoggerEvents(), directory);
+            var failed = Result();
+            failed.Outcome = TestOutcome.Failed;
+            failed.ErrorMessage = "Assembly Cleanup method appears in this ordinary test assertion.";
+            logger.Record(failed);
+            logger.Write();
+
+            var file = Assert.Single(Directory.GetFiles(directory, "governance-*.trx"));
+            XNamespace ns = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010";
+            var document = XDocument.Load(file);
+            Assert.Equal("Failed", (string?)Assert.Single(document.Descendants(ns + "UnitTestResult"))
+                .Attribute("outcome"));
+            Assert.Empty(document.Descendants(ns + "RunInfo"));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     [Trait("Feature", "FEAT-03")]
     [Trait("Requirement", "FEAT-03-003")]
     public void Rejects_aggregate_size_and_never_retains_test_result_objects()

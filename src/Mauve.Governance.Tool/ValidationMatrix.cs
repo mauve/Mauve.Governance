@@ -15,6 +15,8 @@ internal sealed record MatrixObservation(string Kind, string Id, string Outcome,
 {
     public ManualObservation? Manual { get; init; }
     public ProcedureObservation? Procedure { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RunIssue? Issue { get; init; }
 }
 internal sealed record MatrixCell(string Feature, string Requirement, string ValidationTarget, string Status,
     string ObservedStatus, ValidationGap[] Methods, MatrixObservation[] Observations)
@@ -24,7 +26,11 @@ internal sealed record MatrixCell(string Feature, string Requirement, string Val
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? MissingProcedures { get; init; }
 }
-internal sealed record MatrixFeature(string Feature, string ValidationTarget, string Status);
+internal sealed record MatrixFeature(string Feature, string ValidationTarget, string Status)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MatrixObservation[]? Issues { get; init; }
+}
 internal sealed record ValidationMatrixReport(int SchemaVersion, MatrixCell[] Cells, MatrixFeature[] Features)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -83,6 +89,7 @@ internal static class ValidationMatrix
     {
         var observations = new Dictionary<(string Requirement, string Target), List<MatrixObservation>>();
         var testObservations = new Dictionary<(string Requirement, string Target), List<MatchedTestObservation>>();
+        var featureIssues = new Dictionary<(string Feature, string Target), List<MatrixObservation>>();
         if (traceability is not null)
         {
             if (!traceability.IsValid) throw new InvalidDataException("Source traceability contains diagnostics.");
@@ -93,11 +100,10 @@ internal static class ValidationMatrix
         var observationCount = 0;
         foreach (var report in automated)
         {
-            if (report.SchemaVersion != (traceability is null ? 2 : 3))
+            if (report.SchemaVersion != 3)
             {
-                throw new InvalidDataException(traceability is null
-                    ? "A validation matrix requires target-aware schema-2 automated evidence."
-                    : "A completeness-aware matrix requires schema-3 evidence; reimport governance-logger TRX files.");
+                throw new InvalidDataException(
+                    "A validation matrix requires schema-3 evidence; reimport governance-logger TRX files.");
             }
             foreach (var run in report.Runs)
             {
@@ -125,16 +131,16 @@ internal static class ValidationMatrix
                 foreach (var test in run.Tests)
                 {
                     if (test.ValidationTargets is null ||
-                        test.ValidationTargets.Any(target => !targetIds.Contains(target)))
+                        test.ValidationTargets.Any(target => !targetIds.Contains(target)) ||
+                        !applicability.Features.TryGetValue(test.Feature, out var featureTargets) ||
+                        test.ValidationTargets.Any(target => !featureTargets.Contains(target)))
                     {
-                        throw new InvalidDataException("Automated evidence contains an unknown test target.");
+                        throw new InvalidDataException("Automated evidence contains an unknown feature or test target.");
                     }
                     foreach (var requirement in test.Requirements)
                     {
                         if (!applicability.Requirements.TryGetValue(requirement, out var applicable) ||
-                            applicability.RequirementFeatures[requirement] != test.Feature ||
-                            !applicability.Features.TryGetValue(test.Feature, out var featureTargets) ||
-                            test.ValidationTargets.Any(target => !featureTargets.Contains(target)))
+                            applicability.RequirementFeatures[requirement] != test.Feature)
                         {
                             throw new InvalidDataException("Automated evidence refers to an unknown or inapplicable requirement.");
                         }
@@ -154,6 +160,39 @@ internal static class ValidationMatrix
                             }
                             list.Add(new(test, run.RunId));
                         }
+                    }
+                }
+                foreach (var issue in run.Issues ?? [])
+                {
+                    var provenance = run.RunId + "/" + run.Sha256;
+                    foreach (var feature in run.Tests.Select(static test => test.Feature)
+                        .Distinct(StringComparer.Ordinal))
+                    {
+                        if (!applicability.Features[feature].Contains(run.ValidationTarget))
+                        {
+                            continue;
+                        }
+
+                        Add(featureIssues, (feature, run.ValidationTarget),
+                            new("run-issue", issue.Kind, issue.Outcome, provenance, false)
+                            {
+                                Issue = issue
+                            }, ref observationCount);
+                    }
+                    foreach (var requirement in run.Tests.SelectMany(static test => test.Requirements)
+                        .Distinct(StringComparer.Ordinal))
+                    {
+                        if (!applicability.Requirements.TryGetValue(requirement, out var targets) ||
+                            !targets.Contains(run.ValidationTarget))
+                        {
+                            continue;
+                        }
+
+                        Add(observations, (requirement, run.ValidationTarget),
+                            new("run-issue", issue.Kind, issue.Outcome, provenance, false)
+                            {
+                                Issue = issue
+                            }, ref observationCount);
                     }
                 }
             }
@@ -235,9 +274,23 @@ internal static class ValidationMatrix
             .ToDictionary(group => group.Key, group => group.Select(cell => cell.Status).ToArray());
         var features = applicability.Features.OrderBy(pair => pair.Key, StringComparer.Ordinal)
             .SelectMany(pair => pair.Value.Order(StringComparer.Ordinal).Select(target =>
-                new MatrixFeature(pair.Key, target,
-                    featureCells.TryGetValue((pair.Key, target), out var statuses)
-                        ? Aggregate(statuses) : "NotObserved"))).ToArray();
+            {
+                var issues = featureIssues.GetValueOrDefault((pair.Key, target)) ?? [];
+                var statuses = featureCells.TryGetValue((pair.Key, target), out var cellStatuses)
+                    ? cellStatuses.ToList()
+                    : [];
+                if (issues.Count > 0)
+                {
+                    statuses.Add(ObservedStatus(issues));
+                }
+
+                return new MatrixFeature(pair.Key, target,
+                    statuses.Count > 0 ? Aggregate(statuses) : "NotObserved")
+                {
+                    Issues = issues.Count == 0 ? null : issues.OrderBy(issue => issue.Provenance, StringComparer.Ordinal)
+                        .ThenBy(issue => issue.Id, StringComparer.Ordinal).ToArray()
+                };
+            })).ToArray();
         return new(traceability is null ? 1 : 2, cells, features)
             { ValidationTargets = traceability is null ? null : targetIds.Order(StringComparer.Ordinal).ToArray() };
     }

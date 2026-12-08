@@ -1,6 +1,6 @@
 {
   "SchemaVersion": 2,
-  "BundleVersion": "0.20.0",
+  "BundleVersion": "0.21.0",
   "Files": [
     {
       "Path": ".config/dotnet-tools.json",

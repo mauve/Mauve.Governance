@@ -588,7 +588,8 @@ public sealed class CliProcessTests
                 Assert.Equal(before, File.ReadAllText(targets));
             }
             var legacy = Path.Combine(directory, "legacy.json");
-            Mauve.Governance.TestResults.TrxEvidence.Save(Mauve.Governance.TestResults.TrxEvidence.Empty, legacy);
+            Mauve.Governance.TestResults.TrxEvidence.Save(
+                new Mauve.Governance.TestResults.EvidenceReport(2, [], [], [], []), legacy);
             Assert.Equal(1, Run("evidence", "matrix", directory, "--automated", legacy, "--output", matrix).ExitCode);
             Assert.Equal(1, Run("evidence", "test", "import", first, "--root", directory,
                 "--validation-target", "portable", "--input", legacy, "--output", matrix).ExitCode);

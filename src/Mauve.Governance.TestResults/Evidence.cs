@@ -78,17 +78,15 @@ public static class TrxEvidence
     private const int MaximumRuns = 1_000;
     private const int MaximumReportBytes = 64 * 1024 * 1024;
 
-    public static EvidenceReport Empty { get; } = Build([]);
-    public static EvidenceReport EmptyTargeted { get; } = Build([], 2);
     /// <summary>An empty target-scoped schema-3 report for identity-bearing TRX imports.</summary>
-    public static EvidenceReport EmptyIdentified { get; } = Build([], 3);
+    public static EvidenceReport EmptyIdentified { get; } = Build([]);
 
     public static EvidenceReport LoadReport(string path)
     {
         using var stream = OpenBounded(path, MaximumReportBytes);
         var report = JsonSerializer.Deserialize(stream, EvidenceJsonContext.Default.EvidenceReport)
             ?? throw new InvalidDataException("Governance report is empty.");
-        if (report.SchemaVersion is not (1 or 2 or 3) || report.Runs is null ||
+        if (report.SchemaVersion != 3 || report.Runs is null ||
             report.Runs.Length > MaximumRuns ||
             report.Runs.Any(static run => run is null || run.Sha256 is not { Length: 64 } ||
                 run.RunId is null || run.Tests is null ||
@@ -103,14 +101,11 @@ public static class TrxEvidence
             throw new InvalidDataException("Governance report schema is invalid.");
         }
 
-        if (report.SchemaVersion == 3)
-        {
-            stream.Position = 0;
-            using var document = JsonDocument.Parse(stream);
-            RejectDuplicateFields(document.RootElement);
-        }
+        stream.Position = 0;
+        using var document = JsonDocument.Parse(stream);
+        RejectDuplicateFields(document.RootElement);
 
-        var rebuilt = Build(report.Runs, report.SchemaVersion);
+        var rebuilt = Build(report.Runs);
         if (JsonSerializer.Serialize(rebuilt, EvidenceJsonContext.Default.EvidenceReport) !=
             JsonSerializer.Serialize(report, EvidenceJsonContext.Default.EvidenceReport))
         {
@@ -138,18 +133,6 @@ public static class TrxEvidence
         }
     }
 
-    public static EvidenceReport AddTrx(EvidenceReport existing, string path)
-        => AddTrxCore(existing, path, null, 1);
-
-    public static EvidenceReport AddTrx(EvidenceReport existing, string path, string validationTarget)
-    {
-        if (validationTarget is null || !ValidIdSuffix(validationTarget.AsSpan()))
-        {
-            throw new InvalidDataException("A valid validation target is required.");
-        }
-        return AddTrxCore(existing, path, validationTarget, 2);
-    }
-
     /// <summary>Import a governance-logger TRX with its runner identity into a schema-3 report.</summary>
     public static EvidenceReport AddIdentifiedTrx(EvidenceReport existing, string path, string validationTarget)
     {
@@ -157,15 +140,16 @@ public static class TrxEvidence
         {
             throw new InvalidDataException("A valid validation target is required.");
         }
-        return AddTrxCore(existing, path, validationTarget, 3);
+        return AddTrxCore(existing, path, validationTarget);
     }
 
     private static EvidenceReport AddTrxCore(
-        EvidenceReport existing, string path, string? validationTarget, int schemaVersion)
+        EvidenceReport existing, string path, string validationTarget)
     {
-        if (existing.SchemaVersion != schemaVersion)
+        if (existing.SchemaVersion != 3)
         {
-            throw new InvalidDataException("Evidence report schema does not match the import mode.");
+            throw new InvalidDataException(
+                "Evidence report must use schema 3; reimport governance-logger TRX files.");
         }
         using var stream = OpenBounded(path, MaximumTrxBytes);
         var hash = Convert.ToHexString(SHA256.HashData(stream));
@@ -185,13 +169,13 @@ public static class TrxEvidence
         }
 
         stream.Position = 0;
-        var run = Parse(stream, hash, validationTarget, schemaVersion == 3);
+        var run = Parse(stream, hash, validationTarget);
         if (existing.Runs.Any(previous => previous.RunId == run.RunId))
         {
             throw new InvalidDataException("TRX run id was already imported with different content.");
         }
 
-        return Build([..existing.Runs, run], schemaVersion);
+        return Build([..existing.Runs, run]);
     }
 
     public static void Save(EvidenceReport report, string path)
@@ -231,7 +215,7 @@ public static class TrxEvidence
         throw new InvalidDataException($"Input exceeds the {maximum}-byte limit.");
     }
 
-    private static ImportedRun Parse(Stream stream, string hash, string? validationTarget, bool requireIdentity)
+    private static ImportedRun Parse(Stream stream, string hash, string validationTarget)
     {
         using var reader = XmlReader.Create(stream, new XmlReaderSettings
         {
@@ -273,7 +257,7 @@ public static class TrxEvidence
             if (reader.Depth == 0 && reader.LocalName == "TestRun")
             {
                 runId = Required(reader.GetAttribute("id"), "TRX run id");
-                if (requireIdentity && reader.GetAttribute("name") != "Mauve Governance test run")
+                if (reader.GetAttribute("name") != "Mauve Governance test run")
                 {
                     throw new InvalidDataException("Identified evidence requires a governance-logger TRX.");
                 }
@@ -294,7 +278,7 @@ public static class TrxEvidence
                 continue;
             }
 
-            if (requireIdentity && inRunInfos && reader.Depth == 3 && reader.LocalName == "RunInfo" &&
+            if (inRunInfos && reader.Depth == 3 && reader.LocalName == "RunInfo" &&
                 reader.GetAttribute("outcome") is { } issueOutcome &&
                 issueOutcome is "Error" or "Failed" or "Aborted" or "Canceled")
             {
@@ -330,7 +314,7 @@ public static class TrxEvidence
                 id = Required(id, "TRX test id");
                 var name = Required(reader.GetAttribute("name"), "TRX test name");
                 using var subtree = reader.ReadSubtree();
-                var metadata = ReadMetadata(subtree, requireIdentity);
+                var metadata = ReadMetadata(subtree);
                 if (!definitions.TryAdd(id, (name, metadata.Feature, metadata.Requirements, metadata.Targets,
                     metadata.Identity, metadata.Assembly, metadata.Executor)))
                 {
@@ -364,14 +348,10 @@ public static class TrxEvidence
                 throw new InvalidDataException("TRX result has no matching test definition.");
             }
 
-            if (validationTarget is null && definition.Targets.Length != 0)
-            {
-                throw new InvalidDataException("Target-restricted TRX requires a validation target.");
-            }
             return new TestObservation(
                 result.Id, result.Name, definition.Feature, definition.Requirements, result.Outcome)
                 {
-                    ValidationTargets = validationTarget is null ? null : definition.Targets,
+                    ValidationTargets = definition.Targets,
                     RunnerFullyQualifiedName = definition.Identity,
                     RunnerAssemblyName = definition.Assembly,
                     RunnerExecutorUri = definition.Executor
@@ -402,8 +382,7 @@ public static class TrxEvidence
     }
 
     private static (string Feature, string[] Requirements, string[] Targets, string? Identity,
-        string? Assembly, string? Executor) ReadMetadata(
-        XmlReader subtree, bool requireIdentity)
+        string? Assembly, string? Executor) ReadMetadata(XmlReader subtree)
     {
         var properties = new List<(string? Name, string? Value)>();
         string? identity = null;
@@ -417,7 +396,7 @@ public static class TrxEvidence
                 throw new InvalidDataException("TRX test definition exceeds the XML nesting limit.");
             }
 
-            if (requireIdentity && subtree.NodeType == XmlNodeType.Element &&
+            if (subtree.NodeType == XmlNodeType.Element &&
                 subtree.Depth == 1 && subtree.LocalName == "TestMethod")
             {
                 if (methodSeen)
@@ -517,7 +496,7 @@ public static class TrxEvidence
         {
             throw new InvalidDataException("TRX test has invalid or duplicate validation target properties.");
         }
-        if (requireIdentity && identity is null)
+        if (identity is null)
         {
             throw new InvalidDataException("TRX test definition has no runner identity.");
         }
@@ -560,7 +539,7 @@ public static class TrxEvidence
             ? value
             : throw new InvalidDataException($"Missing or oversized {field}.");
 
-    private static EvidenceReport Build(ImportedRun[] runs, int schemaVersion = 1)
+    private static EvidenceReport Build(ImportedRun[] runs)
     {
         var sorted = runs.OrderBy(static run => run.Sha256, StringComparer.Ordinal).ToArray();
         if (sorted.Select(static run => run.Sha256).Distinct(StringComparer.Ordinal).Count() != sorted.Length)
@@ -577,43 +556,36 @@ public static class TrxEvidence
         var tests = new Dictionary<(string? Target, string Id), Counter>();
         foreach (var run in sorted)
         {
+            var validationTarget = run.ValidationTarget;
             if (run.Sha256.Length != 64 || !run.Sha256.All(Uri.IsHexDigit) ||
                 run.Sha256 != run.Sha256.ToUpperInvariant() ||
                 string.IsNullOrWhiteSpace(run.RunId) || run.Tests.Length > MaximumResults ||
+                validationTarget is null || !ValidIdSuffix(validationTarget.AsSpan()) ||
                 run.Issues is { Length: > 64 } ||
                 run.Issues?.Any(static issue => issue is null ||
                     issue.Kind is not ("assembly-cleanup" or "test-run-completion") ||
                     issue.Outcome is not ("Failed" or "Aborted" or "Canceled") ||
-                    issue.Details is not { Length: > 0 and <= 4096 }) == true ||
-                schemaVersion is 1 or 2 && run.Issues is not null)
+                    issue.Details is not { Length: > 0 and <= 4096 }) == true)
             {
                 throw new InvalidDataException("Governance report has an invalid run.");
-            }
-            if (schemaVersion == 1 && run.ValidationTarget is not null ||
-                schemaVersion is 2 or 3 && (run.ValidationTarget is null ||
-                    !ValidIdSuffix(run.ValidationTarget.AsSpan())))
-            {
-                throw new InvalidDataException("Governance report has an invalid run validation target.");
             }
 
             foreach (var test in run.Tests)
             {
+                var validationTargets = test.ValidationTargets;
+                var runnerIdentity = test.RunnerFullyQualifiedName;
                 if (!IsFeature(test.Feature) ||
                     test.Requirements.Any(requirement => !IsRequirement(requirement, test.Feature)) ||
                     test.Requirements.Distinct(StringComparer.Ordinal).Count() != test.Requirements.Length ||
                     string.IsNullOrWhiteSpace(test.Id) || test.Id.Length > 4096 ||
                     string.IsNullOrWhiteSpace(test.Name) || test.Name.Length > 4096 ||
                     string.IsNullOrWhiteSpace(test.Outcome) || test.Outcome.Length > 4096 ||
-                    schemaVersion == 1 && test.ValidationTargets is not null ||
-                    schemaVersion is 2 or 3 && (test.ValidationTargets is null ||
-                        test.ValidationTargets.Any(static target => target is null ||
+                    validationTargets is null ||
+                    validationTargets.Any(static target => target is null ||
                             !ValidIdSuffix(target.AsSpan())) ||
-                        test.ValidationTargets.Distinct(StringComparer.Ordinal).Count() != test.ValidationTargets.Length ||
-                        !test.ValidationTargets.SequenceEqual(test.ValidationTargets.Order(StringComparer.Ordinal))) ||
-                    schemaVersion is 1 or 2 && test.RunnerFullyQualifiedName is not null ||
-                    schemaVersion == 3 && (string.IsNullOrWhiteSpace(test.RunnerFullyQualifiedName) ||
-                        test.RunnerFullyQualifiedName.Length > 4096) ||
-                    schemaVersion is 1 or 2 && (test.RunnerAssemblyName is not null || test.RunnerExecutorUri is not null) ||
+                    validationTargets.Distinct(StringComparer.Ordinal).Count() != validationTargets.Length ||
+                    !validationTargets.SequenceEqual(validationTargets.Order(StringComparer.Ordinal)) ||
+                    string.IsNullOrWhiteSpace(runnerIdentity) || runnerIdentity.Length > 4096 ||
                     test.RunnerAssemblyName is not null && (string.IsNullOrWhiteSpace(test.RunnerAssemblyName) ||
                         test.RunnerAssemblyName.Length > 4096 || test.RunnerAssemblyName.Contains('/') ||
                         test.RunnerAssemblyName.Contains('\\')) ||
@@ -623,15 +595,15 @@ public static class TrxEvidence
                     throw new InvalidDataException("Governance report has an invalid test observation.");
                 }
 
-                var creditsCoverage = schemaVersion == 1 || test.ValidationTargets!.Length == 0 ||
-                    test.ValidationTargets.Contains(run.ValidationTarget!, StringComparer.Ordinal);
-                Add(features, (run.ValidationTarget, test.Feature), test.Outcome, creditsCoverage);
+                var creditsCoverage = validationTargets.Length == 0 ||
+                    validationTargets.Contains(validationTarget, StringComparer.Ordinal);
+                Add(features, (validationTarget, test.Feature), test.Outcome, creditsCoverage);
                 foreach (var requirement in test.Requirements)
                 {
-                    Add(requirements, (run.ValidationTarget, requirement), test.Outcome, creditsCoverage);
+                    Add(requirements, (validationTarget, requirement), test.Outcome, creditsCoverage);
                 }
 
-                Add(tests, (run.ValidationTarget, test.Feature + "/" + test.Id), test.Outcome, creditsCoverage);
+                Add(tests, (validationTarget, test.Feature + "/" + test.Id), test.Outcome, creditsCoverage);
             }
 
             foreach (var issue in run.Issues ?? [])
@@ -639,17 +611,17 @@ public static class TrxEvidence
                 foreach (var feature in run.Tests.Select(static test => test.Feature)
                     .Distinct(StringComparer.Ordinal))
                 {
-                    AddIssue(features, (run.ValidationTarget, feature), issue.Outcome);
+                    AddIssue(features, (validationTarget, feature), issue.Outcome);
                 }
                 foreach (var requirement in run.Tests.SelectMany(static test => test.Requirements)
                     .Distinct(StringComparer.Ordinal))
                 {
-                    AddIssue(requirements, (run.ValidationTarget, requirement), issue.Outcome);
+                    AddIssue(requirements, (validationTarget, requirement), issue.Outcome);
                 }
             }
         }
 
-        return new EvidenceReport(schemaVersion, sorted,
+        return new EvidenceReport(3, sorted,
             Verdicts(features), Verdicts(requirements), Verdicts(tests));
     }
 

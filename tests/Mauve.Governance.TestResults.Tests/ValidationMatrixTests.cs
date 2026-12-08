@@ -275,7 +275,54 @@ public sealed class ValidationMatrixTests
             ValidationMatrix.Build(fixture.Applicability, fixture.Targets, fixture.Gaps, [], [], ambiguous));
         Assert.Throws<InvalidDataException>(() =>
             ValidationMatrix.Build(fixture.Applicability, fixture.Targets, fixture.Gaps,
-                [fixture.Automated("legacy", "Passed", "portable")], [], source));
+                [new EvidenceReport(2, [], [], [], [])], [], source));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-003")]
+    public void Run_issues_change_matrix_verdict_without_becoming_test_observations()
+    {
+        using var fixture = new Fixture();
+        var source = Source("xUnit v2/v3",
+            [new("App.Tests.Works(int)#0001", "Inline", "", ["1"])]);
+        var clean = fixture.Identified("clean", "Passed", "portable",
+            "App.Tests.Works", "App.Tests.Works(value: 1)");
+        var withIssue = fixture.IdentifiedWithIssue("cleanup", "Passed", "portable",
+            "App.Tests.Works", "App.Tests.Works(value: 1)",
+            new("assembly-cleanup", "Failed", "Assembly cleanup failed: fixture details."));
+
+        var cleanMatrix = ValidationMatrix.Build(
+            fixture.Applicability, fixture.Targets, fixture.Gaps, [clean], [], source);
+        var issueMatrix = ValidationMatrix.Build(
+            fixture.Applicability, fixture.Targets, fixture.Gaps, [withIssue], [], source);
+        var cleanCell = Assert.Single(cleanMatrix.Cells,
+            cell => cell.ValidationTarget == "portable");
+        var issueCell = Assert.Single(issueMatrix.Cells,
+            cell => cell.ValidationTarget == "portable");
+
+        Assert.Equal("Passed", cleanCell.Status);
+        Assert.Equal("Mixed", issueCell.Status);
+        var feature = Assert.Single(issueMatrix.Features,
+            item => item.ValidationTarget == "portable");
+        Assert.Equal("Mixed", feature.Status);
+        Assert.Equal("Assembly cleanup failed: fixture details.",
+            Assert.Single(feature.Issues!).Issue!.Details);
+        Assert.Equal(cleanCell.TestCompleteness!.Completeness, issueCell.TestCompleteness!.Completeness);
+        Assert.Equal(cleanCell.TestCompleteness.ExpectedTests, issueCell.TestCompleteness.ExpectedTests);
+        Assert.Equal(cleanCell.TestCompleteness.ObservedTests, issueCell.TestCompleteness.ObservedTests);
+        Assert.Equal(cleanCell.TestCompleteness.MissingTests, issueCell.TestCompleteness.MissingTests);
+        Assert.Single(issueCell.Observations, observation => observation.Kind == "automated");
+        var observation = Assert.Single(issueCell.Observations,
+            item => item.Kind == "run-issue");
+        Assert.Equal("assembly-cleanup", observation.Id);
+        Assert.Equal("Failed", observation.Outcome);
+        Assert.StartsWith("cleanup/", observation.Provenance, StringComparison.Ordinal);
+        Assert.Equal("Assembly cleanup failed: fixture details.", observation.Issue!.Details);
+        var path = fixture.Write("matrix.json", "");
+        ValidationMatrix.Save(issueMatrix, path);
+        Assert.Contains("Assembly cleanup failed: fixture details.", File.ReadAllText(path), StringComparison.Ordinal);
+        Assert.Contains(observation.Provenance, File.ReadAllText(path), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -613,27 +660,39 @@ public sealed class ValidationMatrixTests
         {
             var metadata = restriction is null ? "" : $"<Property Name=\"ValidationTarget\" Value=\"{restriction}\"/>";
             var path = Write(run + ".trx", $$"""
-                <TestRun id="{{run}}"><TestDefinitions><UnitTest id="a" name="a"><Properties>
+                <TestRun id="{{run}}" name="Mauve Governance test run"><TestDefinitions><UnitTest id="a" name="a"><Properties>
                 <Property Name="Feature" Value="FEAT-1"/><Property Name="Requirement" Value="FEAT-1-001"/>
-                {{metadata}}</Properties></UnitTest></TestDefinitions><Results>
+                {{metadata}}</Properties><TestMethod className="App.Tests.Works"/></UnitTest></TestDefinitions><Results>
                 <UnitTestResult testId="a" testName="a" outcome="{{outcome}}"/></Results></TestRun>
                 """);
-            return TrxEvidence.AddTrx(TrxEvidence.EmptyTargeted, path, target);
+            return TrxEvidence.AddIdentifiedTrx(TrxEvidence.EmptyIdentified, path, target);
         }
 
         public EvidenceReport Identified(string run, string outcome, string target, string identity, string display,
             params string[] otherRequirements)
+            => IdentifiedCore(run, outcome, target, identity, display, otherRequirements, null);
+
+        public EvidenceReport IdentifiedWithIssue(string run, string outcome, string target, string identity,
+            string display, RunIssue issue)
+            => IdentifiedCore(run, outcome, target, identity, display, [], [issue]);
+
+        private EvidenceReport IdentifiedCore(string run, string outcome, string target, string identity,
+            string display, string[] otherRequirements, RunIssue[]? issues)
         {
             identity = System.Security.SecurityElement.Escape(identity) ?? throw new InvalidDataException("Missing identity.");
             display = System.Security.SecurityElement.Escape(display) ?? throw new InvalidDataException("Missing display name.");
             var extra = string.Concat(otherRequirements.Select(requirement =>
                 $"<Property Name=\"Requirement\" Value=\"{System.Security.SecurityElement.Escape(requirement)}\"/>"));
+            var runIssueXml = issues is null ? "" : string.Concat(issues.Select(issue =>
+                $"<RunInfo outcome=\"{(issue.Outcome == "Failed" ? "Error" : issue.Outcome)}\" kind=\"{issue.Kind}\">" +
+                $"<Text>{System.Security.SecurityElement.Escape(issue.Details)}</Text></RunInfo>"));
+            var resultSummary = issues is null ? "" : $"<ResultSummary><RunInfos>{runIssueXml}</RunInfos></ResultSummary>";
             var path = Write(run + ".trx", $$"""
                 <TestRun id="{{run}}" name="Mauve Governance test run"><TestDefinitions>
                 <UnitTest id="a" name="{{display}}"><Properties><Property Name="Feature" Value="FEAT-1"/>
                 <Property Name="Requirement" Value="FEAT-1-001"/>{{extra}}</Properties>
                 <TestMethod className="{{identity}}"/></UnitTest></TestDefinitions><Results>
-                <UnitTestResult testId="a" testName="{{display}}" outcome="{{outcome}}"/></Results></TestRun>
+                <UnitTestResult testId="a" testName="{{display}}" outcome="{{outcome}}"/></Results>{{resultSummary}}</TestRun>
                 """);
             return TrxEvidence.AddIdentifiedTrx(TrxEvidence.EmptyIdentified, path, target);
         }

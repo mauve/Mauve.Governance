@@ -117,7 +117,9 @@ public sealed class GovernanceTrxLogger : ITestLogger
             throw new InvalidDataException("MG-GOV-TRX-0003: Conflicting runner metadata for the same test ID.");
         }
 
-        var cleanupDetails = AssemblyCleanupDetails(result);
+        var cleanupDetails = !isNew && results.Any(previous => previous.Id == id)
+            ? AssemblyCleanupDetails(result)
+            : null;
 
         var extra = cleanupDetails is null ? name.Length + outcome.Length : 0;
         if (isNew)

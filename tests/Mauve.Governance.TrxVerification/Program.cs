@@ -11,9 +11,7 @@ if (args.Length != 5)
 
 var files = args.Take(4).ToArray();
 var target = args[4];
-var report = files.Aggregate(TrxEvidence.EmptyTargeted,
-    (current, path) => TrxEvidence.AddTrx(current, path, target));
-var identified = files.Aggregate(TrxEvidence.EmptyIdentified,
+var report = files.Aggregate(TrxEvidence.EmptyIdentified,
     (current, path) => TrxEvidence.AddIdentifiedTrx(current, path, target));
 if (report.Runs.Length != 4 ||
     report.Runs.Select(run => run.Tests.Length).Order().SequenceEqual([2, 3, 3, 3]) is false ||
@@ -38,8 +36,7 @@ foreach (var (index, framework) in new[] { "MSTest", "XunitV2", "NUnit", "XunitV
     {
         throw new InvalidDataException($"Incomplete {framework} runner results.");
     }
-    var identifiedRun = identified.Runs.Single(item => item.Sha256 == hash);
-    foreach (var test in identifiedRun.Tests)
+    foreach (var test in run.Tests)
     {
         var method = test.Name.Contains("ParameterizedMetadataIsDiscoverable", StringComparison.Ordinal)
             ? "ParameterizedMetadataIsDiscoverable" + (framework == "NUnit" ? "(1)" : "")
