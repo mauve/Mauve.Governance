@@ -326,6 +326,24 @@ public sealed class ValidationMatrixTests
     }
 
     [Fact]
+    [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-003")]
+    public void Rejects_issue_only_run_even_when_other_evidence_passes()
+    {
+        using var fixture = new Fixture();
+        var passing = fixture.Automated("passing", "Passed", "portable");
+        var issueOnly = fixture.IssueOnly("aborted", "portable",
+            new("test-run-completion", "Aborted", "The run aborted before its first test result."));
+
+        var error = Assert.Throws<InvalidDataException>(() => ValidationMatrix.Build(
+            fixture.Applicability, fixture.Targets, fixture.Gaps, [passing, issueOnly], []));
+
+        Assert.Contains("aborted", error.Message, StringComparison.Ordinal);
+        Assert.Contains("test-run-completion", error.Message, StringComparison.Ordinal);
+        Assert.Contains("no test observations", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     [Trait("Feature", "FEAT-10")]
     [Trait("Requirement", "FEAT-10-004")]
     public void Automated_procedure_requires_a_matching_observation_in_addition_to_source_tests()
@@ -675,6 +693,18 @@ public sealed class ValidationMatrixTests
         public EvidenceReport IdentifiedWithIssue(string run, string outcome, string target, string identity,
             string display, RunIssue issue)
             => IdentifiedCore(run, outcome, target, identity, display, [], [issue]);
+
+        public EvidenceReport IssueOnly(string run, string target, RunIssue issue)
+        {
+            var details = System.Security.SecurityElement.Escape(issue.Details) ??
+                throw new InvalidDataException("Missing issue details.");
+            var path = Write(run + ".trx", $$"""
+                <TestRun id="{{run}}" name="Mauve Governance test run"><ResultSummary>
+                <RunInfos><RunInfo outcome="{{issue.Outcome}}" kind="{{issue.Kind}}">
+                <Text>{{details}}</Text></RunInfo></RunInfos></ResultSummary></TestRun>
+                """);
+            return TrxEvidence.AddIdentifiedTrx(TrxEvidence.EmptyIdentified, path, target);
+        }
 
         private EvidenceReport IdentifiedCore(string run, string outcome, string target, string identity,
             string display, string[] otherRequirements, RunIssue[]? issues)

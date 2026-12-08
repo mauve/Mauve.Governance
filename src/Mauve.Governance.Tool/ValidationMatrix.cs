@@ -111,6 +111,13 @@ internal static class ValidationMatrix
                 {
                     throw new InvalidDataException("Automated evidence has an unknown validation target.");
                 }
+                if (run.Tests.Length == 0 && run.Issues is { Length: > 0 })
+                {
+                    var issueKinds = string.Join(", ", run.Issues.Select(static issue => issue.Kind)
+                        .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+                    throw new InvalidDataException(
+                        $"Automated run '{run.RunId}' ({run.Sha256}) has run issues [{issueKinds}] but no test observations; the matrix cannot attribute the issue to a feature or requirement.");
+                }
                 if (runs.TryGetValue(run.Sha256, out var previous))
                 {
                     if (JsonSerializer.Serialize(previous, Options) != JsonSerializer.Serialize(run, Options))

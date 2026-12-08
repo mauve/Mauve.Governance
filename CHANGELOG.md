@@ -17,7 +17,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Require schema-3 identity-bearing TRX imports, propagate run issues into
   validation-matrix verdicts without counting them as test observations, and
-  classify cleanup failures only after a same-ID test result exists.
+  classify cleanup failures only after a same-ID result exists. Reject
+  issue-only runs that cannot be attributed to a feature or requirement.
 - Report repository validation by feature, target usage and declared
   validation-gap method, with explicit evidence-scope labels.
 - Name changed relative paths when repository validation finds managed-file

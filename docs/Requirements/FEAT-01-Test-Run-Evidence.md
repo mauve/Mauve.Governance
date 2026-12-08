@@ -63,6 +63,8 @@ The validation matrix MUST retain each issue's kind, outcome, details and
 run provenance, include it in the affected requirement/feature verdict, and
 exclude it from observed-test counts and completeness calculations. Issues
 apply to the requirements represented by tests in the same run.
+The matrix MUST reject an issue-bearing run with no test observations because
+it cannot safely attribute the issue to a feature or requirement.
 
 **Acceptance:** the real-runner metadata and outcome scripts import all four
 frameworks' TRX, and the outcome script verifies eight distinct runs, each
