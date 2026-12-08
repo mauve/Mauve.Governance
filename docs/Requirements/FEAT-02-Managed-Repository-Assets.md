@@ -62,9 +62,13 @@ distinct ID and an explicit PLANNED marker; they are not passing evidence.
 The lifecycle validator MUST be available as a reusable library independent
 of the CLI. Markdown inside code blocks MUST NOT supply section headings
 or required evidence fields.
+Enrollment MUST scaffold an editable `docs/Requirements/FEATURE_TEMPLATE.md`
+starter when absent and MUST preserve consumer edits on updates.
 
 **Acceptance:** validator tests reject duplicate active/planned IDs, missing
-Security lines and missing planned status.
+Security lines and missing planned status; repository setup tests verify the
+feature starter is scaffolded without becoming manifest-owned and survives
+updates.
 
 **Security:** unverified designs cannot appear as implemented coverage.
 

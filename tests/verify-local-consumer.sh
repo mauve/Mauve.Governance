@@ -100,7 +100,8 @@ dotnet tool install Mauve.Governance.Tool --version "$version" \
 
 seed_consumer() {
     local profile="$1"
-    local consumer="$work/$profile"
+    local target_framework="$2"
+    local consumer="$work/$profile-$target_framework"
     mkdir -p "$consumer/docs/Requirements/Planned" "$consumer/src"
     cat > "$consumer/docs/Requirements/README.md" <<'EOF'
 # Requirement lifecycle
@@ -157,7 +158,7 @@ EOF
 
 | Requirement | Validation method | Evidence or procedure | Owner | Validation targets | Prerequisites | Gap or waiver details |
 | --- | --- | --- | --- | --- | --- | --- |
-| FEAT-Consumer-001 | portable automated | `src/ConsumerTests.cs` | Consumer smoke test |  | .NET 10 SDK | Executed locally by the consumer readiness script. |
+| FEAT-Consumer-001 | portable automated | `src/ConsumerTests.cs` | Consumer smoke test |  | .NET 10/11 SDK | Executed locally by the consumer readiness script. |
 EOF
     cat > "$consumer/src/ConsumerTests.cs" <<'EOF'
 using Mauve.Governance.Testing.MSTest;
@@ -178,7 +179,7 @@ EOF
     cat > "$consumer/Consumer.Tests.csproj" <<EOF
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>$target_framework</TargetFramework>
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
@@ -198,8 +199,9 @@ EOF
 }
 
 for profile in core core-requirements; do
-    consumer="$work/$profile"
-    seed_consumer "$profile"
+  for target_framework in net10.0 net11.0; do
+    consumer="$work/$profile-$target_framework"
+    seed_consumer "$profile" "$target_framework"
 
     if "$tool" repo init "$consumer" --profile "$profile" \
         --bundle-version "$templates_version" --check; then
@@ -236,7 +238,7 @@ for profile in core core-requirements; do
     mapfile -t trx_files < <(find "$consumer/TestResults" -maxdepth 1 \
         -type f -name 'governance-*.trx' -print)
     if (( ${#trx_files[@]} != 1 )); then
-        echo "Expected one metadata-bearing MSTest TRX for $profile; found ${#trx_files[@]}." >&2
+        echo "Expected one metadata-bearing MSTest TRX for $profile/$target_framework; found ${#trx_files[@]}." >&2
         exit 1
     fi
     report="$consumer/test-evidence.json"
@@ -270,6 +272,7 @@ for profile in core core-requirements; do
 
 This file must survive a no-op Governance update.
 EOF
+    printf 'Consumer-owned feature template\n' > "$consumer/docs/Requirements/FEATURE_TEMPLATE.md"
     printf '| dotnet11 | Custom runtime target | SDK |\n' >> "$consumer/docs/validation-targets.md"
     "$tool" repo validate "$consumer"
     before="$(find "$consumer/docs/Requirements" -type f -print0 |
@@ -279,17 +282,18 @@ EOF
     after="$(find "$consumer/docs/Requirements" -type f -print0 |
         sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md" "$consumer/docs/validation-targets.md")"
     if [[ "$before" != "$after" ]]; then
-        echo "No-op $profile update modified consumer-owned requirement files." >&2
+        echo "No-op $profile/$target_framework update modified consumer-owned requirement files." >&2
         diff -u <(printf '%s\n' "$before") <(printf '%s\n' "$after") || true
         exit 1
     fi
 
-    echo "Verified $profile enrollment, validation, packaged MSTest/TRX evidence, generation and editable-file preservation."
+    echo "Verified $profile/$target_framework enrollment, validation, packaged MSTest/TRX evidence, generation and editable-file preservation."
+  done
 done
 
 negative="$work/negative"
 mkdir -p "$negative/src"
-cp "$work/core/.editorconfig" "$negative/.editorconfig"
+cp "$work/core-net10.0/.editorconfig" "$negative/.editorconfig"
 cat > "$negative/Negative.Tests.csproj" <<EOF
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>

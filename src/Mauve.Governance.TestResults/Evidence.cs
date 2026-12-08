@@ -35,7 +35,12 @@ public sealed record ImportedRun(string Sha256, string RunId, TestObservation[] 
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ValidationTarget { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RunIssue[]? Issues { get; init; }
 }
+
+public sealed record RunIssue(string Kind, string Outcome, string Details);
 
 public sealed record Verdict(
     string Id,
@@ -48,6 +53,12 @@ public sealed record Verdict(
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ValidationTarget { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int RunIssues { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int FailedRunIssues { get; init; }
 }
 
 public sealed record EvidenceReport(
@@ -84,7 +95,10 @@ public static class TrxEvidence
                 run.Tests.Length > MaximumResults ||
                 run.Tests.Any(static test => test is null || test.Id is null ||
                     test.Name is null || test.Feature is null || test.Outcome is null ||
-                    test.Requirements is null)))
+                    test.Requirements is null) ||
+                run.Issues is { Length: > 64 } ||
+                run.Issues?.Any(static issue => issue is null || issue.Kind is null ||
+                    issue.Outcome is null || issue.Details is null) == true))
         {
             throw new InvalidDataException("Governance report schema is invalid.");
         }
@@ -231,9 +245,12 @@ public static class TrxEvidence
             string? Identity, string? Assembly, string? Executor)>(
             StringComparer.Ordinal);
         var results = new List<(string Id, string Name, string Outcome)>();
+        var issues = new List<RunIssue>();
         string? runId = null;
         var inDefinitions = false;
         var inResults = false;
+        var inResultSummary = false;
+        var inRunInfos = false;
 
         while (reader.Read())
         {
@@ -241,6 +258,11 @@ public static class TrxEvidence
             {
                 inDefinitions = false;
                 inResults = false;
+                inResultSummary = false;
+            }
+            else if (reader.NodeType == XmlNodeType.EndElement && reader.Depth == 2)
+            {
+                inRunInfos = false;
             }
 
             if (reader.NodeType != XmlNodeType.Element)
@@ -262,6 +284,38 @@ public static class TrxEvidence
             {
                 inDefinitions = reader.LocalName == "TestDefinitions";
                 inResults = reader.LocalName == "Results";
+                inResultSummary = reader.LocalName == "ResultSummary";
+                continue;
+            }
+
+            if (inResultSummary && reader.Depth == 2 && reader.LocalName == "RunInfos")
+            {
+                inRunInfos = true;
+                continue;
+            }
+
+            if (requireIdentity && inRunInfos && reader.Depth == 3 && reader.LocalName == "RunInfo" &&
+                reader.GetAttribute("outcome") is { } issueOutcome &&
+                issueOutcome is "Error" or "Failed" or "Aborted" or "Canceled")
+            {
+                var kind = reader.GetAttribute("kind") ?? "test-run-completion";
+                if (kind is not ("assembly-cleanup" or "test-run-completion"))
+                {
+                    throw new InvalidDataException("TRX has an unknown run-issue kind.");
+                }
+                using var subtree = reader.ReadSubtree();
+                var details = ReadRunIssueDetails(subtree);
+                var outcome = issueOutcome switch
+                {
+                    "Error" or "Failed" => "Failed",
+                    "Aborted" => "Aborted",
+                    _ => "Canceled"
+                };
+                issues.Add(new RunIssue(kind, outcome, details));
+                if (issues.Count > 64)
+                {
+                    throw new InvalidDataException("TRX exceeds the run-issue limit.");
+                }
                 continue;
             }
 
@@ -297,9 +351,9 @@ public static class TrxEvidence
             }
         }
 
-        if (runId is null || results.Count == 0)
+        if (runId is null || results.Count == 0 && issues.Count == 0)
         {
-            throw new InvalidDataException("TRX must have a TestRun id and at least one test result.");
+            throw new InvalidDataException("TRX must have a TestRun id and at least one test result or run issue.");
         }
 
         var observations = results.Select(result =>
@@ -323,7 +377,28 @@ public static class TrxEvidence
                     RunnerExecutorUri = definition.Executor
                 };
         }).ToArray();
-        return new ImportedRun(hash, runId, observations) { ValidationTarget = validationTarget };
+        return new ImportedRun(hash, runId, observations)
+        {
+            ValidationTarget = validationTarget,
+            Issues = issues.Count == 0 ? null : issues.ToArray()
+        };
+    }
+
+    private static string ReadRunIssueDetails(XmlReader reader)
+    {
+        string? details = null;
+        while (reader.Read())
+        {
+            if (reader.NodeType == XmlNodeType.Element && reader.LocalName == "Text")
+            {
+                details = reader.ReadElementContentAsString();
+                break;
+            }
+        }
+
+        return details is { Length: > 0 and <= 4096 }
+            ? details
+            : throw new InvalidDataException("TRX run issue has missing or oversized details.");
     }
 
     private static (string Feature, string[] Requirements, string[] Targets, string? Identity,
@@ -504,7 +579,13 @@ public static class TrxEvidence
         {
             if (run.Sha256.Length != 64 || !run.Sha256.All(Uri.IsHexDigit) ||
                 run.Sha256 != run.Sha256.ToUpperInvariant() ||
-                string.IsNullOrWhiteSpace(run.RunId) || run.Tests.Length > MaximumResults)
+                string.IsNullOrWhiteSpace(run.RunId) || run.Tests.Length > MaximumResults ||
+                run.Issues is { Length: > 64 } ||
+                run.Issues?.Any(static issue => issue is null ||
+                    issue.Kind is not ("assembly-cleanup" or "test-run-completion") ||
+                    issue.Outcome is not ("Failed" or "Aborted" or "Canceled") ||
+                    issue.Details is not { Length: > 0 and <= 4096 }) == true ||
+                schemaVersion is 1 or 2 && run.Issues is not null)
             {
                 throw new InvalidDataException("Governance report has an invalid run.");
             }
@@ -552,6 +633,20 @@ public static class TrxEvidence
 
                 Add(tests, (run.ValidationTarget, test.Feature + "/" + test.Id), test.Outcome, creditsCoverage);
             }
+
+            foreach (var issue in run.Issues ?? [])
+            {
+                foreach (var feature in run.Tests.Select(static test => test.Feature)
+                    .Distinct(StringComparer.Ordinal))
+                {
+                    AddIssue(features, (run.ValidationTarget, feature), issue.Outcome);
+                }
+                foreach (var requirement in run.Tests.SelectMany(static test => test.Requirements)
+                    .Distinct(StringComparer.Ordinal))
+                {
+                    AddIssue(requirements, (run.ValidationTarget, requirement), issue.Outcome);
+                }
+            }
         }
 
         return new EvidenceReport(schemaVersion, sorted,
@@ -577,18 +672,45 @@ public static class TrxEvidence
         }
     }
 
+    private static void AddIssue(Dictionary<(string? Target, string Id), Counter> counters,
+        (string? Target, string Id) key, string outcome)
+    {
+        if (!counters.TryGetValue(key, out var counter))
+        {
+            counter = new Counter();
+            counters.Add(key, counter);
+        }
+
+        counter.RunIssues++;
+        if (outcome == "Failed")
+        {
+            counter.FailedRunIssues++;
+        }
+        else
+        {
+            counter.OtherRunIssues++;
+        }
+    }
+
     private static Verdict[] Verdicts(Dictionary<(string? Target, string Id), Counter> counters) =>
         counters.OrderBy(static item => item.Key.Target, StringComparer.Ordinal)
             .ThenBy(static item => item.Key.Id, StringComparer.Ordinal)
             .Select(static item =>
             {
                 var c = item.Value;
-                var status = c.Passed > 0 && c.Failed > 0 ? "Mixed"
-                    : c.Failed > 0 ? "Failed"
-                    : c.Other > 0 ? "Indeterminate"
+                var failed = c.Failed + c.FailedRunIssues;
+                var other = c.Other + c.OtherRunIssues;
+                var status = c.Passed > 0 && failed > 0 ? "Mixed"
+                    : failed > 0 ? "Failed"
+                    : other > 0 ? "Indeterminate"
                     : c.Passed > 0 ? "Passed" : "NotObserved";
                 return new Verdict(item.Key.Id, status, c.Passed, c.Failed, c.Other,
-                    c.Skipped, c.NotExecuted) { ValidationTarget = item.Key.Target };
+                    c.Skipped, c.NotExecuted)
+                {
+                    ValidationTarget = item.Key.Target,
+                    RunIssues = c.RunIssues,
+                    FailedRunIssues = c.FailedRunIssues
+                };
             }).ToArray();
 
     private sealed class Counter
@@ -598,5 +720,8 @@ public static class TrxEvidence
         public int Other;
         public int Skipped;
         public int NotExecuted;
+        public int RunIssues;
+        public int FailedRunIssues;
+        public int OtherRunIssues;
     }
 }

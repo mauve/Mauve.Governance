@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <AssemblyName>Mauve.Governance.Testing.testlogger</AssemblyName>
     <PackageId>Mauve.Governance.Testing.TrxLogger</PackageId>
     <PackageReadmeFile>README.md</PackageReadmeFile>

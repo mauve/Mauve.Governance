@@ -1,14 +1,29 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Xml.Linq;
 using Mauve.Governance.Testing.TrxLogger;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel;
+using Microsoft.VisualStudio.TestPlatform.ObjectModel.Client;
+using Microsoft.VisualStudio.TestPlatform.ObjectModel.Logging;
 using Xunit;
 
 namespace Mauve.Governance.Testing.TrxLogger.Tests;
 
 public sealed class GovernanceTrxLoggerTests
 {
+    private sealed class LoggerEvents : TestLoggerEvents
+    {
+        public override event EventHandler<TestRunMessageEventArgs>? TestRunMessage { add { } remove { } }
+        public override event EventHandler<TestResultEventArgs>? TestResult { add { } remove { } }
+        public override event EventHandler<TestRunCompleteEventArgs>? TestRunComplete { add { } remove { } }
+        public override event EventHandler<TestRunStartEventArgs>? TestRunStart { add { } remove { } }
+        public override event EventHandler<TestRunMessageEventArgs>? DiscoveryMessage { add { } remove { } }
+        public override event EventHandler<DiscoveryStartEventArgs>? DiscoveryStart { add { } remove { } }
+        public override event EventHandler<DiscoveredTestsEventArgs>? DiscoveredTests { add { } remove { } }
+        public override event EventHandler<DiscoveryCompleteEventArgs>? DiscoveryComplete { add { } remove { } }
+    }
+
     [Fact]
     [Trait("Feature", "FEAT-03")]
     [Trait("Requirement", "FEAT-03-003")]
@@ -80,6 +95,83 @@ public sealed class GovernanceTrxLoggerTests
         second.TestCase.Traits.Add(new Trait("ValidationTarget", "azure"));
         Assert.StartsWith("MG-GOV-TRX-0003:", Assert.Throws<InvalidDataException>(
             () => logger.Record(second)).Message);
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-003")]
+    public void Writes_run_completion_failure_separately_from_test_results()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-trx-{Guid.NewGuid():N}");
+        try
+        {
+            var logger = new GovernanceTrxLogger();
+            logger.Initialize(new LoggerEvents(), directory);
+            var result = Result();
+            result.Outcome = TestOutcome.Failed;
+            logger.Record(result);
+            logger.RecordRunCompletion(
+                new InvalidOperationException("Assembly cleanup failed: fixture details."),
+                canceled: false, aborted: false);
+            logger.Write();
+
+            var file = Assert.Single(Directory.GetFiles(directory, "governance-*.trx"));
+            XNamespace ns = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010";
+            var document = XDocument.Load(file);
+            var testResult = Assert.Single(document.Descendants(ns + "UnitTestResult"));
+            Assert.Equal("Failed", (string?)testResult.Attribute("outcome"));
+            var runIssue = Assert.Single(document.Descendants(ns + "RunInfo"));
+            Assert.Equal("Error", (string?)runIssue.Attribute("outcome"));
+            Assert.Contains("Assembly cleanup failed", runIssue.Element(ns + "Text")!.Value);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-003")]
+    public void Separates_assembly_cleanup_failure_from_duplicate_test_result()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-trx-{Guid.NewGuid():N}");
+        try
+        {
+            var logger = new GovernanceTrxLogger();
+            logger.Initialize(new LoggerEvents(), directory);
+            var testFailure = Result();
+            testFailure.Outcome = TestOutcome.Failed;
+            testFailure.ErrorMessage = "Assertion failed.";
+            logger.Record(testFailure);
+
+            var cleanupFailure = Result();
+            cleanupFailure.Outcome = TestOutcome.Failed;
+            cleanupFailure.ErrorMessage = "Assembly Cleanup method failed. Error Message: fixture details.";
+            cleanupFailure.ErrorStackTrace = "Assembly_cleanup_fails()";
+            logger.Record(cleanupFailure);
+            logger.Write();
+
+            var file = Assert.Single(Directory.GetFiles(directory, "governance-*.trx"));
+            XNamespace ns = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010";
+            var document = XDocument.Load(file);
+            var testResult = Assert.Single(document.Descendants(ns + "UnitTestResult"));
+            Assert.Equal("Failed", (string?)testResult.Attribute("outcome"));
+            var runIssue = Assert.Single(document.Descendants(ns + "RunInfo"));
+            Assert.Equal("Failed", (string?)runIssue.Attribute("outcome"));
+            Assert.Equal("assembly-cleanup", (string?)runIssue.Attribute("kind"));
+            Assert.Contains("Assembly Cleanup method", runIssue.Element(ns + "Text")!.Value);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
     }
 
     [Fact]

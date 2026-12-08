@@ -35,6 +35,9 @@ lines), `## Metrics Impact` (with an `**Instruments:**` line: `none - <reason>`
 or backticked names plus Emission points, Tags, Privacy, Dashboards and Tests
 labels; optional `**Diagnostics:**` lines list backticked codes, and names
 and codes must be unique across documents), `## Verification`, `## Diagrams`.
+Start new documents from the editable
+[`FEATURE_TEMPLATE.md`](FEATURE_TEMPLATE.md) scaffold. It is created when
+missing and is never replaced by a Governance update.
 
 ## Planned work and decisions
 

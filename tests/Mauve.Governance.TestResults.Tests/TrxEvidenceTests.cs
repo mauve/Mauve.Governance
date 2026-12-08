@@ -186,6 +186,70 @@ public sealed class TrxEvidenceTests
         Assert.Throws<InvalidDataException>(() => TrxEvidence.AddTrx(identified, file, "portable"));
     }
 
+    [Theory]
+    [InlineData("Failed", "Failed", 1, 1, "Failed")]
+    [InlineData("Passed", "Failed", 0, 1, "Mixed")]
+    [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-001")]
+    public void Identified_import_retains_run_completion_failures_separately_from_test_results(
+        string testOutcome, string issueOutcome, int expectedTestFailures, int expectedRunIssues, string expectedStatus)
+    {
+        using var fixtures = new Fixtures();
+        var content = Trx("cleanup-run", ("a", "FEAT-01", testOutcome, "FEAT-01-001"))
+            .Replace("<TestRun id=", "<TestRun name=\"Mauve Governance test run\" id=", StringComparison.Ordinal)
+            .Replace("</Properties>", "</Properties><TestMethod className=\"App.Tests.Works\" " +
+                "codeBase=\"App.Tests.dll\" adapterTypeName=\"executor://adapter/\"/>", StringComparison.Ordinal)
+            .Replace("</TestRun>",
+                $"<ResultSummary outcome=\"Error\"><RunInfos><RunInfo outcome=\"{issueOutcome}\" kind=\"assembly-cleanup\">" +
+                "<Text>Assembly cleanup failed: fixture exception details</Text></RunInfo></RunInfos></ResultSummary></TestRun>",
+                StringComparison.Ordinal);
+        var file = fixtures.Write("cleanup.trx", content);
+        var report = TrxEvidence.AddIdentifiedTrx(TrxEvidence.EmptyIdentified, file, "portable");
+
+        var run = Assert.Single(report.Runs);
+        Assert.Single(run.Tests);
+        var issue = Assert.Single(run.Issues!);
+        Assert.Equal("assembly-cleanup", issue.Kind);
+        Assert.Equal("Failed", issue.Outcome);
+        Assert.Contains("Assembly cleanup failed", issue.Details);
+        var feature = Assert.Single(report.Features);
+        Assert.Equal(expectedTestFailures, feature.Failed);
+        Assert.Equal(expectedRunIssues, feature.RunIssues);
+        Assert.Equal(expectedRunIssues, feature.FailedRunIssues);
+        Assert.Equal(expectedStatus, feature.Status);
+        Assert.Equal(expectedTestFailures, Assert.Single(report.Requirements).Failed);
+        Assert.Equal(expectedRunIssues, Assert.Single(report.Requirements).RunIssues);
+        Assert.Equal(testOutcome, Assert.Single(report.Tests).Status);
+        Assert.Equal(report, TrxEvidence.AddIdentifiedTrx(report, file, "portable"));
+
+        var path = Path.Combine(fixtures.Root, "cleanup.json");
+        TrxEvidence.Save(report, path);
+        var loaded = TrxEvidence.LoadReport(path);
+        Assert.Equal(report.Features, loaded.Features);
+        Assert.Equal(report.Requirements, loaded.Requirements);
+        Assert.Equal(report.Tests, loaded.Tests);
+        Assert.Equal("assembly-cleanup", Assert.Single(Assert.Single(loaded.Runs).Issues!).Kind);
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-001")]
+    public void Identified_import_rejects_missing_or_oversized_run_issue_details()
+    {
+        using var fixtures = new Fixtures();
+        var prefix = Trx("cleanup-run", ("a", "FEAT-01", "Failed", "FEAT-01-001"))
+            .Replace("<TestRun id=", "<TestRun name=\"Mauve Governance test run\" id=", StringComparison.Ordinal)
+            .Replace("</Properties>", "</Properties><TestMethod className=\"App.Tests.Works\"/>", StringComparison.Ordinal)
+            .Replace("</TestRun>", "", StringComparison.Ordinal);
+        foreach (var details in new[] { "", new string('x', 4097) })
+        {
+            var file = fixtures.Write("invalid-cleanup.trx", prefix +
+                $"<ResultSummary outcome=\"Error\"><RunInfos><RunInfo outcome=\"Error\"><Text>{details}</Text></RunInfo></RunInfos></ResultSummary></TestRun>");
+            Assert.Throws<InvalidDataException>(() =>
+                TrxEvidence.AddIdentifiedTrx(TrxEvidence.EmptyIdentified, file, "portable"));
+        }
+    }
+
     [Fact]
     [Trait("Feature", "FEAT-10")]
     [Trait("Requirement", "FEAT-10-002")]

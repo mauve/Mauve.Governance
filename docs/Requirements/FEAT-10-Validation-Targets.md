@@ -58,10 +58,19 @@ The validation ledger MUST identify applicable targets separately from
 prerequisites. An empty target cell applies to all of the requirement's
 targets, and explicit targets MUST be a subset of them. Manual observations MUST identify requirement, target,
 procedure and version, operator, time, artifact identity, and actual outcome.
+Unknown validation-method diagnostics MUST list the fixed supported method
+labels. Unknown-target diagnostics MUST list IDs from the repository's
+`docs/validation-targets.md` catalog and distinguish a known but inapplicable
+target from an unknown one. Successful repository validation MUST report
+requirement usage for every configured target, including targets with no
+usage, and ledger row counts by declared method. Ledger counts MUST NOT be
+presented as executed-test evidence.
 Missing, unavailable, and waived methods MUST NOT be treated as passes.
 
 **Acceptance:** ledger and manual-evidence tests cover target subsets,
-malformed input, missing provenance, waivers, and duplicate observations.
+malformed input, actionable method and target diagnostics, missing provenance,
+waivers, and duplicate observations. Repository validation process tests
+cover target usage and declared-method counts.
 
 **Security:** unverified declarations MUST NOT become observed evidence.
 

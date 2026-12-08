@@ -70,12 +70,16 @@ runner or claim that an unobserved scenario passed.
 
 MSTest, xUnit v2/v3 and NUnit test runs MUST produce TRX containing
 runner-provided Feature and Requirement metadata for native annotations
-and convenience attributes where supported. Missing metadata MUST fail
-TRX extraction, rather than being supplied from a source index.
+and convenience attributes where supported. The MSTest, NUnit and xUnit v3
+adapter packages and the Governance TRX logger MUST provide `net10.0` and
+`net11.0` assets; the xUnit v2 adapter remains `netstandard2.0`. Missing
+metadata MUST fail TRX extraction, rather than being supplied from a source
+index.
 
 **Acceptance:** `verify-trx-metadata.sh` runs real fixtures under all four
-frameworks and strictly imports 11 results from four emitted TRX files;
+frameworks on .NET 10 and .NET 11 and strictly imports their metadata;
 xUnit v3 uses its VSTest adapter instead of the standalone in-process runner.
+The packaged local-consumer check runs on both target frameworks.
 `verify-trx-outcomes.sh` checks actual MSTest parameterized pass/fail,
 skipped outcomes and distinct reruns without making the normal suite fail.
 

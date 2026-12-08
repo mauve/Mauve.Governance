@@ -32,7 +32,7 @@ internal static class RepositoryValidator
         var applicability = Mauve.Governance.Requirements.RequirementDocuments.GetTargetApplicability(
             state.Root, targets.Select(target => target.Id),
             options.StrictPlanned);
-        var summary = RequirementDocuments.Summarize(state.Root, options.StrictPlanned);
+        var featureSummaries = RequirementDocuments.SummarizeFeatures(state.Root, options.StrictPlanned);
         var traceability = TraceabilityGenerator.GenerateFromDirectory(state.Root,
             parseConfiguration: options.ParseOptions);
         if (!traceability.IsValid)
@@ -44,10 +44,79 @@ internal static class RepositoryValidator
         var targetIds = targets.Select(target => target.Id).ToHashSet(StringComparer.Ordinal);
         ValidateTestTargets(traceability, applicability, targetIds);
         var sourceLinks = SourceLinks(traceability, applicability, targetIds);
-        ValidationGaps.Validate(state.Root, applicability, sourceLinks);
-        Console.WriteLine($"Managed Governance files, active requirement methods and source declarations are valid ({traceability.Tests.Count} tests). Planned work, not evidence: {summary.PlannedDocuments} documents, {summary.PlannedRequirements} requirements; active: {summary.ActiveDocuments} documents, {summary.ActiveRequirements} requirements.");
+        var gaps = ValidationGaps.Validate(state.Root, applicability, sourceLinks);
+        WriteReport(state, featureSummaries, targets, applicability, gaps, options.StrictPlanned);
         return 0;
     }
+
+    private static void WriteReport(RepositoryState state, RequirementFeatureSummaries featureSummaries,
+        IReadOnlyList<ValidationTarget> targets, TargetApplicability applicability,
+        IReadOnlyList<ValidationGap> gaps, bool strictPlanned)
+    {
+        Console.WriteLine("Managed Governance files: valid");
+        Console.WriteLine($"  Template version: {state.Manifest!.BundleVersion}");
+
+        Console.WriteLine("Active Features: valid");
+        WriteFeatures(featureSummaries.Active);
+
+        Console.WriteLine("Planned Features: valid");
+        WriteFeatures(featureSummaries.Planned);
+        Console.WriteLine(strictPlanned
+            ? "  Strict planned-document checks were applied; planned work is not evidence."
+            : "  Lifecycle checks only; planned work is not evidence.");
+
+        Console.WriteLine("Validation targets: valid");
+        foreach (var target in targets)
+        {
+            var usage = applicability.Requirements.Values.Count(requirementTargets =>
+                requirementTargets.Contains(target.Id));
+            Console.WriteLine(usage == 0
+                ? $"  Target {target.Id}: no usage"
+                : $"  Target {target.Id}: {usage} requirements");
+        }
+
+        Console.WriteLine("Validation gaps: valid");
+        foreach (var method in new[]
+        {
+            ValidationMethod.Waived,
+            ValidationMethod.PortableAutomated,
+            ValidationMethod.EnvironmentGatedAutomated,
+            ValidationMethod.Manual,
+            ValidationMethod.Missing
+        })
+        {
+            var count = gaps.Count(gap => gap.Method == method);
+            if (count != 0)
+            {
+                Console.WriteLine($"  {ValidationMethodLabel(method)}: {count}");
+            }
+        }
+        Console.WriteLine("  Method counts are declarations, not test-run evidence.");
+    }
+
+    private static void WriteFeatures(IReadOnlyList<FeatureRequirementSummary> features)
+    {
+        if (features.Count == 0)
+        {
+            Console.WriteLine("  none");
+            return;
+        }
+
+        foreach (var feature in features)
+        {
+            Console.WriteLine($"  {feature.FeatureId}: valid, {feature.Requirements} requirements");
+        }
+    }
+
+    private static string ValidationMethodLabel(ValidationMethod method) => method switch
+    {
+        ValidationMethod.Waived => "Waived",
+        ValidationMethod.PortableAutomated => "Portable automated",
+        ValidationMethod.EnvironmentGatedAutomated => "Environment-gated automated",
+        ValidationMethod.Manual => "Manual",
+        ValidationMethod.Missing => "Missing",
+        _ => throw new ArgumentOutOfRangeException(nameof(method))
+    };
 
     internal static void ValidateTestTargets(TraceabilityReport traceability, TargetApplicability applicability,
         IReadOnlySet<string> targetIds)

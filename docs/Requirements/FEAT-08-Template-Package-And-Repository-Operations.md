@@ -51,9 +51,13 @@ Enrollment, update and validation MUST have separate typed operation entry
 points. Shared ownership, migration, path safety and reconciliation logic MUST
 remain reusable without string-based operation dispatch. Existing CLI grammar,
 diagnostics, exit behavior and unmanaged-file protections MUST be preserved.
+The editable feature-document starter MUST be a scaffold sourced from the
+Templates catalog, excluded from ownership manifests, and installed only
+when missing.
 
 **Acceptance:** repository operation and CLI process tests cover enrollment,
-check/apply, validation, migrations, collision rejection and editable scaffolds.
+check/apply, validation, migrations, collision rejection, feature-template
+scaffolding and preservation of consumer edits.
 
 **Security:** validation and preview MUST remain read-only; invalid input MUST
 be rejected before applying a reconciliation plan.

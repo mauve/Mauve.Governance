@@ -99,7 +99,45 @@ public sealed class ValidationGapsTests
         Assert.Equal(["portable"], rows[0].ValidationTargets);
         Assert.Equal(["azure", "portable"], rows[1].ValidationTargets);
         File.WriteAllText(path, header + "\n" + first.Replace("portable |", "unknown |") + "\n" + second);
-        Assert.Throws<InvalidDataException>(() => ValidationGaps.Validate(fixture.Root, applicability, sourceLinks));
+        var unknown = Assert.Throws<InvalidDataException>(() =>
+            ValidationGaps.Validate(fixture.Root, applicability, sourceLinks));
+        Assert.Contains("unknown validation target 'unknown'", unknown.Message);
+        Assert.Contains("azure, portable", unknown.Message);
+
+        fixture.WriteFeature(Feature.Replace("**PARTIAL**", "**PARTIAL**\n**Validation targets:** `portable`",
+            StringComparison.Ordinal));
+        var portableOnly = RequirementDocuments.GetTargetApplicability(fixture.Root, ["portable", "azure"]);
+        var portableLinks = new[] { ("FEAT-1-001", "portable"), ("FEAT-1-002", "portable") };
+        File.WriteAllText(path, header + "\n" + first.Replace("portable |", "azure |") + "\n" + second);
+        var inapplicable = Assert.Throws<InvalidDataException>(() =>
+            ValidationGaps.Validate(fixture.Root, portableOnly, portableLinks));
+        Assert.Contains("known but not applicable", inapplicable.Message);
+        Assert.Contains("FEAT-1-001", inapplicable.Message);
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-003")]
+    public void Unknown_method_lists_the_supported_ledger_vocabulary()
+    {
+        using var fixture = new Fixture();
+        fixture.WriteFeature(Feature);
+        var applicability = RequirementDocuments.GetTargetApplicability(fixture.Root, ["portable", "azure"]);
+        var sourceLinks = new[] { ("FEAT-1-001", "portable"), ("FEAT-1-002", "portable"),
+            ("FEAT-1-002", "azure") };
+        var path = Path.Combine(fixture.Root, "docs/validation-gaps.md");
+        const string header = """
+            | Requirement | Validation method | Evidence or procedure | Owner | Validation targets | Prerequisites | Gap or waiver details |
+            | --- | --- | --- | --- | --- | --- | --- |
+            """;
+        File.WriteAllText(path, header +
+            "\n| FEAT-1-001 | hosted sandboxed automated | `Test` | Team | portable | | Pending |\n" +
+            "\n| FEAT-1-002 | portable automated | `Test` | Team | | | Pending |\n");
+
+        var error = Assert.Throws<InvalidDataException>(() =>
+            ValidationGaps.Validate(fixture.Root, applicability, sourceLinks));
+        Assert.Contains("hosted sandboxed automated", error.Message);
+        Assert.Contains("missing, manual, portable automated, environment-gated automated, waived", error.Message);
     }
 
     [Fact]
@@ -248,6 +286,13 @@ public sealed class ValidationGapsTests
             Directory.CreateDirectory(Path.Combine(Root, "procedures"));
             File.WriteAllText(Path.Combine(Root, "docs/Requirements/README.md"), "Active");
             File.WriteAllText(Path.Combine(Root, "docs/Requirements/Planned/README.md"), "Planned");
+            File.WriteAllText(Path.Combine(Root, "docs/validation-targets.md"),
+                """
+                | Target | Description | Prerequisites |
+                | --- | --- | --- |
+                | portable | Local checks | .NET SDK |
+                | azure | Hosted checks | Hosted runner |
+                """);
             File.WriteAllText(Path.Combine(Root, "procedures/check.md"), "# Manual procedure");
             File.WriteAllText(Path.Combine(Root, "procedures/check.sh"), "#!/bin/sh\n");
             File.WriteAllText(Path.Combine(Root, "procedures/check.cs"), "class Check {}");

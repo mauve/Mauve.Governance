@@ -367,6 +367,11 @@ public sealed class RepositorySetupTests
             System.IO.Path.Combine(requirements, "README.md")));
         Assert.Equal("Existing requirement evidence", File.ReadAllText(ledger));
         Assert.True(File.Exists(System.IO.Path.Combine(requirements, "Planned/README.md")));
+        var featureTemplate = System.IO.Path.Combine(requirements, "FEATURE_TEMPLATE.md");
+        Assert.True(File.Exists(featureTemplate));
+        Assert.DoesNotContain("docs/Requirements/FEATURE_TEMPLATE.md",
+            File.ReadAllText(System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json")));
+        File.WriteAllText(featureTemplate, "Consumer-owned feature template");
         Assert.DoesNotContain("docs/Requirements/README.md",
             File.ReadAllText(System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json")));
         Assert.DoesNotContain("docs/validation-gaps.md",
@@ -379,6 +384,7 @@ public sealed class RepositorySetupTests
             | --- | --- | --- | --- | --- | --- | --- |
             """);
         Assert.Equal(0, RepositoryValidator.Run(directory.Path));
+        Assert.Equal("Consumer-owned feature template", File.ReadAllText(featureTemplate));
     }
 
     [Fact]

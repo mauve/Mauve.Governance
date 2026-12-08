@@ -6,8 +6,19 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Add an editable feature-document starter scaffold with planning prompts.
+- Add .NET 11 assets for MSTest, NUnit, xUnit v3 and the Governance TRX logger.
+- Preserve assembly-cleanup failures as separate run issues instead of
+  duplicate test outcomes in metadata-bearing TRX and evidence reports.
+
 ### Changed
 
+- Report repository validation by feature, target usage and declared
+  validation-gap method, with explicit evidence-scope labels.
+- Include accepted validation-method names and configured validation-target
+  IDs in ledger diagnostics.
 - Prepared the 0.18.0 release; its changes are listed below.
 
 ## [0.18.0] - 2026-12-07

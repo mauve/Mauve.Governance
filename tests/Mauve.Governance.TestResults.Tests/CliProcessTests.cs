@@ -104,6 +104,55 @@ public sealed class CliProcessTests
     }
 
     [Fact]
+    [Trait("Feature", "FEAT-07")]
+    [Trait("Requirement", "FEAT-07-001")]
+    public void Repository_validation_reports_managed_version_and_feature_counts()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-validate-report-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            WriteValidationReportRepository(directory);
+            var result = Run("repo", "validate", directory);
+            Assert.True(result.ExitCode == 0, result.Error);
+            Assert.Contains($"Template version: {RepositoryBundle.Version}", result.Output);
+            Assert.Contains("Active Features: valid", result.Output);
+            Assert.Contains("  FEAT-01: valid, 2 requirements", result.Output);
+            Assert.Contains("Planned Features: valid", result.Output);
+            Assert.Contains("  FEAT-05: valid, 1 requirements", result.Output);
+            Assert.Contains("Lifecycle checks only; planned work is not evidence.", result.Output);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-003")]
+    public void Repository_validation_reports_target_usage_and_declared_method_counts()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-validate-targets-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            WriteValidationReportRepository(directory);
+            var result = Run("repo", "validate", directory);
+            Assert.True(result.ExitCode == 0, result.Error);
+            Assert.Contains("Target portable: 2 requirements", result.Output);
+            Assert.Contains("Target azure: no usage", result.Output);
+            Assert.Contains("Waived: 1", result.Output);
+            Assert.Contains("Manual: 1", result.Output);
+            Assert.Contains("Method counts are declarations, not test-run evidence.", result.Output);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     [Trait("Feature", "FEAT-03")]
     [Trait("Requirement", "FEAT-03-002")]
     public void Generate_check_ignores_comment_only_edits_but_detects_metadata_changes()
@@ -709,6 +758,63 @@ public sealed class CliProcessTests
         "<Property Name=\"Requirement\" Value=\"FEAT-01-002\"/>" +
         "</Properties><TestMethod className=\"App.Tests.Test\"/></UnitTest></TestDefinitions><Results>" +
         "<UnitTestResult testId=\"test\" testName=\"test\" outcome=\"Passed\"/></Results></TestRun>";
+
+    private static void WriteValidationReportRepository(string directory)
+    {
+        Assert.Equal(0, RepositoryInitializer.Run(directory,
+            new("core-requirements", RepositoryBundle.Version)));
+        File.AppendAllText(Path.Combine(directory, "docs/validation-targets.md"),
+            "| azure | Azure validation | Access |\n");
+        File.WriteAllText(Path.Combine(directory, "docs/Requirements/FEAT-01-Active.md"), """
+            # FEAT-01: Active
+            ## Status
+            **PARTIAL**
+            **Validation targets:** `portable`
+            ## Capability
+            Active capability
+            ## Context
+            Active context
+            ## Requirements
+            ### FEAT-01-001 - Manual
+            **Acceptance:** A valid report is printed.
+            **Security:** Report inputs are validated.
+            ### FEAT-01-002 - Waived
+            **Acceptance:** Waivers are counted.
+            **Security:** Waivers remain explicit.
+            ## Metrics Impact
+            **Instruments:** none - fixture
+            ## Verification
+            Tests
+            ## Diagrams
+            None
+            """);
+        File.WriteAllText(Path.Combine(directory, "docs/Requirements/Planned/FEAT-05-Future.md"), """
+            # FEAT-05: Future
+            ## Status
+            **PLANNED**
+            ## Capability
+            Future capability
+            ## Context
+            Future context
+            ## Requirements
+            ### FEAT-05-001 - Future requirement
+            **Acceptance:** The future requirement is explicit.
+            **Security:** The future requirement is safe.
+            ## Metrics Impact
+            **Instruments:** none - fixture
+            ## Verification
+            Tests
+            ## Diagrams
+            None
+            """);
+        File.WriteAllText(Path.Combine(directory, "manual.md"), "Manual procedure.");
+        File.WriteAllText(Path.Combine(directory, "docs/validation-gaps.md"), """
+            | Requirement | Validation method | Evidence or procedure | Owner | Validation targets | Prerequisites | Gap or waiver details |
+            | --- | --- | --- | --- | --- | --- | --- |
+            | FEAT-01-001 | manual | [procedure](manual.md) | Team | `portable` | | |
+            | FEAT-01-002 | waived | | Team | `portable` | | approver: Lead; reason: Fixture limitation; expiry: 9999-12-31 |
+            """);
+    }
 
     private static void WritePackage(string path, string id = "Example", string version = "1.0.0",
         string metadata = "")

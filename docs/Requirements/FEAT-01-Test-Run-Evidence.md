@@ -53,10 +53,17 @@ The VSTest logger MUST preserve runner-provided feature and requirement IDs
 in TRX for MSTest, xUnit v2/v3 and NUnit, including parameterized tests,
 skips, failures and distinct reruns. Evidence MUST come from the actual TRX,
 never from a source-only traceability index.
+Run-completion failures MUST be retained as `test-run-completion` issues.
+Runner results that report an assembly-cleanup failure against a duplicate
+test ID MUST become an `assembly-cleanup` issue with bounded failure details,
+not a second individual test observation. Both issue kinds MUST affect the
+owning feature/requirement verdict separately from individual test outcomes.
 
 **Acceptance:** the real-runner metadata and outcome scripts import all four
 frameworks' TRX, and the outcome script verifies eight distinct runs, each
 with a pass, failure and skip under the owning feature.
+The MSTest assembly-cleanup fixture verifies its failure remains a separate
+run issue and does not inflate the individual test-failure count.
 
 **Security:** missing or contradictory metadata fails extraction rather than
 being inferred from a test name or source annotation.
