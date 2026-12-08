@@ -142,6 +142,9 @@ Consumer-distributed files, including this canonical policy, MUST have
 one authored source under Mauve.Governance's
 `src/Mauve.Governance.Templates/templates/`; the Templates package embeds them
 and the Tool installs the same assets into the framework repository.
+The framework repository MUST build its Tool from the checkout instead of
+pinning a packaged Tool. Its manifest MUST explicitly record this selection;
+updates MUST preserve it without installing a local tool manifest.
 Consumer-authored feature
 documents MUST NOT be regenerated as managed copies.
 The ownership manifest MUST use stable, readable two-space-indented JSON.

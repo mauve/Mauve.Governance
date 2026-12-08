@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Add a managed feature-document authoring agent with plain-English,
+  normative-requirement and lifecycle guidance.
 - Add an editable feature-document starter scaffold with planning prompts.
 - Add .NET 11 assets for MSTest, NUnit, xUnit v3 and the Governance TRX logger.
 - Preserve assembly-cleanup failures as separate run issues instead of
@@ -15,6 +17,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Build the framework's Governance Tool from its checkout instead of pinning
+  a packaged local tool; preserve packaged-tool pins for consumers.
 - Require schema-3 identity-bearing TRX imports, propagate run issues into
   validation-matrix verdicts without counting them as test observations, and
   classify cleanup failures only after a same-ID result exists. Reject

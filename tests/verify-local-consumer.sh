@@ -217,12 +217,15 @@ for profile in core core-requirements; do
 
     "$tool" repo init "$consumer" --profile "$profile" --bundle-version "$templates_version"
     "$tool" repo validate "$consumer"
-    review_path=".github/instructions/governance-feature-documents.instructions.md"
-    cmp "$root/src/Mauve.Governance.Templates/templates/$review_path" "$consumer/$review_path"
-    review_hash="$(sha256sum "$consumer/$review_path" | cut -d ' ' -f 1)"
-    jq -e --arg path "$review_path" --arg hash "${review_hash^^}" \
-        '.Files | any(.Path == $path and .Sha256 == $hash)' \
-        "$consumer/.mauve-governance/manifest.json" >/dev/null
+    for managed_path in \
+        ".github/instructions/governance-feature-documents.instructions.md" \
+        ".github/agents/governance-feature-author.agent.md"; do
+        cmp "$root/src/Mauve.Governance.Templates/templates/$managed_path" "$consumer/$managed_path"
+        managed_hash="$(sha256sum "$consumer/$managed_path" | cut -d ' ' -f 1)"
+        jq -e --arg path "$managed_path" --arg hash "${managed_hash^^}" \
+            '.Files | any(.Path == $path and .Sha256 == $hash)' \
+            "$consumer/.mauve-governance/manifest.json" >/dev/null
+    done
 
     project="$consumer/Consumer.Tests.csproj"
     (

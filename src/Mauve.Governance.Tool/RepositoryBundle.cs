@@ -11,6 +11,8 @@ internal static class RepositoryProfiles
 
 internal static class RepositoryBundle
 {
+    internal const string ToolManifestPath = ".config/dotnet-tools.json";
+    internal const string ToolProjectPath = "src/Mauve.Governance.Tool/Mauve.Governance.Tool.csproj";
     internal static string Version => BundleCatalog.Version;
     internal static string ToolVersion { get; } = typeof(RepositoryBundle).Assembly
         .GetCustomAttributes<AssemblyMetadataAttribute>()
@@ -26,13 +28,16 @@ internal static class RepositoryBundle
 
     internal static void ValidateOwnership(OwnershipManifest manifest)
     {
+        var sourceTool = manifest.ToolSource == "checkout";
         if (manifest.BundleVersion != Version)
         {
             var historical = BundleCatalog.History.SingleOrDefault(bundle =>
                 bundle.SchemaVersion == manifest.SchemaVersion && bundle.Version == manifest.BundleVersion);
             if (historical is null || manifest.ToolVersion != historical.ToolVersion ||
                 !historical.Profiles.Contains(manifest.Profile ?? RepositoryProfiles.Core, StringComparer.Ordinal) ||
-                manifest.Files.Length != historical.Hashes.Count || manifest.Files.Any(file =>
+                sourceTool && !historical.Hashes.ContainsKey(ToolManifestPath) ||
+                manifest.Files.Length != historical.Hashes.Count - (sourceTool ? 1 : 0) || manifest.Files.Any(file =>
+                    sourceTool && file.Path == ToolManifestPath ||
                     !historical.Hashes.TryGetValue(file.Path, out var hash) || file.Sha256 != hash))
             {
                 throw new InvalidDataException("Governance bundle version is unknown or its ownership manifest was modified.");
@@ -53,7 +58,8 @@ internal static class RepositoryBundle
         {
             throw new InvalidDataException("Downgrading a Governance Tool is not supported.");
         }
-        if (manifest.Files.Length != ManagedTemplates.Count || manifest.Files.Any(file =>
+        if (manifest.Files.Length != ManagedTemplates.Count - (sourceTool ? 1 : 0) || manifest.Files.Any(file =>
+            sourceTool && file.Path == ToolManifestPath ||
             !ManagedTemplates.ContainsKey(file.Path) || file.Sha256 != BundleCatalog.Hash(rendered[file.Path])))
         {
             throw new InvalidDataException("Ownership manifest hashes do not match the installed bundle.");

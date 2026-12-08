@@ -7,8 +7,10 @@ required ADRs, test conventions, build commands and local policies. The
 [Mauve.Governance Policy](governance.md) still applies and a rule documented
 here is not enforced until its own validator or required gate exists.
 
+Always build and run Governance from this checkout, not a packaged local tool.
 Before proposing feature-document changes, run
-`dotnet tool run governance -- repo validate .` to check managed assets and
+`dotnet run --project src/Mauve.Governance.Tool -f net11.0 -- repo validate .`
+to check managed assets and
 supported requirement declarations. This structural validation does not prove
 that tests ran or that feature prose matches production behavior.
 

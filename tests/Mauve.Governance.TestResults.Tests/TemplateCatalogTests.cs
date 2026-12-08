@@ -12,6 +12,67 @@ namespace Mauve.Governance.TestResults.Tests;
 
 public sealed class TemplateCatalogTests
 {
+    [Theory]
+    [InlineData("0.22.0", true)]
+    [InlineData("0.2.0", false)]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-001")]
+    public void Historical_checkout_ownership_can_exclude_only_the_tool_manifest(string version, bool hasToolManifest)
+    {
+        var previous = BundleCatalog.History.Single(bundle => bundle.Version == version);
+        var files = previous.Hashes
+            .Where(pair => pair.Key != RepositoryBundle.ToolManifestPath)
+            .Select(pair => new OwnedFile(pair.Key, pair.Value)).ToArray();
+        if (!hasToolManifest)
+        {
+            files = files.Skip(1).ToArray();
+        }
+        var manifest = new OwnershipManifest(previous.SchemaVersion, previous.Version,
+            files, "core", previous.ToolVersion, "checkout");
+        if (hasToolManifest)
+        {
+            RepositoryBundle.ValidateOwnership(manifest);
+        }
+        else
+        {
+            Assert.Throws<InvalidDataException>(() => RepositoryBundle.ValidateOwnership(manifest));
+        }
+    }
+
+    [Theory]
+    [InlineData("core")]
+    [InlineData("core-requirements")]
+    [Trait("Feature", "FEAT-09")]
+    [Trait("Requirement", "FEAT-09-003")]
+    public void Previous_bundle_migrates_author_agent_without_adopting_unmanaged_files(string profile)
+    {
+        using var repository = new RepositoryDirectory();
+        var previous = BundleCatalog.History.Single(bundle => bundle.Version == "0.21.0");
+        var manifest = new OwnershipManifest(previous.SchemaVersion, previous.Version,
+            previous.Hashes.Select(pair => new OwnedFile(pair.Key, pair.Value)).ToArray(),
+            profile, previous.ToolVersion);
+        var manifestPath = Path.Combine(repository.Path, OwnershipManifestStore.ManifestPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(manifestPath)!);
+        var manifestText = OwnershipManifestStore.Serialize(manifest);
+        File.WriteAllText(manifestPath, manifestText);
+        var agent = Path.Combine(repository.Path, ".github/agents/governance-feature-author.agent.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(agent)!);
+        File.WriteAllText(agent, "consumer-owned");
+
+        Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(repository.Path, new()));
+        Assert.Equal(manifestText, File.ReadAllText(manifestPath));
+        Assert.Equal("consumer-owned", File.ReadAllText(agent));
+        File.Delete(agent);
+        Assert.Equal(1, RepositoryUpdater.Run(repository.Path, new(Check: true)));
+        Assert.Equal(manifestText, File.ReadAllText(manifestPath));
+        Assert.False(File.Exists(agent));
+        Assert.Equal(0, RepositoryUpdater.Run(repository.Path, new()));
+        Assert.True(File.Exists(agent));
+        Assert.Equal(profile, OwnershipManifestStore.CurrentProfile(repository.Path));
+        Assert.Equal(0, RepositoryUpdater.Run(repository.Path, new(Check: true)));
+        Assert.Equal(0, RepositoryValidator.Run(repository.Path));
+    }
+
     [Fact]
     [Trait("Feature", "FEAT-08")]
     [Trait("Requirement", "FEAT-08-001")]

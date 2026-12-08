@@ -47,7 +47,7 @@ public sealed class CliProcessTests
         (string[] Path, string[] HelpText)[] commands =
         [
             (["repo", "init"], ["<root>", "Repository directory to enroll.", "--profile", "Policy profile: core or core-requirements.", "--bundle-version", "Exact bundle version supported by this Tool.", "--check", "Preview enrollment without writing files."]),
-            (["repo", "update"], ["<root>", "Enrolled repository directory to reconcile.", "--check", "Report pending changes without writing; excludes --apply.", "--apply", "Apply changes to owned files; excludes --check."]),
+            (["repo", "update"], ["<root>", "Enrolled repository directory to reconcile.", "--check", "Report pending changes without writing; excludes --apply.", "--apply", "Apply changes to owned files; excludes --check.", "--use-source-tool", "Use the checkout Tool project instead of a pinned local tool."]),
             (["repo", "validate"], ["<root>", "Enrolled repository directory to validate.", "--strict-planned", "Apply active-document checks to Planned documents.", "--language-version", "Use this C# language version instead of the project setting.", "--define", "Add a C# preprocessor symbol. Use this option more than once to add multiple symbols."]),
             (["repo", "doctor"], ["<root>", "Enrolled repository to inspect.", "--language-version", "Use this C# language version instead of the project setting.", "--define", "Add a C# preprocessor symbol. Use this option more than once to add multiple symbols."]),
             (["repo", "upgrade"], ["<root>", "Enrolled Git repository to update from a trusted release."]),
@@ -81,7 +81,7 @@ public sealed class CliProcessTests
         string[] entries =
         [
             "| `repo init` | `<root> --profile <name> --bundle-version <version> [--check]` |",
-            "| `repo update` | `<root> (--check \\| --apply)` |",
+            "| `repo update` | `<root> (--check \\| --apply) [--use-source-tool]` |",
             "| `repo validate` | `<root> [--strict-planned] [--language-version <version>] [--define <symbol>...]` |",
             "| `repo doctor` | `<root> [--language-version <version>] [--define <symbol>...]` |",
             "| `repo upgrade` | `<root>` |",

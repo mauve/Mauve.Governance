@@ -53,10 +53,14 @@ internal sealed class ReleaseUpdater
     internal async Task<bool> ApplyAsync(string root, string outputPath, CancellationToken cancellationToken = default)
     {
         var fullRoot = Path.GetFullPath(root);
-        EnsureSafePath(fullRoot, ".config/dotnet-tools.json");
-        var installed = ReadInstalledVersion(Path.Combine(fullRoot, ".config/dotnet-tools.json"));
         EnsureSafePath(fullRoot, Manifest);
         var installedManifest = OwnershipManifestStore.Load(Path.Combine(fullRoot, Manifest));
+        if (installedManifest.ToolSource == "checkout")
+        {
+            throw new InvalidDataException("Checkout Tool repositories must build from source, not upgrade a packaged Tool.");
+        }
+        EnsureSafePath(fullRoot, ".config/dotnet-tools.json");
+        var installed = ReadInstalledVersion(Path.Combine(fullRoot, ".config/dotnet-tools.json"));
         if ((installedManifest.ToolVersion ?? installedManifest.BundleVersion) != installed.ToString())
         {
             throw new InvalidDataException("Pinned Governance tool version does not match the ownership manifest.");

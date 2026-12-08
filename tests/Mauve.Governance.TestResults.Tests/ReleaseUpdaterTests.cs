@@ -12,6 +12,23 @@ public sealed class ReleaseUpdaterTests
     [Fact]
     [Trait("Feature", "FEAT-02")]
     [Trait("Requirement", "FEAT-02-001")]
+    public async Task Checkout_tool_refuses_packaged_upgrade_without_external_commands()
+    {
+        using var fixture = new ReleaseFixture(RepositoryBundle.ToolVersion);
+        var path = Path.Combine(fixture.Root, OwnershipManifestStore.ManifestPath);
+        var manifest = OwnershipManifestStore.Load(path);
+        File.WriteAllText(path, OwnershipManifestStore.Serialize(manifest with { ToolSource = "checkout" }));
+        File.Delete(Path.Combine(fixture.Root, RepositoryBundle.ToolManifestPath));
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() =>
+            fixture.Updater.ApplyAsync(fixture.Root, fixture.Output));
+        Assert.Contains("build from source", error.Message);
+        Assert.Empty(fixture.Calls);
+        Assert.False(File.Exists(fixture.Output));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-001")]
     public async Task Same_version_is_no_op_without_downloading_or_staging()
     {
         using var fixture = new ReleaseFixture(RepositoryBundle.ToolVersion);
@@ -193,6 +210,7 @@ public sealed class ReleaseUpdaterTests
                 File.Delete(Path.Combine(Root, "docs/Policies/README.md"));
                 File.Delete(Path.Combine(Root,
                     ".github/instructions/governance-feature-documents.instructions.md"));
+                File.Delete(Path.Combine(Root, ".github/agents/governance-feature-author.agent.md"));
                 File.Copy(Path.Combine(fixtures, "update-0.9.0.sh"),
                     Path.Combine(Root, ".mauve-governance/update.sh"));
                 SetInstalledVersion(installedVersion);

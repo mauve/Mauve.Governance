@@ -1,6 +1,6 @@
 {
   "SchemaVersion": 2,
-  "BundleVersion": "0.21.0",
+  "BundleVersion": "0.23.0",
   "Files": [
     {
       "Path": ".config/dotnet-tools.json",
@@ -13,6 +13,10 @@
     {
       "Path": ".github/agents/governance-evidence.agent.md",
       "Sha256": "B8525ACAB51D82C8B9CB1854BC81DD9BE030B4CD30679B34B146C81A9FA1D022"
+    },
+    {
+      "Path": ".github/agents/governance-feature-author.agent.md",
+      "Sha256": "C41E282C18A0D1020E36EE24912812DA0070DD7EAC3FA429DD4644374DEF588B"
     },
     {
       "Path": ".github/agents/governance-maintainer.agent.md",
@@ -40,7 +44,7 @@
     },
     {
       "Path": ".github/workflows/governance-update.yml",
-      "Sha256": "5AF994E3292D9A34481F3B274E0AC339C3D2328E32FE58AE2E85A1B9B5FA5C58"
+      "Sha256": "037F9E7B39A0F0DA1294149A67CE5AA35AE739D64981437DE5B748CDBFE9058B"
     },
     {
       "Path": "AGENTS.md",
@@ -52,11 +56,11 @@
     },
     {
       "Path": "docs/governance.md",
-      "Sha256": "26BB24F45C79EE6D061D287662E87EB039A20622320A5790C3A5052AE97D3056"
+      "Sha256": "2DB403243D516403BB39A3304A786ABD0221F18F75897B428CC3403995C971F9"
     },
     {
       "Path": "governance.md",
-      "Sha256": "49A623FC5B27E7F2108700B9B7460DBCCD8858B01F821A071AB38630166DF194"
+      "Sha256": "A659C2DCD921183E39AF0B63E8C2780ECEBBFA140AEC57F6830AD72A882680CE"
     },
     {
       "Path": "style-guide.md",

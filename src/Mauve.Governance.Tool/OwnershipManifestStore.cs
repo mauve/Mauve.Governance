@@ -6,7 +6,8 @@ namespace Mauve.Governance.Tool;
 
 internal sealed record OwnedFile(string Path, string Sha256);
 internal sealed record OwnershipManifest(int SchemaVersion, string BundleVersion, OwnedFile[] Files,
-    string? Profile = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ToolVersion = null);
+    string? Profile = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ToolVersion = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ToolSource = null);
 
 [JsonSerializable(typeof(OwnershipManifest))]
 internal sealed partial class ManifestJsonContext : JsonSerializerContext;
@@ -32,7 +33,7 @@ internal static class OwnershipManifestStore
         {
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object ||
-                !HasOnlyProperties(root, ["SchemaVersion", "BundleVersion", "Files", "Profile", "ToolVersion"]) ||
+                !HasOnlyProperties(root, ["SchemaVersion", "BundleVersion", "Files", "Profile", "ToolVersion", "ToolSource"]) ||
                 !root.TryGetProperty("Files", out var files) ||
                 files.ValueKind != JsonValueKind.Array ||
                 files.EnumerateArray().Any(file => file.ValueKind != JsonValueKind.Object ||
@@ -47,6 +48,7 @@ internal static class OwnershipManifestStore
         if ((manifest.SchemaVersion != 1 && manifest.SchemaVersion != 2) ||
             manifest.SchemaVersion == 2 && (manifest.Profile is null || !SupportedProfile(manifest.Profile)) ||
             string.IsNullOrWhiteSpace(manifest.BundleVersion) ||
+            manifest.ToolSource is not (null or "checkout") ||
             manifest.Files is null || manifest.Files.Length > 1000 ||
             manifest.Files.Any(static item => item is null || item.Path is null ||
                 item.Sha256 is not { Length: 64 } || !item.Sha256.All(Uri.IsHexDigit)) ||
