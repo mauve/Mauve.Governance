@@ -21,6 +21,11 @@ public sealed record ValidationGap(string RequirementId, ValidationMethod Method
 
 public static class ValidationGaps
 {
+    private static readonly string[] ValidationMethodLabels =
+    [
+        "missing", "manual", "portable automated", "environment-gated automated", "waived"
+    ];
+
     private static readonly string[] Columns =
     [
         "Requirement", "Validation method", "Evidence or procedure", "Owner",
@@ -67,6 +72,10 @@ public static class ValidationGaps
         ArgumentNullException.ThrowIfNull(root);
         var active = RequirementDocuments.GetActiveRequirementIds(root);
         var annotated = new HashSet<string>(sourceRequirementIds ?? [], StringComparer.Ordinal);
+        var configuredTargets = applicability is null
+            ? null
+            : ValidationTargets.Load(root).Select(static target => target.Id)
+                .ToHashSet(StringComparer.Ordinal);
         if (active.Count > 0 && !annotated.IsSubsetOf(active))
         {
             throw new InvalidDataException("Source traceability contains an unknown or planned requirement ID.");
@@ -128,7 +137,8 @@ public static class ValidationGaps
                     throw new InvalidDataException("Validation gaps ledger has a malformed row.");
                 }
 
-                entries.Add(ParseRow(cells, root, active, annotated, applicability, sourceLinks, allowMissing,
+                entries.Add(ParseRow(cells, root, active, annotated, applicability, configuredTargets,
+                    sourceLinks, allowMissing,
                     today ?? DateOnly.FromDateTime(DateTime.UtcNow)));
             }
         }
@@ -158,6 +168,7 @@ public static class ValidationGaps
 
     private static ValidationGap ParseRow(string[] cells, string root, IReadOnlySet<string> active,
         IReadOnlySet<string> annotated, TargetApplicability? applicability,
+        IReadOnlySet<string>? configuredTargets,
         HashSet<(string RequirementId, string Target)>? sourceLinks, bool allowMissing, DateOnly today)
     {
         var (id, methodText, evidence, owner) = (cells[0], cells[1], cells[2], cells[3]);
@@ -177,23 +188,43 @@ public static class ValidationGaps
             targets = string.IsNullOrWhiteSpace(cells[4])
                 ? applicable.Order(StringComparer.Ordinal).ToArray()
                 : cells[4].Split(',').Select(static item => item.Trim().Trim('`')).ToArray();
-            if (targets.Length == 0 || targets.Any(target => !ValidationTargets.IsValidId(target) ||
-                    !applicable.Contains(target)) ||
-                targets.Distinct(StringComparer.Ordinal).Count() != targets.Length)
+            if (targets.Length == 0 || targets.Distinct(StringComparer.Ordinal).Count() != targets.Length)
             {
-                throw new InvalidDataException($"Validation method for {id} has invalid or inapplicable targets.");
+                throw new InvalidDataException($"Validation method for {id} has an empty or duplicate target list.");
+            }
+            foreach (var target in targets)
+            {
+                if (!ValidationTargets.IsValidId(target) || configuredTargets is null ||
+                    !configuredTargets.Contains(target))
+                {
+                    var accepted = configuredTargets is null
+                        ? "none (validation target catalog is unavailable)"
+                        : string.Join(", ", configuredTargets.Order(StringComparer.Ordinal));
+                    throw new InvalidDataException(
+                        $"Validation method for {id} uses unknown validation target '{target}'. " +
+                        $"Accepted target IDs from docs/validation-targets.md: {accepted}.");
+                }
+                if (!applicable.Contains(target))
+                {
+                    throw new InvalidDataException(
+                        $"Validation target '{target}' is known but not applicable to {id}. " +
+                        $"Applicable target IDs: {string.Join(", ", applicable.Order(StringComparer.Ordinal))}.");
+                }
             }
             Array.Sort(targets, StringComparer.Ordinal);
         }
 
-        var method = methodText.ToLowerInvariant() switch
+        var normalizedMethod = methodText.ToLowerInvariant();
+        var method = normalizedMethod switch
         {
             "missing" => ValidationMethod.Missing,
             "manual" => ValidationMethod.Manual,
             "portable automated" => ValidationMethod.PortableAutomated,
             "environment-gated automated" => ValidationMethod.EnvironmentGatedAutomated,
             "waived" => ValidationMethod.Waived,
-            _ => throw new InvalidDataException($"Unknown validation method for {id}.")
+            _ => throw new InvalidDataException(
+                $"Unknown validation method '{methodText}' for {id}. Accepted methods: " +
+                string.Join(", ", ValidationMethodLabels) + ".")
         };
         if (string.IsNullOrWhiteSpace(owner))
         {

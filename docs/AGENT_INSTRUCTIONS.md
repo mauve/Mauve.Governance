@@ -7,5 +7,10 @@ required ADRs, test conventions, build commands and local policies. The
 [Mauve.Governance Policy](governance.md) still applies and a rule documented
 here is not enforced until its own validator or required gate exists.
 
+Before proposing feature-document changes, run
+`dotnet tool run governance -- repo validate .` to check managed assets and
+supported requirement declarations. This structural validation does not prove
+that tests ran or that feature prose matches production behavior.
+
 See the [contributor documentation](contributing/README.md) for framework
 development and release procedures.

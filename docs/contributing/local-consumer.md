@@ -76,7 +76,7 @@ packages without applying source mapping, so also point `NUGET_PACKAGES` (or
 ```
 
 `Directory.Build.props` defines Tool/package-set version `0.18.0` and separate
-Templates version `0.20.0`. The ownership manifest records the Templates
+Templates version `0.21.0`. The ownership manifest records the Templates
 `BundleVersion` and rendering `ToolVersion`; the local tool manifest pins the
 Tool, not the bundle. Override `GovernanceVersion` and
 `GovernanceTemplatesVersion` consistently during restore/build/pack.
@@ -90,7 +90,7 @@ dotnet tool install Mauve.Governance.Tool --version 0.18.0 \
   --tool-path "$HOME/.dotnet/tools/governance-local" \
   --configfile /path/to/NuGet.Config
 "$HOME/.dotnet/tools/governance-local/governance" repo init \
-  /path/to/your/repository --profile core --bundle-version 0.20.0
+  /path/to/your/repository --profile core --bundle-version 0.21.0
 "$HOME/.dotnet/tools/governance-local/governance" repo validate \
   /path/to/your/repository
 ```
@@ -121,8 +121,10 @@ READMEs first so the documents are validated before enrollment. Review the
 generated ownership manifest and diff, and keep editable feature documents
 and `docs/validation-gaps.md` outside Governance ownership.
 
-`governance repo validate` also prints planned-work counts; these are design
-backlog, not coverage. Add `--strict-planned` to apply the active section and
+`governance repo validate` reports feature requirement counts, validation
+target usage and validation-ledger method counts. Planned work is not
+coverage, and ledger counts describe declarations rather than test-run
+evidence. Add `--strict-planned` to apply the active section and
 per-requirement Security/Acceptance checks to `Planned/` documents (planned
 documents still carry no evidence or traceability).
 
@@ -145,16 +147,16 @@ preservation, and checks negative metadata and logging diagnostics.
 Third-party packages still come from NuGet.org. This synthetic fixture is
 not acceptance evidence from a product consumer or a hosted run.
 
-The Tool targets .NET 10 and 11. The MSTest metadata adapter and TRX logger
-target .NET 10; consumers using those packages must target `net10.0` and have
-the .NET 10 SDK/runtime. The analyzers target `netstandard2.0`, but no earlier
-consumer framework is validated by this end-to-end check. The repository
+The Tool, MSTest/NUnit/xUnit v3 metadata adapters and TRX logger target .NET 10
+and 11; xUnit v2 and the shared metadata/analyzer assemblies target
+`netstandard2.0`. The end-to-end local-consumer check runs MSTest package
+consumers on both `net10.0` and `net11.0`. No earlier consumer framework is
+validated by that check. The repository
 workflow provisions the baseline .NET 10 SDK/runtime `10.0.404` and then the
 consumer SDK pinned in `global.json`. Add
 `Mauve.Governance.Testing.Analyzers` and the framework adapter to the test
 project; add `Mauve.Governance.Logging.Analyzers` where logging analysis is
-wanted. The package carries Tool assets for both .NET 10 and 11, but this
-end-to-end consumer fixture exercises MSTest on .NET 10 only. The `.editorconfig`
+wanted. The `.editorconfig`
 only configures diagnostics: the consumer must require its own project build
 to enforce them.
 

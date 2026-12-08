@@ -23,10 +23,11 @@ from source files or display names. See the canonical
 
 ### FEAT-01-001 - Bounded and truthful TRX evidence
 
-The reader MUST reject malformed, unbounded and external-entity XML, and
-tests with missing, duplicate or cross-feature metadata. It MUST retain
-individual run identities, test outcomes and digests; duplicate byte-identical
-imports MUST be idempotent.
+The reader MUST accept only schema-3 evidence imported from a governance-logger
+TRX; schema-1 and schema-2 reports MUST be rejected and reimported. It MUST
+reject malformed, unbounded and external-entity XML, and tests with missing,
+duplicate or cross-feature metadata. It MUST retain individual run identities,
+test outcomes and digests; duplicate byte-identical imports MUST be idempotent.
 
 **Acceptance:** parser fixtures reject invalid metadata/XML and the CLI
 reports a coded error without writing a success-shaped report.
@@ -53,10 +54,23 @@ The VSTest logger MUST preserve runner-provided feature and requirement IDs
 in TRX for MSTest, xUnit v2/v3 and NUnit, including parameterized tests,
 skips, failures and distinct reruns. Evidence MUST come from the actual TRX,
 never from a source-only traceability index.
+Run-completion failures MUST be retained as `test-run-completion` issues.
+Runner results that report an assembly-cleanup failure against a duplicate
+test ID MUST become an `assembly-cleanup` issue with bounded failure details,
+not a second individual test observation. Both issue kinds MUST affect the
+owning feature/requirement verdict separately from individual test outcomes.
+The validation matrix MUST retain each issue's kind, outcome, details and
+run provenance, include it in the affected requirement/feature verdict, and
+exclude it from observed-test counts and completeness calculations. Issues
+apply to the requirements represented by tests in the same run.
+The matrix MUST reject an issue-bearing run with no test observations because
+it cannot safely attribute the issue to a feature or requirement.
 
 **Acceptance:** the real-runner metadata and outcome scripts import all four
 frameworks' TRX, and the outcome script verifies eight distinct runs, each
 with a pass, failure and skip under the owning feature.
+The MSTest assembly-cleanup fixture verifies its failure remains a separate
+run issue and does not inflate the individual test-failure count.
 
 **Security:** missing or contradictory metadata fails extraction rather than
 being inferred from a test name or source annotation.

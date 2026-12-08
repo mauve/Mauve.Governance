@@ -4,7 +4,7 @@
 framework adapters together. The current Tool/package-set version is `0.18.0`;
 the Templates library overrides that default through its own
 `GovernanceTemplatesVersion`, currently
-`0.20.0`. The release tag follows the Tool version; the Templates package may
+`0.21.0`. The release tag follows the Tool version; the Templates package may
 use a different version. The latest published version is `0.15.0`. Mauve.Cli
 1.1.0 is available on NuGet.org; the committed locks identify the published
 package hashes. Version 0.15.0 is available on public GitHub Packages
@@ -48,12 +48,13 @@ analyzer, diagnostics, evidence and required-gate review.
 Tool installation uses the Tool version, while enrollment passes the
 Templates version as `--bundle-version`.
 
-The Tool targets `net10.0` and `net11.0`; the Templates and Requirements
-libraries, MSTest metadata adapter and TRX logger target `net10.0`, while the
-two analyzer packages target `netstandard2.0`. No earlier target framework is
-verified by the end-to-end local consumer check. This repository pins SDK
-`11.0.100`; the hosted workflows also install SDK/runtime `10.0.404` for
-.NET 10 builds and test execution.
+The Tool, MSTest/NUnit/xUnit v3 metadata adapters and TRX logger target
+`net10.0` and `net11.0`; xUnit v2 and the shared metadata/analyzer assemblies
+target `netstandard2.0`. The Templates and Requirements libraries target
+`net10.0`. The end-to-end local consumer check verifies MSTest consumers on
+both `net10.0` and `net11.0`; no earlier consumer framework is verified.
+This repository pins SDK `11.0.100`; the hosted workflows also install
+SDK/runtime `10.0.404` for .NET 10 builds and test execution.
 
 ## Independent package reproducibility check
 

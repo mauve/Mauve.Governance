@@ -39,6 +39,13 @@ public static class RequirementDocuments
             counts.PlannedDocuments, counts.PlannedRequirements);
     }
 
+    public static RequirementFeatureSummaries SummarizeFeatures(string root, bool strictPlanned = false)
+    {
+        var counts = new Counts();
+        ValidateCore(root, strictPlanned, counts);
+        return new(FeatureSummaries(counts.ActiveFeatures), FeatureSummaries(counts.PlannedFeatures));
+    }
+
     public static TargetApplicability GetTargetApplicability(
         string root, IEnumerable<string> targetIds, bool strictPlanned = false)
     {
@@ -62,6 +69,8 @@ public static class RequirementDocuments
         public readonly Dictionary<string, IReadOnlySet<string>> FeatureTargets = new(StringComparer.Ordinal);
         public readonly Dictionary<string, IReadOnlySet<string>> RequirementTargets = new(StringComparer.Ordinal);
         public readonly Dictionary<string, string> RequirementFeatures = new(StringComparer.Ordinal);
+        public readonly Dictionary<string, int> ActiveFeatures = new(StringComparer.Ordinal);
+        public readonly Dictionary<string, int> PlannedFeatures = new(StringComparer.Ordinal);
         public HashSet<string>? Targets;
         public int ActiveDocuments;
         public int ActiveRequirements;
@@ -201,6 +210,8 @@ public static class RequirementDocuments
             {
                 counts.ActiveDocuments++;
             }
+            var featureRequirements = planned ? counts.PlannedFeatures : counts.ActiveFeatures;
+            featureRequirements.TryAdd(feature, 0);
 
             CheckDeclarations(source, blocks, structural, counts.Declared);
             var targetDeclarations = counts.Targets is null ? null : ReadTargets(source, blocks, counts.Targets);
@@ -257,6 +268,7 @@ public static class RequirementDocuments
                         counts.RequirementFeatures.Add(id, feature);
                     }
                 }
+                featureRequirements[feature]++;
 
                 if (planned && !strictPlanned)
                 {
@@ -298,6 +310,12 @@ public static class RequirementDocuments
             }
         }
     }
+
+    private static IReadOnlyList<FeatureRequirementSummary> FeatureSummaries(
+        IReadOnlyDictionary<string, int> features) =>
+        Array.AsReadOnly(features.OrderBy(static pair => pair.Key, StringComparer.Ordinal)
+            .Select(static pair => new FeatureRequirementSummary(
+                pair.Key, pair.Value)).ToArray());
 
     private sealed record TargetDeclarations(
         IReadOnlySet<string> Feature, IReadOnlyDictionary<int, IReadOnlySet<string>> Requirements);
@@ -579,3 +597,8 @@ public static class RequirementDocuments
 
 public sealed record RequirementSummary(
     int ActiveDocuments, int ActiveRequirements, int PlannedDocuments, int PlannedRequirements);
+
+public sealed record FeatureRequirementSummary(string FeatureId, int Requirements);
+
+public sealed record RequirementFeatureSummaries(
+    IReadOnlyList<FeatureRequirementSummary> Active, IReadOnlyList<FeatureRequirementSummary> Planned);

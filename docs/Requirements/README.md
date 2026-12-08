@@ -36,6 +36,9 @@ line: either `none - <reason>` or backticked instrument names plus
 diagnostic codes anywhere in a document. Instrument names and diagnostic
 codes MUST be unique across all active and planned documents; the feature
 documents are the source of truth, so there is no separate catalog.
+Start new documents from the editable
+[`FEATURE_TEMPLATE.md`](FEATURE_TEMPLATE.md) scaffold. It is created when
+missing and is never replaced by a Governance update.
 
 An optional `**Validation targets:**` line in `Status` lists comma-separated
 backticked IDs from `docs/validation-targets.md`. Omission means all

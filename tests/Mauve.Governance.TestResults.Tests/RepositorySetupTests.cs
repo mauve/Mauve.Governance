@@ -59,6 +59,41 @@ public sealed class RepositorySetupTests
     }
 
     [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-001")]
+    public void Validation_diagnostic_lists_all_changed_managed_paths()
+    {
+        using var directory = new RepositoryDirectory();
+        Assert.Equal(0, RepositoryInitializer.Run(directory.Path, new("core", RepositoryBundle.Version)));
+
+        const string instructionPath = ".github/instructions/governance-feature-documents.instructions.md";
+        const string policyPath = "docs/governance.md";
+        File.AppendAllText(System.IO.Path.Combine(directory.Path, instructionPath), "\nlocal change\n");
+        File.AppendAllText(System.IO.Path.Combine(directory.Path, policyPath), "\nlocal change\n");
+        var manifestPath = System.IO.Path.Combine(directory.Path, OwnershipManifestStore.ManifestPath);
+        var historyPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(
+            AppContext.BaseDirectory, "../../../../../src/Mauve.Governance.Templates/history/0.20.0.json"));
+        using var history = JsonDocument.Parse(File.ReadAllText(historyPath));
+        var historyRoot = history.RootElement;
+        var historicalFiles = historyRoot.GetProperty("Files").EnumerateArray()
+            .Select(file => new OwnedFile(
+                Assert.IsType<string>(file.GetProperty("Path").GetString()),
+                Assert.IsType<string>(file.GetProperty("Sha256").GetString())))
+            .ToArray();
+        var historicalManifest = new OwnershipManifest(2,
+            Assert.IsType<string>(historyRoot.GetProperty("BundleVersion").GetString()),
+            historicalFiles, "core",
+            Assert.IsType<string>(historyRoot.GetProperty("ToolVersion").GetString()));
+        File.WriteAllText(manifestPath, OwnershipManifestStore.Serialize(historicalManifest));
+
+        var error = Assert.Throws<InvalidDataException>(() => RepositoryValidator.Run(directory.Path));
+        Assert.Contains(instructionPath, error.Message);
+        Assert.Contains(policyPath, error.Message);
+        Assert.Contains(OwnershipManifestStore.ManifestPath, error.Message);
+        Assert.DoesNotContain(directory.Path, error.Message);
+    }
+
+    [Fact]
     [Trait("Feature", "FEAT-09")]
     [Trait("Requirement", "FEAT-09-001")]
     [Trait("Requirement", "FEAT-09-002")]
@@ -367,6 +402,11 @@ public sealed class RepositorySetupTests
             System.IO.Path.Combine(requirements, "README.md")));
         Assert.Equal("Existing requirement evidence", File.ReadAllText(ledger));
         Assert.True(File.Exists(System.IO.Path.Combine(requirements, "Planned/README.md")));
+        var featureTemplate = System.IO.Path.Combine(requirements, "FEATURE_TEMPLATE.md");
+        Assert.True(File.Exists(featureTemplate));
+        Assert.DoesNotContain("docs/Requirements/FEATURE_TEMPLATE.md",
+            File.ReadAllText(System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json")));
+        File.WriteAllText(featureTemplate, "Consumer-owned feature template");
         Assert.DoesNotContain("docs/Requirements/README.md",
             File.ReadAllText(System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json")));
         Assert.DoesNotContain("docs/validation-gaps.md",
@@ -379,6 +419,7 @@ public sealed class RepositorySetupTests
             | --- | --- | --- | --- | --- | --- | --- |
             """);
         Assert.Equal(0, RepositoryValidator.Run(directory.Path));
+        Assert.Equal("Consumer-owned feature template", File.ReadAllText(featureTemplate));
     }
 
     [Fact]

@@ -17,6 +17,13 @@ Paths may be relative to the current directory or absolute.
 `repo validate` is not full policy validation. `repo update --apply` edits
 local files; it does not create a pull request.
 
+Successful validation reports the installed template version, active and
+planned feature requirement counts, requirement usage by configured target,
+and validation-ledger row counts by method. Planned features are never
+execution evidence, and ledger method counts describe declarations rather
+than test-run outcomes. `--strict-planned` applies active-document checks to
+planned documents but does not change their evidence status.
+
 ## Evidence commands
 
 | Command | Syntax | What it does |

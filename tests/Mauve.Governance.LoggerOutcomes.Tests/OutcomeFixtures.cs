@@ -1,4 +1,4 @@
-#if GOVERNANCE_OUTCOME_FIXTURE
+#if GOVERNANCE_OUTCOME_FIXTURE || GOVERNANCE_CLEANUP_FIXTURE
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Mauve.Governance.LoggerOutcomes.Tests;
@@ -23,5 +23,11 @@ public sealed class OutcomeFixtures
     {
         Assert.Fail("An ignored test must not execute.");
     }
+
+#if GOVERNANCE_CLEANUP_FIXTURE
+    [AssemblyCleanup]
+    public static void Assembly_cleanup_fails() =>
+        throw new System.InvalidOperationException("Intentional assembly cleanup failure fixture.");
+#endif
 }
 #endif

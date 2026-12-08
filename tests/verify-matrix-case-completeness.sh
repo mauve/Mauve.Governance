@@ -46,7 +46,10 @@ logger="$root/src/Mauve.Governance.Testing.TrxLogger/bin/Release/net10.0"
 for framework in MSTest XunitV2 XunitV3 NUnit; do
     if [[ "$framework" == MSTest ]]; then
         project="tests/Mauve.Governance.LoggerOutcomes.Tests"
-        awk '/    \[TestMethod\]/ { count++; if (count == 2) exit } !/^#if GOVERNANCE_OUTCOME_FIXTURE$/ { print } END { print "}" }' \
+        awk '/    \[TestMethod\]/ { count++; if (count == 2) exit }
+            /^#[[:space:]]*(if|endif)([[:space:]]|$)/ { next }
+            { print }
+            END { print "}" }' \
             "$project/OutcomeFixtures.cs" > "$work/consumer/src/$framework.cs"
         dotnet build "$project" -p:DefineConstants=GOVERNANCE_OUTCOME_FIXTURE -v:q
         assembly="$project/bin/Debug/net10.0/Mauve.Governance.LoggerOutcomes.Tests.dll"
@@ -57,7 +60,10 @@ for framework in MSTest XunitV2 XunitV3 NUnit; do
         else
             stop='    [Fact(Skip'
         fi
-        awk -v stop="$stop" 'index($0, stop) { exit } !/^#if GOVERNANCE_OUTCOME_FIXTURE$/ { print }
+        awk -v stop="$stop" '
+            /^#[[:space:]]*(if|endif)([[:space:]]|$)/ { next }
+            index($0, stop) { exit }
+            { print }
             END { print "}" }' "$project/OutcomeFixtures.cs" > "$work/consumer/src/$framework.cs"
         dotnet build "$project" -p:DefineConstants=GOVERNANCE_OUTCOME_FIXTURE -v:q
         assembly="$project/bin/Debug/net10.0/Mauve.Governance.Testing.$framework.Tests.dll"

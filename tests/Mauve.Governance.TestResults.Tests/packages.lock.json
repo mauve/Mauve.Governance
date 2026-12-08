@@ -127,7 +127,7 @@
         "dependencies": {
           "Mauve.Cli": "[1.1.0, )",
           "Mauve.Governance.Requirements": "[0.18.0, )",
-          "Mauve.Governance.Templates": "[0.20.0, )",
+          "Mauve.Governance.Templates": "[0.21.0, )",
           "Mauve.Governance.TestResults": "[0.18.0, )",
           "Mauve.Governance.Traceability": "[0.18.0, )"
         }

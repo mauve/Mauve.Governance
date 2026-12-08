@@ -38,6 +38,8 @@ manifest-owned files and MUST reject a tampered manifest. An edited owned
 file MAY be replaced in a reviewed update. Enrollment MUST specify the
 supported profile and bundle version; a known older manifest MAY migrate
 without taking ownership of pre-existing unlisted paths.
+Validation diagnostics for managed-file or manifest drift MUST identify
+every relative path that requires reconciliation.
 Distributed assets MUST originate from one `src/Mauve.Governance.Templates/templates/`
 source tree embedded by Templates and consumed by the Tool. Independent
 package versions and generated catalog contracts are owned by FEAT-08.
@@ -49,6 +51,7 @@ rather than copied. Manifests MUST be stable, two-space-indented JSON.
 files, unmanaged collisions, pinned tool/workflow assets, a linked managed
 policy document whose edits are replaced, known legacy migration,
 unsupported profile/version, unknown manifest fields and invalid hashes.
+Repository validation diagnostics name each changed managed path and manifest.
 
 **Security:** a pre-existing consumer file cannot silently become owned by
 the framework.
@@ -62,9 +65,13 @@ distinct ID and an explicit PLANNED marker; they are not passing evidence.
 The lifecycle validator MUST be available as a reusable library independent
 of the CLI. Markdown inside code blocks MUST NOT supply section headings
 or required evidence fields.
+Enrollment MUST scaffold an editable `docs/Requirements/FEATURE_TEMPLATE.md`
+starter when absent and MUST preserve consumer edits on updates.
 
 **Acceptance:** validator tests reject duplicate active/planned IDs, missing
-Security lines and missing planned status.
+Security lines and missing planned status; repository setup tests verify the
+feature starter is scaffolded without becoming manifest-owned and survives
+updates.
 
 **Security:** unverified designs cannot appear as implemented coverage.
 

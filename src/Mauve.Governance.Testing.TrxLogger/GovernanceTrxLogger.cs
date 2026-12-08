@@ -21,6 +21,7 @@ public sealed class GovernanceTrxLogger : ITestLogger
     internal const int MaximumFieldLength = 4_096;
     internal const int MaximumRetainedCharacters = 2_000_000;
     private readonly List<ResultSnapshot> results = [];
+    private readonly List<RunIssueSnapshot> runIssues = [];
     private readonly Dictionary<Guid, DefinitionSnapshot> definitions = [];
     private readonly object gate = new();
     private int retainedCharacters;
@@ -44,12 +45,13 @@ public sealed class GovernanceTrxLogger : ITestLogger
                     {
                         failure = error;
                         results.Clear();
+                        runIssues.Clear();
                         definitions.Clear();
                     }
                 }
             }
         };
-        events.TestRunComplete += (_, _) =>
+        events.TestRunComplete += (_, args) =>
         {
             lock (gate)
             {
@@ -57,7 +59,19 @@ public sealed class GovernanceTrxLogger : ITestLogger
                 {
                     throw failure;
                 }
-                Write();
+                try
+                {
+                    RecordRunCompletion(args.Error, args.IsCanceled, args.IsAborted);
+                    Write();
+                }
+                catch (InvalidDataException error)
+                {
+                    failure = error;
+                    results.Clear();
+                    runIssues.Clear();
+                    definitions.Clear();
+                    throw;
+                }
             }
         };
     }
@@ -103,7 +117,11 @@ public sealed class GovernanceTrxLogger : ITestLogger
             throw new InvalidDataException("MG-GOV-TRX-0003: Conflicting runner metadata for the same test ID.");
         }
 
-        var extra = name.Length + outcome.Length;
+        var cleanupDetails = !isNew && results.Any(previous => previous.Id == id)
+            ? AssemblyCleanupDetails(result)
+            : null;
+
+        var extra = cleanupDetails is null ? name.Length + outcome.Length : 0;
         if (isNew)
         {
             extra += source.Length + fullName.Length + executor.Length + name.Length +
@@ -119,7 +137,59 @@ public sealed class GovernanceTrxLogger : ITestLogger
         {
             definitions.Add(id, definition);
         }
+        if (cleanupDetails is not null)
+        {
+            RecordRunIssue("assembly-cleanup", "Failed", cleanupDetails);
+            return;
+        }
         results.Add(new ResultSnapshot(id, name, outcome));
+    }
+
+    private static string? AssemblyCleanupDetails(TestResult result)
+    {
+        if (result.Outcome != TestOutcome.Failed ||
+            result.ErrorMessage is not { } errorMessage ||
+            !errorMessage.Contains("Assembly Cleanup method ", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        return string.IsNullOrWhiteSpace(result.ErrorStackTrace)
+            ? errorMessage
+            : $"{errorMessage}{Environment.NewLine}{result.ErrorStackTrace}";
+    }
+
+    internal void RecordRunCompletion(Exception? error, bool canceled, bool aborted)
+    {
+        if (error is not null)
+        {
+            RecordRunIssue("test-run-completion", "Error", error.ToString());
+        }
+        else if (aborted)
+        {
+            RecordRunIssue("test-run-completion", "Aborted", "The test run was aborted before completion.");
+        }
+        else if (canceled)
+        {
+            RecordRunIssue("test-run-completion", "Canceled", "The test run was canceled before completion.");
+        }
+    }
+
+    private void RecordRunIssue(string kind, string outcome, string details)
+    {
+        if (runIssues.Count >= 64)
+        {
+            throw new InvalidDataException("MG-GOV-TRX-0005: Run issue count exceeds the limit.");
+        }
+
+        details = Bounded(details, "run completion details");
+        if (details.Length > MaximumRetainedCharacters - retainedCharacters)
+        {
+            throw new InvalidDataException("MG-GOV-TRX-0004: Runner TRX metadata exceeds the size limit.");
+        }
+
+        retainedCharacters += details.Length;
+        runIssues.Add(new RunIssueSnapshot(kind, outcome, details));
     }
 
     private static string Bounded(string? value, string field) =>
@@ -127,9 +197,9 @@ public sealed class GovernanceTrxLogger : ITestLogger
             ? value
             : throw new InvalidDataException($"MG-GOV-TRX-0002: Invalid or oversized {field}.");
 
-    private void Write()
+    internal void Write()
     {
-        if (results.Count == 0)
+        if (results.Count == 0 && runIssues.Count == 0)
         {
             return;
         }
@@ -192,7 +262,27 @@ public sealed class GovernanceTrxLogger : ITestLogger
                 writer.WriteEndElement();
                 writer.WriteEndElement();
                 writer.WriteStartElement("ResultSummary");
-                writer.WriteAttributeString("outcome", "Completed");
+                writer.WriteAttributeString("outcome", runIssues.Any(issue =>
+                    issue.Outcome is "Error" or "Failed")
+                    ? "Error"
+                    : runIssues.Any(issue => issue.Outcome == "Aborted")
+                        ? "Aborted"
+                        : runIssues.Any(issue => issue.Outcome == "Canceled")
+                            ? "Canceled"
+                            : "Completed");
+                if (runIssues.Count > 0)
+                {
+                    writer.WriteStartElement("RunInfos");
+                    foreach (var issue in runIssues)
+                    {
+                        writer.WriteStartElement("RunInfo");
+                        writer.WriteAttributeString("outcome", issue.Outcome);
+                        writer.WriteAttributeString("kind", issue.Kind);
+                        writer.WriteElementString("Text", issue.Details);
+                        writer.WriteEndElement();
+                    }
+                    writer.WriteEndElement();
+                }
                 writer.WriteEndElement();
                 writer.WriteEndElement();
                 writer.WriteEndDocument();
@@ -213,6 +303,7 @@ public sealed class GovernanceTrxLogger : ITestLogger
     }
 
     private sealed record ResultSnapshot(Guid Id, string Name, string Outcome);
+    private sealed record RunIssueSnapshot(string Kind, string Outcome, string Details);
     private sealed record TraitSnapshot(string Name, string Value);
     private sealed record DefinitionSnapshot(string Name, string Source, string FullName,
         string Executor, TraitSnapshot[] Traits);

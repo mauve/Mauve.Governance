@@ -4,15 +4,15 @@ using System.Linq;
 using System.Security.Cryptography;
 using Mauve.Governance.TestResults;
 
-if (args.Length != 4)
+if (args.Length != 5)
 {
-    throw new ArgumentException("Expected one runner-generated TRX per framework.");
+    throw new ArgumentException("Expected one runner-generated TRX per framework and its actual target.");
 }
 
-var report = args.Aggregate(TrxEvidence.EmptyTargeted,
-    (current, path) => TrxEvidence.AddTrx(current, path, "portable"));
-var identified = args.Aggregate(TrxEvidence.EmptyIdentified,
-    (current, path) => TrxEvidence.AddIdentifiedTrx(current, path, "portable"));
+var files = args.Take(4).ToArray();
+var target = args[4];
+var report = files.Aggregate(TrxEvidence.EmptyIdentified,
+    (current, path) => TrxEvidence.AddIdentifiedTrx(current, path, target));
 if (report.Runs.Length != 4 ||
     report.Runs.Select(run => run.Tests.Length).Order().SequenceEqual([2, 3, 3, 3]) is false ||
     report.Features is not [{ Id: "FEAT-Payments", Passed: 11 }] ||
@@ -25,19 +25,18 @@ if (report.Runs.Length != 4 ||
 
 foreach (var (index, framework) in new[] { "MSTest", "XunitV2", "NUnit", "XunitV3" }.Index())
 {
-    if (!args[index].Contains("/" + framework + "/", StringComparison.Ordinal))
+    if (!files[index].Contains("/" + framework + "/", StringComparison.Ordinal))
     {
         throw new InvalidDataException($"Expected a {framework} runner TRX at position {index}.");
     }
 
-    var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(args[index])));
+    var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(files[index])));
     var run = report.Runs.Single(item => item.Sha256 == hash);
     if (run.Tests.Length != (index == 0 ? 2 : 3))
     {
         throw new InvalidDataException($"Incomplete {framework} runner results.");
     }
-    var identifiedRun = identified.Runs.Single(item => item.Sha256 == hash);
-    foreach (var test in identifiedRun.Tests)
+    foreach (var test in run.Tests)
     {
         var method = test.Name.Contains("ParameterizedMetadataIsDiscoverable", StringComparison.Ordinal)
             ? "ParameterizedMetadataIsDiscoverable" + (framework == "NUnit" ? "(1)" : "")
@@ -58,7 +57,7 @@ foreach (var (index, framework) in new[] { "MSTest", "XunitV2", "NUnit", "XunitV
     }
 }
 
-Console.WriteLine("Verified 11 real runner results with native and convenience metadata in four TRX runs.");
+Console.WriteLine($"Verified 11 real runner results with native and convenience metadata for {target}.");
 
 static void Check(ImportedRun run, string name, string[] requirements, string[] targets)
 {

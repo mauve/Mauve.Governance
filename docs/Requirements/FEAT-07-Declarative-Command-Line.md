@@ -39,11 +39,15 @@ The command paths are:
 
 Syntax and validation failures MUST retain `MG-GOV-0001` and exit code 2.
 Operation failures handled by the Tool MUST retain `MG-GOV-0002` and their
-existing exit behavior.
+existing exit behavior. Successful `repo validate` output MUST report the
+installed template version and active and planned feature requirement counts.
+Planned work MUST be labeled so it cannot be mistaken for executed-test
+evidence.
 
 **Acceptance:** process tests verify the complete help tree, documented
 arguments/options, repeated positional TRX input, update mode validation,
-rejection of old flat names, stable diagnostic codes and exit codes.
+rejection of old flat names, stable diagnostic codes and exit codes, and the
+grouped validation report with truthful planned-work labels.
 
 **Security:** parsing and cross-validation MUST complete before side effects;
 unexpected parser input MUST not be interpreted as a different operation.

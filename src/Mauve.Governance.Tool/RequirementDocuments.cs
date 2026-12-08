@@ -7,4 +7,8 @@ internal static class RequirementDocuments
 
     public static Mauve.Governance.Requirements.RequirementSummary Summarize(string root, bool strictPlanned = false) =>
         Mauve.Governance.Requirements.RequirementDocuments.Summarize(root, strictPlanned);
+
+    public static Mauve.Governance.Requirements.RequirementFeatureSummaries SummarizeFeatures(
+        string root, bool strictPlanned = false) =>
+        Mauve.Governance.Requirements.RequirementDocuments.SummarizeFeatures(root, strictPlanned);
 }

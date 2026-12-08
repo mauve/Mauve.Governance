@@ -33,6 +33,9 @@ public sealed class RequirementDocumentsTests
     {
         using var fixture = new FeatureDirectory();
         RequirementDocuments.Validate(fixture.Root);
+        var features = RequirementDocuments.SummarizeFeatures(fixture.Root);
+        Assert.Empty(features.Active);
+        Assert.Empty(features.Planned);
     }
 
     [Fact]
@@ -199,6 +202,11 @@ public sealed class RequirementDocumentsTests
         RequirementDocuments.Validate(fixture.Root);
         Assert.Throws<InvalidDataException>(() => RequirementDocuments.Validate(fixture.Root, strictPlanned: true));
         Assert.Equal(new RequirementSummary(1, 1, 1, 1), RequirementDocuments.Summarize(fixture.Root));
+        var features = RequirementDocuments.SummarizeFeatures(fixture.Root);
+        Assert.Collection(features.Active,
+            feature => Assert.Equal(new FeatureRequirementSummary("FEAT-1", 1), feature));
+        Assert.Collection(features.Planned,
+            feature => Assert.Equal(new FeatureRequirementSummary("FEAT-1", 1), feature));
         fixture.WritePlanned(Active.Replace("**PARTIAL**", "**PLANNED**", StringComparison.Ordinal)
             .Replace("FEAT-1-001", "FEAT-1-002", StringComparison.Ordinal));
         RequirementDocuments.Validate(fixture.Root, strictPlanned: true);

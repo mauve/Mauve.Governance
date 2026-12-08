@@ -21,13 +21,19 @@ tool=(dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-
 collect_trx() {
     local name="$1" directory="$output/test-runs/$1"
     local -a emitted
-    mapfile -t emitted < <(find "$directory" -maxdepth 1 -name 'governance-*.trx' -type f)
-    if (( ${#emitted[@]} != 1 )); then
-        echo "Expected one governance TRX for $name; found ${#emitted[@]}." >&2
+    mapfile -t emitted < <(find "$directory" -maxdepth 1 -name 'governance-*.trx' -type f | sort)
+    if (( ${#emitted[@]} == 0 )); then
+        echo "Expected at least one governance TRX for $name; found none." >&2
         exit 1
     fi
-    cp "${emitted[0]}" "$output/raw/$name.trx"
-    trx_files+=("$output/raw/$name.trx")
+    for index in "${!emitted[@]}"; do
+        local destination="$output/raw/$name.trx"
+        if (( ${#emitted[@]} > 1 )); then
+            destination="$output/raw/$name-$((index + 1)).trx"
+        fi
+        cp "${emitted[index]}" "$destination"
+        trx_files+=("$destination")
+    done
 }
 
 trx_files=()
@@ -73,6 +79,7 @@ record tests/verify-metadata-filters.sh FEAT-Payments-01 FEAT-Payments-02 FEAT-P
 bash tests/verify-trx-metadata.sh
 record tests/verify-trx-metadata.sh FEAT-01-003 FEAT-03-003 FEAT-10-002
 bash tests/verify-trx-outcomes.sh
+record tests/verify-trx-outcomes.sh FEAT-03-003
 bash tests/verify-matrix-case-completeness.sh
 record tests/verify-matrix-case-completeness.sh FEAT-10-004
 bash tests/verify-release-updater.sh
