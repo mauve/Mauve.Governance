@@ -1,6 +1,6 @@
 {
   "SchemaVersion": 2,
-  "BundleVersion": "0.26.0",
+  "BundleVersion": "0.27.0",
   "Files": [
     {
       "Path": ".config/dotnet-tools.json",
@@ -36,7 +36,7 @@
     },
     {
       "Path": ".github/workflows/governance-policy.yml",
-      "Sha256": "C04A2FED1E4362F39595FCC2B728799B26B8744DF2DAE1F8DC9A0DACF7EF02E0"
+      "Sha256": "6EF83E80901285855EC44D84F8E0B939786124D01BF01485DABF2D31D9DF8E06"
     },
     {
       "Path": ".github/workflows/governance-update.yml",

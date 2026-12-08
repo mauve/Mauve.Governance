@@ -11,7 +11,7 @@ trap 'rm -f -- "$script" "$log" "$output" "$summary"' EXIT
 
 awk '
     /^      - run: \|$/ { found = 1; next }
-    found && /^      - / { exit }
+    found && (/^      - / || /^        shell: bash$/) { exit }
     found { sub(/^          /, ""); print }
 ' "$workflow" > "$script"
 test -s "$script"

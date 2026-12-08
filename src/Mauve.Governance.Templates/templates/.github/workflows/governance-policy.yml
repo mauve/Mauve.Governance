@@ -38,6 +38,7 @@ jobs:
           fi
           governance repo validate .
           governance evidence source generate . artifacts/traceability.json | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
       - if: github.event_name == 'pull_request'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -53,6 +54,7 @@ jobs:
           fi
           governance evidence source generate .traceability-base artifacts/traceability-base.json
           governance evidence source diff artifacts/traceability-base.json artifacts/traceability.json --base-root .traceability-base --head-root . | tee artifacts/traceability-pr-delta.md | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: source-traceability

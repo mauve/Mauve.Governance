@@ -76,7 +76,7 @@ packages without applying source mapping, so also point `NUGET_PACKAGES` (or
 ```
 
 `Directory.Build.props` defines Tool/package-set version `0.19.0` and separate
-Templates version `0.26.0`. The ownership manifest records the Templates
+Templates version `0.27.0`. The ownership manifest records the Templates
 `BundleVersion` and rendering `ToolVersion`; the local tool manifest pins the
 Tool, not the bundle. Override `GovernanceVersion` and
 `GovernanceTemplatesVersion` consistently during restore/build/pack.
@@ -90,7 +90,7 @@ dotnet tool install Mauve.Governance.Tool --version 0.19.0 \
   --tool-path "$HOME/.dotnet/tools/governance-local" \
   --configfile /path/to/NuGet.Config
 "$HOME/.dotnet/tools/governance-local/governance" repo init \
-  /path/to/your/repository --profile core --bundle-version 0.26.0
+  /path/to/your/repository --profile core --bundle-version 0.27.0
 "$HOME/.dotnet/tools/governance-local/governance" repo validate \
   /path/to/your/repository
 ```

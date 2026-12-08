@@ -22,7 +22,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Report source-declared test counts per feature and requirement as Markdown.
 - Consolidate policy workflow setup and report source-only traceability and
   Markdown declaration diffs from the Tool in CI; prepare Tool 0.19.0 and
-  Templates bundle 0.26.0 together.
+  Templates bundle 0.27.0 together.
+- Fail source-report workflow steps when generation or diff commands fail.
 - Reject unsupported local Tool versions before running the consumer policy
   workflow, while continuing to build the Tool from source in this repository.
 - Cancel superseded repository Governance CI runs for the same pull request or
