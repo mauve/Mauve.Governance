@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: governance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -25,6 +29,7 @@ jobs:
           global-json-file: global.json
       - run: dotnet restore Mauve.Governance.slnx --locked-mode
       - run: dotnet build Mauve.Governance.slnx -c Release --no-restore -warnaserror
+      - run: bash tests/verify-policy-tool-version.sh
       - run: bash tests/verify-requirements-aot.sh
       - run: bash tests/collect-validation-evidence.sh artifacts/validation
       - run: bash tests/verify-requirement-evidence.sh
@@ -60,8 +65,7 @@ jobs:
           if-no-files-found: warn
       - run: dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- repo validate .
       - run: |
-          dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- evidence source generate . artifacts/traceability.json
-          jq -r '"Source-only declarations: \(.tests | length) tests, \(.features | length) features. Not run evidence."' artifacts/traceability.json >> "$GITHUB_STEP_SUMMARY"
+          dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- evidence source generate . artifacts/traceability.json | tee -a "$GITHUB_STEP_SUMMARY"
       - if: github.event_name == 'pull_request'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -71,17 +75,13 @@ jobs:
       - if: github.event_name == 'pull_request'
         run: |
           dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- evidence source generate .traceability-base artifacts/traceability-base.json
-          jq -cS '.tests[] | {id,framework,path,feature,requirements,cases}' artifacts/traceability-base.json | sort > artifacts/traceability-base.tests
-          jq -cS '.tests[] | {id,framework,path,feature,requirements,cases}' artifacts/traceability.json | sort > artifacts/traceability-head.tests
-          diff -u artifacts/traceability-base.tests artifacts/traceability-head.tests > artifacts/traceability-pr-delta.patch && status=0 || status=$?
-          if [ "$status" -gt 1 ]; then exit "$status"; fi
-          echo "Source declaration delta: $(grep -c '^[-+][^-+]' artifacts/traceability-pr-delta.patch || true) changed lines. See the traceability artifact (not run evidence)." >> "$GITHUB_STEP_SUMMARY"
+          dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- evidence source diff artifacts/traceability-base.json artifacts/traceability.json --base-root .traceability-base --head-root . | tee artifacts/traceability-pr-delta.md | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: source-traceability
           path: |
             artifacts/traceability.json
-            artifacts/traceability-pr-delta.patch
+            artifacts/traceability-pr-delta.md
           if-no-files-found: error
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

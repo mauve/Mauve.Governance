@@ -228,6 +228,12 @@ for profile in core core-requirements; do
     (
         cd "$consumer"
         dotnet tool restore --configfile "$work/NuGet.Config" --verbosity quiet
+        [[ "$(dotnet tool run governance -- --version)" == "$version" ]]
+        [[ "$(dotnet tool run governance -- version --require '>=0.19.0,!0.0.0')" == "$version" ]]
+        if dotnet tool run governance -- version --require "!$version"; then
+            echo "Expected the Tool to reject its excluded version." >&2
+            exit 1
+        fi
         dotnet tool run governance -- repo validate .
         dotnet restore "$project" --configfile "$work/NuGet.Config" \
             --packages "$NUGET_PACKAGES" --verbosity quiet
@@ -260,6 +266,8 @@ for profile in core core-requirements; do
 
     traceability="$consumer/traceability.json"
     "$tool" evidence source generate "$consumer" "$traceability"
+    "$tool" evidence source diff "$traceability" "$traceability" > "$consumer/traceability-diff.md"
+    grep -q 'No source test declaration changes.' "$consumer/traceability-diff.md"
     jq -e '
         [.features[].id] | index("FEAT-Consumer") != null
     ' "$traceability" >/dev/null

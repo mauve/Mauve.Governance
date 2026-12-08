@@ -2,6 +2,10 @@
 
 Run `governance --help` to list command groups. Run
 `governance <group> <command> --help` for the options accepted by a command.
+Run `governance --version` to print the Tool package version.
+Run `governance version --require '>=0.19.0,!0.20.0'` to fail unless it
+matches every comparison. Three-part release versions and `=`, `!`, `!=`,
+`<`, `<=`, `>` and `>=` operators are supported; no operator means equality.
 Paths may be relative to the current directory or absolute.
 
 ## Repository commands
@@ -29,12 +33,24 @@ planned documents but does not change their evidence status.
 | Command | Syntax | What it does |
 | --- | --- | --- |
 | `evidence source generate` | `<root> <output> [--check] [--language-version <version>] [--define <symbol>...]` | Index test metadata declared in source. It does not run tests. |
+| `evidence source diff` | `<base> <head> [--base-root <root>] [--head-root <root>]` | Compare source indexes and print a Markdown declaration diff. |
 | `evidence test import` | `<trx>... --validation-target <id> --output <report> [--input <report>]` | Import runner outcomes from metadata-bearing TRX files. |
 | `evidence matrix` | `<root> --output <report> [--automated <report>] [--manual <report>] [--procedure <report>] [--verify]` | Combine evidence for configured targets. It is report-only unless `--verify` is used. |
 
 Source indexes describe declarations, not executed tests. TRX reports contain
 observed runner outcomes but are not signed attestations. Give every imported
 TRX file the validation target where it actually ran.
+`evidence source generate` also prints a Markdown report of declared test
+method counts per referenced feature and requirement; it does not list
+requirements with no source declarations.
+The source diff compares test identity, framework, path, feature,
+requirements, cases and validation targets; a diff is not test-run evidence.
+Optional repository roots supply validated feature and requirement titles;
+head titles take precedence, then base titles. Missing titles are labeled
+unavailable, as are conflicting feature titles in the preferred lifecycle.
+The per-requirement counts describe test links, so one test can
+appear in multiple rows; a moved link is removed from one row and added to
+another, while the summary counts that test once as modified.
 
 ## Maintainer commands
 

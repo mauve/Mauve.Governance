@@ -52,6 +52,45 @@ public sealed class RequirementDocumentsTests
     [Fact]
     [Trait("Feature", "FEAT-02")]
     [Trait("Requirement", "FEAT-02-002")]
+    public void Titles_use_validated_headings_and_prefer_active_feature_titles()
+    {
+        using var fixture = new FeatureDirectory();
+        fixture.WriteActive(Active.Replace("## Capability", """
+            ```
+            ### FEAT-1-999 - Not a heading
+            ```
+            ## Capability
+            """, StringComparison.Ordinal));
+        fixture.WritePlanned("# FEAT-1: Future\n## Status\n**PLANNED**\n### FEAT-1-002 - Later\n");
+        var titles = RequirementDocuments.GetTitles(fixture.Root);
+        Assert.Equal("Capability", titles.Features["FEAT-1"]);
+        Assert.Equal("Condition", titles.Requirements["FEAT-1-001"]);
+        Assert.Equal("Later", titles.Requirements["FEAT-1-002"]);
+        Assert.False(titles.Requirements.ContainsKey("FEAT-1-999"));
+        RequirementDocuments.Validate(fixture.Root);
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-002")]
+    public void Conflicting_feature_titles_are_unavailable_without_invalidating_documents()
+    {
+        using var fixture = new FeatureDirectory();
+        fixture.WriteActive(Active);
+        File.WriteAllText(Path.Combine(fixture.Requirements, "FEAT-1-Other.md"),
+            Active.Replace("# FEAT-1: Capability", "# FEAT-1: Other", StringComparison.Ordinal)
+                .Replace("FEAT-1-001", "FEAT-1-003", StringComparison.Ordinal));
+        fixture.WritePlanned("# FEAT-1: Future\n## Status\n**PLANNED**\n### FEAT-1-002 - Later\n");
+        RequirementDocuments.Validate(fixture.Root);
+        var titles = RequirementDocuments.GetTitles(fixture.Root);
+        Assert.True(titles.Features.ContainsKey("FEAT-1"));
+        Assert.Null(titles.Features["FEAT-1"]);
+        Assert.Equal("Condition", titles.Requirements["FEAT-1-003"]);
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-002")]
     public void Fenced_headings_do_not_define_sections_or_requirements()
     {
         using var fixture = new FeatureDirectory();

@@ -10,8 +10,23 @@ namespace Mauve.Governance.Tool;
 [CliChild<RepoCommand>]
 [CliChild<EvidenceCommand>]
 [CliChild<MaintainerCommand>]
+[CliChild<VersionCommand>]
 internal sealed partial class GovernanceCommand
 {
+    [CliOption("version", Description = "Print the Governance Tool package version.")]
+    public bool Version { get; init; }
+
+    [CliHandler]
+    internal int ExecuteCommand()
+    {
+        if (!Version)
+        {
+            return CommandErrors.Usage("The selected command has no handler.");
+        }
+
+        Console.WriteLine(RepositoryBundle.ToolVersion);
+        return 0;
+    }
 }
 
 [CliCommand("repo", Description = "Enroll a repository, update its owned files, and run available checks.")]
@@ -34,6 +49,7 @@ internal sealed partial class EvidenceCommand
 
 [CliCommand("source", Description = "Index test links declared in source files; this does not run tests.")]
 [CliChild<GenerateCommand>]
+[CliChild<SourceDiffCommand>]
 internal sealed partial class SourceCommand
 {
 }
