@@ -59,6 +59,41 @@ public sealed class RepositorySetupTests
     }
 
     [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-001")]
+    public void Validation_diagnostic_lists_all_changed_managed_paths()
+    {
+        using var directory = new RepositoryDirectory();
+        Assert.Equal(0, RepositoryInitializer.Run(directory.Path, new("core", RepositoryBundle.Version)));
+
+        const string instructionPath = ".github/instructions/governance-feature-documents.instructions.md";
+        const string policyPath = "docs/governance.md";
+        File.AppendAllText(System.IO.Path.Combine(directory.Path, instructionPath), "\nlocal change\n");
+        File.AppendAllText(System.IO.Path.Combine(directory.Path, policyPath), "\nlocal change\n");
+        var manifestPath = System.IO.Path.Combine(directory.Path, OwnershipManifestStore.ManifestPath);
+        var historyPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(
+            AppContext.BaseDirectory, "../../../../../src/Mauve.Governance.Templates/history/0.20.0.json"));
+        using var history = JsonDocument.Parse(File.ReadAllText(historyPath));
+        var historyRoot = history.RootElement;
+        var historicalFiles = historyRoot.GetProperty("Files").EnumerateArray()
+            .Select(file => new OwnedFile(
+                Assert.IsType<string>(file.GetProperty("Path").GetString()),
+                Assert.IsType<string>(file.GetProperty("Sha256").GetString())))
+            .ToArray();
+        var historicalManifest = new OwnershipManifest(2,
+            Assert.IsType<string>(historyRoot.GetProperty("BundleVersion").GetString()),
+            historicalFiles, "core",
+            Assert.IsType<string>(historyRoot.GetProperty("ToolVersion").GetString()));
+        File.WriteAllText(manifestPath, OwnershipManifestStore.Serialize(historicalManifest));
+
+        var error = Assert.Throws<InvalidDataException>(() => RepositoryValidator.Run(directory.Path));
+        Assert.Contains(instructionPath, error.Message);
+        Assert.Contains(policyPath, error.Message);
+        Assert.Contains(OwnershipManifestStore.ManifestPath, error.Message);
+        Assert.DoesNotContain(directory.Path, error.Message);
+    }
+
+    [Fact]
     [Trait("Feature", "FEAT-09")]
     [Trait("Requirement", "FEAT-09-001")]
     [Trait("Requirement", "FEAT-09-002")]

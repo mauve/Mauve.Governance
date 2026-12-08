@@ -17,6 +17,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Report repository validation by feature, target usage and declared
   validation-gap method, with explicit evidence-scope labels.
+- Name changed relative paths when repository validation finds managed-file
+  or ownership-manifest drift.
 - Include accepted validation-method names and configured validation-target
   IDs in ledger diagnostics.
 - Prepared the 0.18.0 release; its changes are listed below.

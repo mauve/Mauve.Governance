@@ -11,8 +11,6 @@ applyTo: "docs/Requirements/FEAT-*.md,docs/Requirements/Planned/FEAT-*.md"
 Review additions, modifications, removals and promotions against the PR diff
 and repository context:
 
-- Validate that the feature documents adhere to the required structure and conventions
-  by running the tool `governance repo validate`.
 - Follow [governance.md](../../governance.md), the
   [feature lifecycle](../../docs/Requirements/README.md), applicable
   `docs/Policies/POL-*.md` extensions and ADRs. Flag weakened policy or

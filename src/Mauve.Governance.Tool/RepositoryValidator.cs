@@ -16,7 +16,14 @@ internal static class RepositoryValidator
         var plan = RepositoryReconciliation.Plan(state, profile);
         if (plan.HasChanges)
         {
-            throw new InvalidDataException("Managed Governance files differ from the ownership manifest or bundle.");
+            var changedPaths = plan.ManagedChanges.Select(change => change.Path)
+                .Concat(plan.RetiredFiles)
+                .Concat(plan.ManifestChanged ? [plan.ManifestFile] : [])
+                .Select(path => Path.GetRelativePath(state.Root, path).Replace('\\', '/'))
+                .Order(StringComparer.Ordinal);
+            throw new InvalidDataException(
+                "Managed Governance files differ from the ownership manifest or bundle: " +
+                string.Join(", ", changedPaths) + ".");
         }
         if (profile == RepositoryProfiles.Requirements &&
             !Directory.Exists(Path.Combine(state.Root, "docs", "Requirements")))
