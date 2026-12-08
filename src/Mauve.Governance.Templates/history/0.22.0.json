@@ -6,7 +6,7 @@
     "core",
     "core-requirements"
   ],
-  "FileCount": 16,
+  "FileCount": 15,
   "Files": [
     {
       "Path": ".config/dotnet-tools.json",
@@ -19,10 +19,6 @@
     {
       "Path": ".github/agents/governance-evidence.agent.md",
       "Sha256": "B8525ACAB51D82C8B9CB1854BC81DD9BE030B4CD30679B34B146C81A9FA1D022"
-    },
-    {
-      "Path": ".github/agents/governance-feature-author.agent.md",
-      "Sha256": "C41E282C18A0D1020E36EE24912812DA0070DD7EAC3FA429DD4644374DEF588B"
     },
     {
       "Path": ".github/agents/governance-maintainer.agent.md",
@@ -46,7 +42,7 @@
     },
     {
       "Path": ".github/workflows/governance-policy.yml",
-      "Sha256": "0C4C35E969387B83A5934993B85A3F90DFB4B5F7E6C2CBF9D4D9F3BCDF6430A4"
+      "Sha256": "75DAE647ADA0FD3C80826AB2664C98D5AD052EDA54D9E294CDA86D89090F79A7"
     },
     {
       "Path": ".github/workflows/governance-update.yml",

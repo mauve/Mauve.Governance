@@ -11,6 +11,47 @@ public sealed class CliProcessTests
     [Fact]
     [Trait("Feature", "FEAT-07")]
     [Trait("Requirement", "FEAT-07-001")]
+    public void Version_reports_tool_package_version()
+    {
+        var result = Run("--version");
+        Assert.Equal(0, result.ExitCode);
+        Assert.Equal(RepositoryBundle.ToolVersion, result.Output.Trim());
+        Assert.Empty(result.Error);
+        Assert.Contains("--version", Run("--help").Output);
+        Assert.Equal(2, Run().ExitCode);
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-07")]
+    [Trait("Requirement", "FEAT-07-001")]
+    public void Version_requirement_checks_all_comparisons_and_rejects_invalid_input()
+    {
+        var current = RepositoryBundle.ToolVersion;
+        var accepted = Run("version", "--require", $">={current},<={current},!0.0.0");
+        Assert.Equal(0, accepted.ExitCode);
+        Assert.Equal(current, accepted.Output.Trim());
+        Assert.Equal(0, Run("version", "--require", $">0.0.0,<99.0.0,!=0.0.0,={current},{current}").ExitCode);
+
+        foreach (var expression in new[] { $">{current}", $"!{current}", $"!={current}", "<0.0.0" })
+        {
+            var rejected = Run("version", "--require", expression);
+            Assert.Equal(1, rejected.ExitCode);
+            Assert.Contains("does not satisfy", rejected.Error);
+            Assert.Empty(rejected.Output);
+        }
+
+        foreach (var expression in new[] { "", ">=0.19", "0.19.0-preview", ">=0.0.0,", $">{current},not-a-version" })
+        {
+            var invalid = Run("version", "--require", expression);
+            Assert.Equal(2, invalid.ExitCode);
+            Assert.Contains("MG-GOV-0001", invalid.Error);
+        }
+        Assert.Equal(current, Run("version").Output.Trim());
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-07")]
+    [Trait("Requirement", "FEAT-07-001")]
     public void Help_and_invalid_arguments_have_stable_exit_status()
     {
         var help = Run("--help-tree");
@@ -46,12 +87,14 @@ public sealed class CliProcessTests
     {
         (string[] Path, string[] HelpText)[] commands =
         [
+            (["version"], ["--require", "Require comma-separated version comparisons"]),
             (["repo", "init"], ["<root>", "Repository directory to enroll.", "--profile", "Policy profile: core or core-requirements.", "--bundle-version", "Exact bundle version supported by this Tool.", "--check", "Preview enrollment without writing files."]),
             (["repo", "update"], ["<root>", "Enrolled repository directory to reconcile.", "--check", "Report pending changes without writing; excludes --apply.", "--apply", "Apply changes to owned files; excludes --check.", "--use-source-tool", "Use the checkout Tool project instead of a pinned local tool."]),
             (["repo", "validate"], ["<root>", "Enrolled repository directory to validate.", "--strict-planned", "Apply active-document checks to Planned documents.", "--language-version", "Use this C# language version instead of the project setting.", "--define", "Add a C# preprocessor symbol. Use this option more than once to add multiple symbols."]),
             (["repo", "doctor"], ["<root>", "Enrolled repository to inspect.", "--language-version", "Use this C# language version instead of the project setting.", "--define", "Add a C# preprocessor symbol. Use this option more than once to add multiple symbols."]),
             (["repo", "upgrade"], ["<root>", "Enrolled Git repository to update from a trusted release."]),
             (["evidence", "source", "generate"], ["<root>", "Source directory to scan for test metadata.", "<output>", "Path to the generated source-only JSON index.", "--check", "Compare with the existing index without writing.", "--language-version", "Use this C# language version instead of the project setting.", "--define", "Add a C# preprocessor symbol. Use this option more than once to add multiple symbols."]),
+            (["evidence", "source", "diff"], ["<base>", "Path to the base source-only JSON index.", "<head>", "Path to the head source-only JSON index.", "--base-root", "Base repository containing feature titles.", "--head-root", "Head repository containing feature titles."]),
             (["evidence", "test", "import"], ["<trx...>", "One or more metadata-bearing TRX run files to import.", "--input", "Existing evidence report to extend.", "--validation-target", "Configured target where every supplied TRX file was run.", "--root", "--output", "Path for the versioned JSON evidence report."]),
             (["evidence", "matrix"], ["<root>", "--automated", "--manual", "--procedure", "--output", "--verify", "--define", "--language-version"]),
             (["maintainer", "release", "notes"], ["<root>", "Repository containing the annotated release tag and changelog.", "<tag>", "Annotated SemVer release tag, for example v0.16.0.", "--changelog", "Path to the Keep a Changelog document (default: CHANGELOG.md).", "--output", "Path to write the selected release notes."]),
@@ -86,6 +129,7 @@ public sealed class CliProcessTests
             "| `repo doctor` | `<root> [--language-version <version>] [--define <symbol>...]` |",
             "| `repo upgrade` | `<root>` |",
             "| `evidence source generate` | `<root> <output> [--check] [--language-version <version>] [--define <symbol>...]` |",
+            "| `evidence source diff` | `<base> <head> [--base-root <root>] [--head-root <root>]` |",
             "| `evidence test import` | `<trx>... --validation-target <id> --output <report> [--input <report>]` |",
             "| `evidence matrix` | `<root> --output <report> [--automated <report>] [--manual <report>] [--procedure <report>] [--verify]` |",
             "| `maintainer release notes` | `<root> <tag> [--changelog <path>] [--output <path>]` |",
@@ -172,7 +216,9 @@ public sealed class CliProcessTests
                 }
                 """;
             File.WriteAllText(source, test);
-            Assert.Equal(0, Run("evidence", "source", "generate", directory, index).ExitCode);
+            var generated = Run("evidence", "source", "generate", directory, index);
+            Assert.Equal(0, generated.ExitCode);
+            Assert.Contains("Source-only traceability: 1 tests, 1 features. Not run evidence.", generated.Output);
             var original = File.ReadAllText(index);
 
             File.WriteAllText(source, "// Notes about this file.\n\n" + test);
@@ -187,6 +233,257 @@ public sealed class CliProcessTests
 
             Assert.Equal(0, Run("evidence", "source", "generate", directory, index).ExitCode);
             Assert.Equal(0, Run("evidence", "source", "generate", directory, index, "--check").ExitCode);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-002")]
+    public void Generate_reports_declared_test_counts_by_feature_and_requirement()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-generate-report-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var source = Path.Combine(directory, "test.cs");
+            var index = Path.Combine(directory, "index.json");
+            File.WriteAllText(source, """
+                using Xunit;
+                class C {
+                    [Theory] [InlineData(1)] [InlineData(2)]
+                    [Trait("Feature", "FEAT-1")]
+                    [Trait("Requirement", "FEAT-1-A")] [Trait("Requirement", "FEAT-1-B")]
+                    void First(int value) {}
+                    [Fact] [Trait("Feature", "FEAT-1")] [Trait("Requirement", "FEAT-1-A")]
+                    void Second() {}
+                    [Fact] [Trait("Feature", "FEAT-2")]
+                    void Third() {}
+                }
+                """);
+            var result = Run("evidence", "source", "generate", directory, index);
+            Assert.True(result.ExitCode == 0, result.Error);
+            Assert.StartsWith("## Source-only test declarations", result.Output);
+            Assert.Contains("not test-run evidence", result.Output);
+            Assert.Contains("### FEAT-1: 2 tests", result.Output);
+            Assert.Contains("- FEAT-1-A: 2 tests", result.Output);
+            Assert.Contains("- FEAT-1-B: 1 test", result.Output);
+            Assert.Contains("### FEAT-2: 1 test", result.Output);
+            Assert.Contains("No requirements declared.", result.Output);
+            Assert.EndsWith("**Summary:** Source-only traceability: 3 tests, 2 features. Not run evidence." +
+                Environment.NewLine, result.Output);
+            var check = Run("evidence", "source", "generate", directory, index, "--check");
+            Assert.Equal(0, check.ExitCode);
+            Assert.Equal(result.Output, check.Output);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-002")]
+    public void Generate_reports_empty_source_index_without_feature_counts()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-generate-empty-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var result = Run("evidence", "source", "generate", directory, Path.Combine(directory, "index.json"));
+            Assert.Equal(0, result.ExitCode);
+            Assert.StartsWith("## Source-only test declarations", result.Output);
+            Assert.DoesNotContain("### FEAT-", result.Output);
+            Assert.Contains("**Summary:** Source-only traceability: 0 tests, 0 features. Not run evidence.", result.Output);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-002")]
+    public void Source_diff_reports_added_removed_and_changed_declarations_as_markdown()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-source-diff-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var source = Path.Combine(directory, "test.cs");
+            var before = Path.Combine(directory, "before.json");
+            var after = Path.Combine(directory, "after.json");
+            File.WriteAllText(source, """
+                using Xunit;
+                class C {
+                    [Fact] [Trait("Feature", "FEAT-1")] void Removed() {}
+                    [Theory] [Trait("Feature", "FEAT-1")] void Changed(int x) {}
+                }
+                """);
+            Assert.Equal(0, Run("evidence", "source", "generate", directory, before).ExitCode);
+            File.WriteAllText(source, """
+                using Xunit;
+                class C {
+                    [Fact] [Trait("Feature", "FEAT-1")] void Added() {}
+                    [Theory] [InlineData(2)] [Trait("Feature", "FEAT-1")] void Changed(int x) {}
+                }
+                """);
+            Assert.Equal(0, Run("evidence", "source", "generate", directory, after).ExitCode);
+
+            var result = Run("evidence", "source", "diff", before, after);
+            Assert.True(result.ExitCode == 0, result.Error);
+            Assert.Contains("Source-only declarations; not test-run evidence.", result.Output);
+            Assert.Contains("Added: 1; removed: 1; modified: 1.", result.Output);
+            Assert.Contains("### Feature: FEAT-1 (title unavailable)", result.Output);
+            Assert.Contains("| No requirement |  | 1 | 1 | 1 |", result.Output);
+            Assert.Contains("**Added:**", result.Output);
+            Assert.Contains("**Removed:**", result.Output);
+            Assert.Contains("**Modified:**", result.Output);
+            Assert.Contains("Cases:", result.Output);
+            Assert.Contains("InlineData", result.Output);
+
+            var unchanged = Run("evidence", "source", "diff", after, after);
+            Assert.Equal(0, unchanged.ExitCode);
+            Assert.Contains("No source test declaration changes.", unchanged.Output);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-002")]
+    public void Source_diff_includes_target_changes_and_rejects_invalid_indexes()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-source-diff-invalid-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var before = Path.Combine(directory, "before.json");
+            var after = Path.Combine(directory, "after.json");
+            const string test = """
+                {"id":"test`id","framework":"xunit","path":"test.cs","feature":null,
+                 "requirements":[],"cases":[],"validationTargets":[]}
+                """;
+            var index = """{"schemaVersion":2,"diagnostics":[],"tests":[""" + test + "]}";
+            File.WriteAllText(before, index);
+            File.WriteAllText(after, index.Replace("\"validationTargets\":[]",
+                "\"validationTargets\":[\"portable\"]", StringComparison.Ordinal));
+            var result = Run("evidence", "source", "diff", before, after);
+            Assert.True(result.ExitCode == 0, result.Error);
+            Assert.Contains("| No requirement |  | 0 | 0 | 1 |", result.Output);
+            Assert.Contains("`` test`id ``", result.Output);
+            Assert.Contains("Validation targets:", result.Output);
+            Assert.Contains("portable", result.Output);
+
+            foreach (var invalid in new[]
+            {
+                index.Replace("\"schemaVersion\":2", "\"schemaVersion\":\"2\"", StringComparison.Ordinal),
+                index.Replace("\"validationTargets\":[]", "\"validationTargets\":null", StringComparison.Ordinal),
+                index.Replace("\"diagnostics\":[]", "\"diagnostics\":[{}]", StringComparison.Ordinal),
+                """{"schemaVersion":2,"diagnostics":[],"tests":[""" + test + "," + test + "]}"
+            })
+            {
+                File.WriteAllText(after, invalid);
+                var rejected = Run("evidence", "source", "diff", before, after);
+                Assert.Equal(1, rejected.ExitCode);
+                Assert.Contains("MG-GOV-0002", rejected.Error);
+                Assert.DoesNotContain("## Source declaration changes", rejected.Output);
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-002")]
+    public void Source_diff_groups_changed_links_with_head_and_base_titles()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-source-diff-groups-{Guid.NewGuid():N}");
+        var beforeRoot = Path.Combine(directory, "before");
+        var afterRoot = Path.Combine(directory, "after");
+        Directory.CreateDirectory(beforeRoot);
+        Directory.CreateDirectory(afterRoot);
+        try
+        {
+            WriteValidationReportRepository(beforeRoot);
+            WriteValidationReportRepository(afterRoot);
+            var headDoc = Path.Combine(afterRoot, "docs/Requirements/FEAT-01-Active.md");
+            File.WriteAllText(headDoc, File.ReadAllText(headDoc)
+                .Replace("# FEAT-01: Active", "# FEAT-01: Updated feature", StringComparison.Ordinal)
+                .Replace("### FEAT-01-001 - Manual", "### FEAT-01-001 - Head | <script>", StringComparison.Ordinal)
+                .Replace("""
+                    ### FEAT-01-002 - Waived
+                    **Acceptance:** Waivers are counted.
+                    **Security:** Waivers remain explicit.
+
+                    """, "", StringComparison.Ordinal));
+            const string common = """
+                using Xunit;
+                class C {
+                    [Fact] [Trait("Feature", "FEAT-05")] [Trait("Requirement", "FEAT-05-001")]
+                    void Unchanged() {}
+                """;
+            File.WriteAllText(Path.Combine(beforeRoot, "test.cs"), common + """
+                    [Fact] [Trait("Feature", "FEAT-01")]
+                    [Trait("Requirement", "FEAT-01-001")] [Trait("Requirement", "FEAT-01-002")]
+                    void Changed() {}
+                    [Fact] [Trait("Feature", "FEAT-01")] [Trait("Requirement", "FEAT-01-001")]
+                    void Removed() {}
+                }
+                """);
+            File.WriteAllText(Path.Combine(afterRoot, "test.cs"), common + """
+                    [Fact] [Trait("Feature", "FEAT-01")] [Trait("Requirement", "FEAT-01-002")]
+                    void Changed() {}
+                    [Fact] [Trait("Feature", "FEAT-01")]
+                    [Trait("Requirement", "FEAT-01-001")] [Trait("Requirement", "FEAT-01-002")]
+                    void Added() {}
+                }
+                """);
+            var before = Path.Combine(directory, "before.json");
+            var after = Path.Combine(directory, "after.json");
+            Assert.Equal(0, Run("evidence", "source", "generate", beforeRoot, before).ExitCode);
+            Assert.Equal(0, Run("evidence", "source", "generate", afterRoot, after).ExitCode);
+
+            var result = Run("evidence", "source", "diff", before, after,
+                "--base-root", beforeRoot, "--head-root", afterRoot);
+            Assert.True(result.ExitCode == 0, result.Error);
+            Assert.Contains("### Feature: FEAT-01 Updated feature", result.Output);
+            Assert.Contains("| FEAT-01-001 | Head", result.Output);
+            Assert.DoesNotContain("<script>", result.Output);
+            Assert.Contains("| 1 | 2 | 0 |", result.Output);
+            Assert.Contains("| FEAT-01-002 | Waived | 1 | 0 | 1 |", result.Output);
+            Assert.Contains("#### FEAT-01-001", result.Output);
+            Assert.Contains("#### FEAT-01-002", result.Output);
+            Assert.DoesNotContain("### Feature: FEAT-05", result.Output);
+            Assert.Contains("## Summary", result.Output);
+            Assert.Contains("Added: 1; removed: 1; modified: 1.", result.Output);
+
+            File.WriteAllText(Path.Combine(afterRoot, "docs/Requirements/FEAT-01-Other.md"),
+                File.ReadAllText(headDoc)
+                    .Replace("# FEAT-01: Updated feature", "# FEAT-01: Conflicting feature", StringComparison.Ordinal)
+                    .Replace("FEAT-01-001", "FEAT-01-003", StringComparison.Ordinal));
+            var ambiguous = Run("evidence", "source", "diff", before, after,
+                "--base-root", beforeRoot, "--head-root", afterRoot);
+            Assert.True(ambiguous.ExitCode == 0, ambiguous.Error);
+            Assert.Contains("### Feature: FEAT-01 (title unavailable)", ambiguous.Output);
+            Assert.DoesNotContain("### Feature: FEAT-01 Active", ambiguous.Output);
+
+            var missingRoot = Run("evidence", "source", "diff", before, after,
+                "--base-root", Path.Combine(directory, "missing"));
+            Assert.Equal(1, missingRoot.ExitCode);
+            Assert.Contains("MG-GOV-0002", missingRoot.Error);
+            Assert.DoesNotContain("## Source declaration changes", missingRoot.Output);
         }
         finally
         {

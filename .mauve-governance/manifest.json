@@ -1,6 +1,6 @@
 {
   "SchemaVersion": 2,
-  "BundleVersion": "0.23.0",
+  "BundleVersion": "0.28.0",
   "Files": [
     {
       "Path": ".editorconfig",
@@ -36,7 +36,7 @@
     },
     {
       "Path": ".github/workflows/governance-policy.yml",
-      "Sha256": "0C4C35E969387B83A5934993B85A3F90DFB4B5F7E6C2CBF9D4D9F3BCDF6430A4"
+      "Sha256": "6EF83E80901285855EC44D84F8E0B939786124D01BF01485DABF2D31D9DF8E06"
     },
     {
       "Path": ".github/workflows/governance-update.yml",
@@ -64,6 +64,6 @@
     }
   ],
   "Profile": "core",
-  "ToolVersion": "0.18.0",
+  "ToolVersion": "0.19.0",
   "ToolSource": "checkout"
 }

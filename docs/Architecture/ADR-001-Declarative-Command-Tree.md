@@ -22,6 +22,7 @@ audience and purpose:
 
 ```text
 governance
+├── version [--require <comparisons>]
 ├── repo
 │   ├── init <root>
 │   ├── update <root>
@@ -30,6 +31,7 @@ governance
 │   └── upgrade <root>
 ├── evidence
 │   ├── source generate <root> <output>
+│   ├── source diff <base> <head>
 │   └── test import <trx>... --output <report>
 └── maintainer
     ├── release

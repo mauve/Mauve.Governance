@@ -321,7 +321,8 @@ public sealed class RepositorySetupTests
         Assert.Contains("governance evidence source generate . artifacts/traceability.json", workflow);
         Assert.Contains("vars.GOVERNANCE_HOSTED_ENABLED == 'true'", workflow);
         Assert.Contains("dotnet build src/Mauve.Governance.Tool", workflow);
-        Assert.Contains("traceability-pr-delta.patch", workflow);
+        Assert.Contains("governance evidence source diff", workflow);
+        Assert.Contains("traceability-pr-delta.md", workflow);
         Assert.Contains("actions/upload-artifact@", workflow);
         Assert.Contains("dotnet-version: '10.0.404'", workflow);
         Assert.Contains("global-json-file: global.json", workflow);

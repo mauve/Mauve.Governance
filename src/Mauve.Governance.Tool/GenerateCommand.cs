@@ -62,7 +62,28 @@ internal sealed partial class GenerateCommand(CSharpParseOptions parseOptions)
                 }
             }
         }
-        Console.WriteLine($"Source-only traceability: {report.Tests.Count} tests, {report.Features.Count} features.");
+        Console.WriteLine("## Source-only test declarations");
+        Console.WriteLine();
+        Console.WriteLine("Counts are declared test methods, not test-run evidence. " +
+            "Only features and requirements referenced by these methods are listed.");
+        foreach (var feature in report.Features)
+        {
+            Console.WriteLine();
+            Console.WriteLine($"### {feature.Id}: {TestCount(feature.Tests.Count)}");
+            Console.WriteLine();
+            if (feature.Requirements.Count == 0)
+            {
+                Console.WriteLine("No requirements declared.");
+            }
+            foreach (var requirement in feature.Requirements)
+            {
+                Console.WriteLine($"- {requirement.Id}: {TestCount(requirement.Tests.Count)}");
+            }
+        }
+        Console.WriteLine();
+        Console.WriteLine($"**Summary:** Source-only traceability: {report.Tests.Count} tests, {report.Features.Count} features. Not run evidence.");
         return 0;
     }
+
+    private static string TestCount(int count) => $"{count} {(count == 1 ? "test" : "tests")}";
 }
