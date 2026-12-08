@@ -19,6 +19,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   validation-gap method, with explicit evidence-scope labels.
 - Name changed relative paths when repository validation finds managed-file
   or ownership-manifest drift.
+- Include all target-specific TRX runs in collected validation evidence.
 - Include accepted validation-method names and configured validation-target
   IDs in ledger diagnostics.
 - Prepared the 0.18.0 release; its changes are listed below.
