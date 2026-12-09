@@ -53,6 +53,12 @@ policy document whose edits are replaced, known legacy migration,
 unsupported profile/version, unknown manifest fields and invalid hashes.
 Repository validation diagnostics name each changed managed path and manifest.
 
+The framework repository MUST build and run the Tool from its checkout rather
+than pin a packaged Tool. An explicit checkout-tool update MUST remove only an
+unchanged owned tool manifest, preserve this selection on later updates and
+require the Tool project to exist. Consumer enrollment MUST continue to pin
+the packaged Tool by default.
+
 **Security:** a pre-existing consumer file cannot silently become owned by
 the framework.
 
@@ -90,8 +96,8 @@ lifecycle directory. `Mauve.Governance.Requirements` tests exercise real
 Markdown blocks, bounded reading and NativeAOT publication. Packaged tools
 validate this repository and the example consumer from a local feed;
 Tool-owned release-updater fixtures verify digest rejection, owned-path
-staging and retired-script migration. The local tool manifest pins the
-version used by both enrolled repositories.
+staging and retired-script migration. The example consumer pins a packaged
+Tool; the framework repository builds its own checkout.
 `tests/verify-local-consumer.sh` installs and restores that Tool from an
 isolated local feed outside this repository's build-property inheritance,
 checks both profiles and verifies no-op updates preserve editable documents.

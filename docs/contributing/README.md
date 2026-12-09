@@ -57,6 +57,16 @@ Templates package.
 
 ## Development and release
 
+Run Governance from this checkout with
+`dotnet run --project src/Mauve.Governance.Tool -f net11.0 -- <arguments>`.
+Do not install or pin a packaged Governance Tool in this repository.
+Its ownership manifest records `ToolSource: checkout`; updates preserve the
+absence of `.config/dotnet-tools.json`. Consumer repositories still pin the
+packaged Tool by default.
+To migrate an existing framework enrollment, run the source Tool with
+`repo update . --apply --use-source-tool`. Use `--check` instead of `--apply`
+to preview the removal; a modified or unmanaged tool manifest blocks it.
+
 - [Local package consumer procedure](local-consumer.md)
 - [Package and release procedures](release-process.md)
 - Test projects and verification scripts are under `tests/`.

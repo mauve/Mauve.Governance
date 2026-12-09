@@ -13,13 +13,19 @@ Paths may be relative to the current directory or absolute.
 | Command | Syntax | What it does |
 | --- | --- | --- |
 | `repo init` | `<root> --profile <name> --bundle-version <version> [--check]` | Preview or install a supported profile and its managed files. |
-| `repo update` | `<root> (--check \| --apply)` | Check for drift or reconcile files already owned by the manifest. |
+| `repo update` | `<root> (--check \| --apply) [--use-source-tool]` | Check for drift or reconcile files already owned by the manifest. |
 | `repo validate` | `<root> [--strict-planned] [--language-version <version>] [--define <symbol>...]` | Check manifest integrity and supported repository declarations. |
 | `repo doctor` | `<root> [--language-version <version>] [--define <symbol>...]` | Show available checks and known capability limits. |
 | `repo upgrade` | `<root>` | Prepare an update from a trusted release for a configured workflow. |
 
 `repo validate` is not full policy validation. `repo update --apply` edits
 local files; it does not create a pull request.
+
+For the framework checkout, `repo update --use-source-tool` records
+`ToolSource: checkout` and removes the unchanged owned local tool manifest.
+The checkout must contain the Tool project. Later updates keep that choice;
+`repo upgrade` rejects it because it installs packaged tools. Consumer
+enrollment continues to pin a packaged Tool.
 
 Successful validation reports the installed template version, active and
 planned feature requirement counts, requirement usage by configured target,

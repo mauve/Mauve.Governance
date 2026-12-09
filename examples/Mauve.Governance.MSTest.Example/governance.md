@@ -268,7 +268,8 @@ build is actually a required gate before claiming logging compliance.
 
 The read-only `.github/workflows/governance-policy.yml` validates managed
 assets and present feature documents. The framework repository builds
-its Tool from source. Consumer hosted validation is disabled by default
+its Tool from source and does not pin a packaged local Tool. Consumer hosted
+validation is disabled by default
 for local-only adoption; consumers MUST run the version-pinned Tool from
 a local package feed and execute `governance repo validate` before accepting
 changes. A disabled hosted job is not passing execution evidence.

@@ -7,9 +7,9 @@
 
 ## Capability
 
-Give consumer repositories concise, path-scoped Copilot guidance for reviewing
-added, changed, removed and promoted feature requirements without copying the
-governance policy into a second policy source.
+Give consumer repositories concise Copilot guidance for reviewing and
+authoring feature requirements without copying the governance policy into a
+second policy source.
 
 ## Context
 
@@ -78,6 +78,29 @@ exhaustive review.
 **Security:** guidance must flag policy weakening and security acceptance gaps
 without treating changed requirements as authority to bypass existing policy.
 
+### FEAT-09-003 - Managed feature-document author
+
+Both profiles MUST install the manifest-owned `governance-feature-author`
+custom agent from the Templates source. The agent MUST have read, search, edit
+and execute tools and MUST direct authors to follow repository policy and
+feature lifecycle guidance for active and planned documents. It MUST preserve
+requirement ownership, distinguish planned work from implemented behavior and
+observed evidence, and report missing inputs and validation failures.
+
+The agent MUST request plain English, observable requirements and uppercase
+normative keywords that distinguish obligations, recommendations and
+permissions. It MUST NOT weaken existing requirements when editing. The agent
+MUST direct authors to run repository validation after changes. Its guidance
+MUST NOT be represented as an automated prose validator or policy gate.
+
+**Acceptance:** portable tests check both-profile installation, manifest
+ownership, reconciliation, collision handling and the agent's declared
+authoring guidance. Hosted selection and writing quality require separate
+observations.
+
+**Security:** the agent must not edit managed policy copies or treat changed
+requirements as authority to bypass policy.
+
 ## Design
 
 One managed instruction file uses two comma-separated `applyTo` globs and no
@@ -86,6 +109,10 @@ profile-selection logic is needed. Users must enable custom instructions for
 Copilot code review and request reviews themselves or configure GitHub's
 automatic review rules separately. Deleted-file-only PR selection is not
 guaranteed by local tests.
+
+The managed authoring agent is separate from the path-scoped review
+instructions. Its execution tool supports validation; the prompt does not
+restrict shell authority mechanically or enforce prose quality.
 
 Historical bundle snapshots retain reviewed rendering Tool identities and
 hashes. Migration must not accept arbitrary Tool identities or rewrite
@@ -104,6 +131,7 @@ describes review customization practices.
 
 `RepositorySetupTests` checks both-profile installation, manifest hashes,
 frontmatter, concise review content, collisions and owned-edit reconciliation.
+It also checks the authoring agent's distribution and declared guidance.
 `TemplateCatalogTests` checks 0.17.0 migration and historical catalog validation.
 `tests/verify-local-consumer.sh` checks packaged installation and no-op updates.
 These are portable checks of distribution and declared guidance, not observed

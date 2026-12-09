@@ -15,6 +15,9 @@ internal sealed partial class UpdateCommand
     [CliOption("apply", Description = "Apply changes to owned files; excludes --check.")]
     public bool Apply { get; init; }
 
+    [CliOption("use-source-tool", Description = "Use the checkout Tool project instead of a pinned local tool.")]
+    public bool UseSourceTool { get; init; }
+
     [CliCrossValidator]
     private static ValueValidationOutcome RequireMode(bool check, bool apply) =>
         check != apply
@@ -26,5 +29,5 @@ internal sealed partial class UpdateCommand
     internal int Run() =>
         string.IsNullOrWhiteSpace(Root)
             ? CommandErrors.Usage("Specify a repository path.")
-            : CommandErrors.Execute(() => RepositoryUpdater.Run(Root, new(Check)));
+            : CommandErrors.Execute(() => RepositoryUpdater.Run(Root, new(Check, UseSourceTool)));
 }

@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Add a managed feature-document authoring agent with plain-English,
+  normative-requirement and lifecycle guidance.
 - Add a feature-document title API and a grouped Markdown diff command for
   source-only test declaration indexes.
 - Add `governance --version` and `governance version --require` to report and
@@ -19,6 +21,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Build the framework's Governance Tool from its checkout instead of pinning
+  a packaged local tool; preserve packaged-tool pins for consumers.
 - Report source-declared test counts per feature and requirement as Markdown.
 - Consolidate policy workflow setup and report source-only traceability and
   Markdown declaration diffs from the Tool in CI; prepare Tool 0.19.0 and
