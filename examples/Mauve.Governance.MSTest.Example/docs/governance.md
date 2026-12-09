@@ -149,7 +149,22 @@ Consumer-authored feature
 documents MUST NOT be regenerated as managed copies.
 The ownership manifest MUST use stable, readable two-space-indented JSON.
 Updates MUST replace only owned paths, preserve unmanaged files, fail
-on unmanaged collisions and be proposed as reviewable PRs. A repository
+on unmanaged collisions and be proposed as reviewable PRs.
+The template catalog MUST explicitly distinguish exact-managed,
+merge-customizable and create-once scaffold assets. Consumers MAY edit
+catalog-customizable `.editorconfig` and `style-guide.md` inline without a
+record command. Updates MUST use the authenticated stored upstream base,
+current consumer text and new upstream text. A merge conflict MUST block all
+repository writes; reviewed resolutions MUST match the current merge inputs.
+Snapshots and manifest metadata MUST NOT be edited by consumers.
+The Tool MUST reject explicit reductions of required MGTEST/MGLOG severities
+in scanned EditorConfig inputs and retain the style guide's policy boundary.
+These structural checks do not prove semantic compliance of all prose or
+complete compiler configuration. Consumer changes MUST NOT weaken this policy.
+The `.globalconfig` companion MUST remain consumer-owned and create-once.
+Canonical policies, workflows, agents, skills and tool manifests MUST remain
+exact-managed unless a later catalog explicitly changes their capability.
+A repository
 without an updater workflow requires one-time enrollment; an updated bundle
 MUST NOT silently rewrite its default branch. **Local bootstrap, migration of known 0.2.0-0.9.0 bundles, pinned tool
 manifest, linked non-editable consumer documents and agents/skills, read-only consumer gate

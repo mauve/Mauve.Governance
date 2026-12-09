@@ -13,7 +13,7 @@ Paths may be relative to the current directory or absolute.
 | Command | Syntax | What it does |
 | --- | --- | --- |
 | `repo init` | `<root> --profile <name> --bundle-version <version> [--check]` | Preview or install a supported profile and its managed files. |
-| `repo update` | `<root> (--check \| --apply) [--use-source-tool]` | Check for drift or reconcile files already owned by the manifest. |
+| `repo update` | `<root> (--check \| --apply) [--use-source-tool] [--conflict-output <new-external-directory>] [--resolution <target>=<resolved-file>...]` | Reconcile exact assets and merge customizable targets. |
 | `repo validate` | `<root> [--strict-planned] [--language-version <version>] [--define <symbol>...]` | Check manifest integrity and supported repository declarations. |
 | `repo doctor` | `<root> [--language-version <version>] [--define <symbol>...]` | Show available checks and known capability limits. |
 | `repo upgrade` | `<root>` | Prepare an update from a trusted release for a configured workflow. |
@@ -26,6 +26,20 @@ For the framework checkout, `repo update --use-source-tool` records
 The checkout must contain the Tool project. Later updates keep that choice;
 `repo upgrade` rejects it because it installs packaged tools. Consumer
 enrollment continues to pin a packaged Tool.
+
+Entries with `BasePath` are directly editable without a record command.
+Do not edit their upstream snapshots or manifest hashes. `--check` and
+validation do not export artifacts or modify files. On conflict, `--apply`
+writes no repository files; `--conflict-output` optionally exports `conflicts.json`
+and fingerprint directories containing `path.json`, `base.txt`, `local.txt`,
+`upstream.txt` and `inputs.sha256`. The directory must be new and outside the
+repository. Treat these artifacts as repository-confidential content.
+Write `resolved.txt` beside its unmodified `inputs.sha256`, then repeat the
+update with `--resolution style-guide.md=/external/fingerprint/resolved.txt`.
+Repeat the option for multiple conflicts. Bindings detect stale inputs, not
+human approval. Review resolutions and run `repo validate` before accepting them.
+Updates roll back handled write failures; they are not power-loss-safe transactions.
+The hosted updater uses `GOVERNANCE_CONFLICT_OUTPUT` for conflict artifact export.
 
 Successful validation reports the installed template version, active and
 planned feature requirement counts, requirement usage by configured target,

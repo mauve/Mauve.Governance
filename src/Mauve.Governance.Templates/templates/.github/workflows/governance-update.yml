@@ -28,10 +28,18 @@ jobs:
       - id: update
         env:
           GH_TOKEN: ${{ github.token }}
+          GOVERNANCE_CONFLICT_OUTPUT: ${{ runner.temp }}/governance-conflicts
         run: |
           set -euo pipefail
           dotnet tool restore
           dotnet tool run governance -- repo upgrade .
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: governance-conflicts
+          path: ${{ runner.temp }}/governance-conflicts
+          if-no-files-found: ignore
+          retention-days: 7
       - if: steps.update.outputs.changed == 'true'
         id: app
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
@@ -68,9 +76,12 @@ jobs:
             git fetch origin "refs/heads/$branch"
             while IFS= read -r -d '' path; do
               if [[ "$path" != '.mauve-governance/manifest.json' ]] &&
-                 ! jq -e --arg path "$path" '.Files | any(.Path == $path)' .mauve-governance/manifest.json > /dev/null &&
+                 ! jq -e --arg path "$path" '.Files | any(.Path == $path or .BasePath == $path)' .mauve-governance/manifest.json > /dev/null &&
                  ! git show HEAD:.mauve-governance/manifest.json |
-                   jq -e --arg path "$path" '.Files | any(.Path == $path)' > /dev/null; then
+                   jq -e --arg path "$path" '.Files | any(.Path == $path or .BasePath == $path)' > /dev/null &&
+                 ! { [[ "$path" == '.globalconfig' ]] &&
+                     ! git cat-file -e "HEAD:$path" 2>/dev/null &&
+                     git show "FETCH_HEAD:$path" | cmp - "$path"; }; then
                 echo "MG-GOV-0002: Update branch contains an unmanaged change: $path" >&2
                 exit 1
               fi

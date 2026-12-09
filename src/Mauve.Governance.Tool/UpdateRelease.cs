@@ -152,7 +152,11 @@ internal sealed class ReleaseUpdater
             {
                 throw new InvalidDataException("Verified Governance tool installation did not produce an executable.");
             }
-            await run(executable, ["repo", "update", fullRoot, "--apply"], null, token);
+            var conflictOutput = Environment.GetEnvironmentVariable("GOVERNANCE_CONFLICT_OUTPUT");
+            string[] updateArguments = conflictOutput is null
+                ? ["repo", "update", fullRoot, "--apply"]
+                : ["repo", "update", fullRoot, "--apply", "--conflict-output", conflictOutput];
+            await run(executable, updateArguments, null, token);
             await run(executable, ["repo", "validate", fullRoot], null, token);
             var updatedManifest = OwnershipManifestStore.Load(Path.Combine(fullRoot, Manifest));
             if (ReadInstalledVersion(Path.Combine(fullRoot, ".config/dotnet-tools.json")) != released ||
@@ -283,8 +287,17 @@ internal sealed class ReleaseUpdater
     {
         using var document = JsonDocument.Parse(File.ReadAllText(path));
         return Required(document.RootElement, "Files").EnumerateArray()
-            .Select(item => Required(item, "Path").GetString() ??
-                throw new InvalidDataException("Manifest contains a null owned path."))
+            .SelectMany(item =>
+            {
+                var target = Required(item, "Path").GetString() ??
+                    throw new InvalidDataException("Manifest contains a null owned path.");
+                if (!item.TryGetProperty("BasePath", out var baseline))
+                {
+                    return new[] { target };
+                }
+                return new[] { target, baseline.GetString() ??
+                    throw new InvalidDataException("Manifest contains a null base path.") };
+            })
             .ToHashSet(StringComparer.Ordinal);
     }
 

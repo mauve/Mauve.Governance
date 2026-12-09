@@ -98,6 +98,38 @@ tool="$work/tool/governance"
 dotnet tool install Mauve.Governance.Tool --version "$version" \
     --tool-path "$work/tool" --configfile "$work/NuGet.Config" --verbosity quiet
 
+legacy="$work/legacy-consumer"
+mkdir -p "$legacy/.mauve-governance"
+jq '{SchemaVersion, BundleVersion, Files, Profile: "core", ToolVersion}' \
+    "$root/src/Mauve.Governance.Templates/history/0.28.0.json" > "$legacy/.mauve-governance/manifest.json"
+cat > "$legacy/.editorconfig" <<'EOF'
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+[*.cs]
+dotnet_diagnostic.MGTEST001.severity = error
+dotnet_diagnostic.MGTEST002.severity = error
+dotnet_diagnostic.MGTEST003.severity = error
+dotnet_diagnostic.MGTEST004.severity = error
+dotnet_diagnostic.MGLOG001.severity = error
+dotnet_diagnostic.MGLOG002.severity = error
+EOF
+printf '\n[*.json]\nindent_size = 2\n' >> "$legacy/.editorconfig"
+printf 'is_global = true\n# Existing consumer configuration\n' > "$legacy/.globalconfig"
+legacy_before="$(sha256sum "$legacy/.editorconfig" "$legacy/.globalconfig")"
+"$tool" repo update "$legacy" --apply
+"$tool" repo validate "$legacy"
+"$tool" repo update "$legacy" --check
+test "$legacy_before" = "$(sha256sum "$legacy/.editorconfig" "$legacy/.globalconfig")"
+jq -e --arg version "$templates_version" \
+    '.SchemaVersion == 3 and .BundleVersion == $version and any(.Files[]; .Path == ".editorconfig" and .BasePath != null)' \
+    "$legacy/.mauve-governance/manifest.json" >/dev/null
+echo 'Verified packaged legacy-bundle migration preserves recoverable customization and consumer companions.'
+
 seed_consumer() {
     local profile="$1"
     local target_framework="$2"
@@ -285,13 +317,16 @@ This file must survive a no-op Governance update.
 EOF
     printf 'Consumer-owned feature template\n' > "$consumer/docs/Requirements/FEATURE_TEMPLATE.md"
     printf '| dotnet11 | Custom runtime target | SDK |\n' >> "$consumer/docs/validation-targets.md"
+    printf '\n# Consumer formatting addition\n[*.json]\nindent_size = 2\n' >> "$consumer/.editorconfig"
+    printf '\n## Consumer style\n\nUse domain names consistently.\n' >> "$consumer/style-guide.md"
+    printf '\n# Consumer analyzer additions\n' >> "$consumer/.globalconfig"
     "$tool" repo validate "$consumer"
     before="$(find "$consumer/docs/Requirements" -type f -print0 |
-        sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md" "$consumer/docs/validation-targets.md")"
+        sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md" "$consumer/docs/validation-targets.md" "$consumer/.editorconfig" "$consumer/style-guide.md" "$consumer/.globalconfig")"
     "$tool" repo update "$consumer" --check
     "$tool" repo update "$consumer" --apply
     after="$(find "$consumer/docs/Requirements" -type f -print0 |
-        sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md" "$consumer/docs/validation-targets.md")"
+        sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md" "$consumer/docs/validation-targets.md" "$consumer/.editorconfig" "$consumer/style-guide.md" "$consumer/.globalconfig")"
     if [[ "$before" != "$after" ]]; then
         echo "No-op $profile/$target_framework update modified consumer-owned requirement files." >&2
         diff -u <(printf '%s\n' "$before") <(printf '%s\n' "$after") || true

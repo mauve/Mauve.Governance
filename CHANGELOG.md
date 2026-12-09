@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Add inline customization of `.editorconfig` and `style-guide.md`, authenticated
+  upstream base snapshots, three-way updates and input-bound conflict resolutions.
+- Scaffold a consumer-owned `.globalconfig` and distribute an update-resolution
+  agent; preserve exact-managed policy and workflow protections.
 - Add a managed feature-document authoring agent with plain-English,
   normative-requirement and lifecycle guidance.
 - Add a feature-document title API and a grouped Markdown diff command for

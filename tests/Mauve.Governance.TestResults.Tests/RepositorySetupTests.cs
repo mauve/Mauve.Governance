@@ -231,6 +231,7 @@ public sealed class RepositorySetupTests
             Assert.IsType<string>(historyRoot.GetProperty("ToolVersion").GetString()));
         File.Delete(System.IO.Path.Combine(directory.Path, ".github/agents/governance-feature-author.agent.md"));
         File.WriteAllText(manifestPath, OwnershipManifestStore.Serialize(historicalManifest));
+        directory.RemoveCustomizationAssets();
 
         var error = Assert.Throws<InvalidDataException>(() => RepositoryValidator.Run(directory.Path));
         Assert.Contains(instructionPath, error.Message);
@@ -308,7 +309,7 @@ public sealed class RepositorySetupTests
         Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: true)));
         var manifest = File.ReadAllText(
             System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json"));
-        Assert.StartsWith($"{{\n  \"SchemaVersion\": 2,\n  \"BundleVersion\": \"{RepositoryBundle.Version}\",", manifest);
+        Assert.StartsWith($"{{\n  \"SchemaVersion\": 3,\n  \"BundleVersion\": \"{RepositoryBundle.Version}\",", manifest);
         Assert.Contains("\n      \"Path\":", manifest);
         Assert.Contains("\"Profile\": \"core\"", manifest);
         Assert.EndsWith("}\n", manifest);
@@ -339,7 +340,6 @@ public sealed class RepositorySetupTests
         {
             "governance.md",
             "docs/governance.md",
-            "style-guide.md",
             ".github/agents/governance-evidence.agent.md",
             ".github/agents/governance-feature-author.agent.md",
             ".github/agents/governance-maintainer.agent.md",
@@ -387,8 +387,7 @@ public sealed class RepositorySetupTests
 
         Assert.Contains("Managed file: do not edit directly", policy);
         Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md", policy);
-        Assert.DoesNotContain("consumer-owned", policy, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("repository-owned", policy, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("catalog-authorized `BasePath`", policy);
         Assert.Equal(new[]
         {
             "## MGOV-POL-001 - Enrollment and policy ownership",
@@ -490,7 +489,7 @@ public sealed class RepositorySetupTests
 
         var guide = File.ReadAllText(System.IO.Path.Combine(
             directory.Path, "style-guide.md"));
-        Assert.Contains("do not edit directly", guide);
+        Assert.Contains("Customizable managed file", guide);
         Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md", guide);
         Assert.Contains("(governance.md)", guide);
         var canonical = File.ReadAllText(System.IO.Path.Combine(directory.Path, "docs/governance.md"));
@@ -715,7 +714,7 @@ public sealed class RepositorySetupTests
 
         Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
         Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
-        Assert.Contains("\"SchemaVersion\": 2", File.ReadAllText(manifest));
+        Assert.Contains("\"SchemaVersion\": 3", File.ReadAllText(manifest));
         Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 
@@ -993,6 +992,7 @@ public sealed class RepositorySetupTests
         var manifest = System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json");
         File.WriteAllText(manifest, File.ReadAllText(fixture).Replace(
             "\"Profile\": \"core\"", $"\"Profile\": \"{profile}\"", StringComparison.Ordinal));
+        directory.RemoveCustomizationAssets();
         var workflow = System.IO.Path.Combine(directory.Path, ".github/workflows/governance-policy.yml");
         File.WriteAllText(workflow, "old owned workflow");
         var ledger = System.IO.Path.Combine(directory.Path, "docs/validation-gaps.md");
@@ -1038,6 +1038,7 @@ public sealed class RepositorySetupTests
             ".github/instructions/governance-feature-documents.instructions.md"));
         File.Delete(System.IO.Path.Combine(directory.Path, ".github/agents/governance-feature-author.agent.md"));
         File.WriteAllText(System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json"), File.ReadAllText(fixture));
+        directory.RemoveCustomizationAssets();
         File.WriteAllText(System.IO.Path.Combine(directory.Path, "AGENTS.md"), "old");
         Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
         Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
@@ -1054,6 +1055,16 @@ public sealed class RepositorySetupTests
             System.IO.Path.GetTempPath(), $"governance-setup-{Guid.NewGuid():N}");
 
         public RepositoryDirectory() => Directory.CreateDirectory(Path);
+
+        public void RemoveCustomizationAssets()
+        {
+            foreach (var target in new[] { ".editorconfig", "style-guide.md" })
+            {
+                File.Delete(System.IO.Path.Combine(Path, target));
+                File.Delete(System.IO.Path.Combine(Path, CustomizationRules.BasePath(target)));
+            }
+            File.Delete(System.IO.Path.Combine(Path, ".github/agents/governance-update-resolver.agent.md"));
+        }
 
         public void Dispose() => Directory.Delete(Path, recursive: true);
     }

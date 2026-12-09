@@ -13,8 +13,13 @@ follow the lifecycle under `docs/Requirements/`; the `core` profile does not
 require that directory to exist.
 
 Files listed in `.mauve-governance/manifest.json` are managed. Review
-Governance update proposals rather than editing installed copies; keep
-repository-specific guidance outside managed paths. Do not treat planned
+Governance update proposals. Entries with `BasePath` are customizable:
+edit `.editorconfig` and `style-guide.md` inline; updates merge local and
+upstream changes. Never edit base snapshots or manifest hashes. Other managed
+files remain exact copies; keep local additions outside those paths.
+The repository-owned `.globalconfig` is for additive analyzer settings, not
+overriding matching `.editorconfig` settings or weakening required diagnostics.
+Do not treat planned
 requirements, skipped tests, or source-only traceability as passing test-run
 evidence. A documented rule is not an enforced check until its validator
 and required gate exist.

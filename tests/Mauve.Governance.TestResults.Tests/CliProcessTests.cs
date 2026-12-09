@@ -83,6 +83,35 @@ public sealed class CliProcessTests
     [Fact]
     [Trait("Feature", "FEAT-07")]
     [Trait("Requirement", "FEAT-07-001")]
+    public void Conflict_options_parse_and_repeated_resolution_paths_are_validated()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "governance-conflict-cli-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            RepositoryInitializer.Run(directory, new("core", RepositoryBundle.Version));
+            var result = Run("repo", "update", directory, "--check", "--conflict-output", directory + "-export");
+            Assert.Equal(1, result.ExitCode);
+            Assert.Contains("--conflict-output requires --apply", result.Error);
+            result = Run("repo", "update", directory, "--apply", "--resolution", "style-guide.md=one",
+                "--resolution", "style-guide.md=two");
+            Assert.Equal(1, result.ExitCode);
+            Assert.Contains("unique path=resolved-file", result.Error);
+            result = Run("repo", "update", directory, "--check", "--resolution", "style-guide.md=one",
+                "--resolution", ".editorconfig=two");
+            Assert.Equal(1, result.ExitCode);
+            Assert.Contains("without a current conflict", result.Error);
+            Assert.Equal(0, Run("repo", "update", directory, "--check").ExitCode);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-07")]
+    [Trait("Requirement", "FEAT-07-001")]
     public void Every_command_argument_and_option_is_documented_in_help()
     {
         (string[] Path, string[] HelpText)[] commands =
@@ -124,7 +153,7 @@ public sealed class CliProcessTests
         string[] entries =
         [
             "| `repo init` | `<root> --profile <name> --bundle-version <version> [--check]` |",
-            "| `repo update` | `<root> (--check \\| --apply) [--use-source-tool]` |",
+            "| `repo update` | `<root> (--check \\| --apply) [--use-source-tool] [--conflict-output <new-external-directory>] [--resolution <target>=<resolved-file>...]` |",
             "| `repo validate` | `<root> [--strict-planned] [--language-version <version>] [--define <symbol>...]` |",
             "| `repo doctor` | `<root> [--language-version <version>] [--define <symbol>...]` |",
             "| `repo upgrade` | `<root>` |",

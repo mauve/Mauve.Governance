@@ -1,0 +1,4 @@
+# Repository-owned analyzer additions. Governance updates preserve this file.
+# Root and nested .editorconfig settings take precedence over global settings.
+# Do not lower required MGTEST or MGLOG diagnostic severities.
+is_global = true

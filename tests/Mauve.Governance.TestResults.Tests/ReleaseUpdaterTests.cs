@@ -61,7 +61,8 @@ public sealed class ReleaseUpdaterTests
         await Assert.ThrowsAsync<InvalidDataException>(() => fixture.Updater.ApplyAsync(fixture.Root, fixture.Output));
         Assert.DoesNotContain(fixture.Calls, call => call.StartsWith("dotnet ", StringComparison.Ordinal));
         Assert.False(File.Exists(fixture.Output));
-        Assert.Empty(Directory.GetDirectories(Path.Combine(fixture.Root, ".mauve-governance")));
+        Assert.DoesNotContain(Directory.GetDirectories(Path.Combine(fixture.Root, ".mauve-governance")),
+            path => Path.GetFileName(path).StartsWith(".release-update-", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -81,7 +82,10 @@ public sealed class ReleaseUpdaterTests
         Assert.False(File.Exists(Path.Combine(fixture.Root, ".mauve-governance/update.sh")));
         Assert.DoesNotContain(fixture.Calls, call => call.EndsWith(" add -A -- consumer.txt", StringComparison.Ordinal));
         Assert.Equal("consumer-owned", File.ReadAllText(Path.Combine(fixture.Root, "consumer.txt")));
-        Assert.Empty(Directory.GetDirectories(Path.Combine(fixture.Root, ".mauve-governance")));
+        Assert.DoesNotContain(Directory.GetDirectories(Path.Combine(fixture.Root, ".mauve-governance")),
+            path => Path.GetFileName(path).StartsWith(".release-update-", StringComparison.Ordinal));
+        Assert.Contains(fixture.Calls, call => call.EndsWith(
+            " add -A -- .mauve-governance/customizations/.editorconfig.base", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -199,6 +203,11 @@ public sealed class ReleaseUpdaterTests
             RepositoryInitializer.Run(Root, new("core", RepositoryBundle.Version));
             if (installedVersion == "0.9.0")
             {
+                foreach (var target in new[] { ".editorconfig", "style-guide.md" })
+                {
+                    File.Delete(Path.Combine(Root, CustomizationRules.BasePath(target)));
+                }
+                File.Delete(Path.Combine(Root, ".github/agents/governance-update-resolver.agent.md"));
                 var fixtures = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../tests/fixtures"));
                 File.Copy(Path.Combine(fixtures, "manifest-0.9.0.json"),
                     Path.Combine(Root, ".mauve-governance/manifest.json"), overwrite: true);
@@ -286,7 +295,11 @@ public sealed class ReleaseUpdaterTests
                         BundleVersion = RepositoryBundle.Version,
                         ToolVersion = ReleaseVersion,
                         Profile = "core",
-                        Files = new[] { new { Path = "docs/governance/new.md", Sha256 = new string('A', 64) } }
+                        Files = new[]
+                        {
+                            new OwnedFile("docs/governance/new.md", new string('A', 64)),
+                            new OwnedFile(".editorconfig", new string('A', 64), CustomizationRules.BasePath(".editorconfig"))
+                        }
                     }));
                 SetInstalledVersion(ReleaseVersion);
                 Directory.CreateDirectory(Path.Combine(Root, "docs/governance"));

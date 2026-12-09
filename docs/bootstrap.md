@@ -53,10 +53,21 @@ governance repo update . --check
 governance repo update . --apply
 ```
 
-`--apply` changes only manifest-owned files. Review the resulting diff and
+`--apply` reconciles owned files and creates missing editable starters. Review the resulting diff and
 submit it through your normal pull-request process. This local command does
 not open a pull request. The hosted updater is opt-in and its hosted behavior
 must be verified separately.
+
+Edit `.editorconfig` and `style-guide.md` inline after enrollment. Their
+manifest entries have `BasePath`; never edit those snapshots. Updates merge
+consumer edits with upstream changes and stop before writing if a conflict
+exists. See [conflict options](cli.md) and the `governance-update-resolver` agent.
+Exact-managed policies and workflows still reject drift during validation.
+Use `.globalconfig` for additive analyzer settings; matching `.editorconfig`
+settings take precedence. Neither inline edits nor companions may weaken
+required Governance diagnostic severities or policy.
+Modified legacy targets with no recoverable authentic base require manual
+reconciliation before migration; the Tool does not fabricate old text.
 
 For framework contributors who need to test an unpublished Tool and bundle,
 see the [local consumer procedure](contributing/local-consumer.md).

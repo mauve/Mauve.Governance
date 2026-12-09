@@ -4,7 +4,8 @@ using Mauve.Governance.Templates;
 
 namespace Mauve.Governance.Tool;
 
-internal sealed record OwnedFile(string Path, string Sha256);
+internal sealed record OwnedFile(string Path, string Sha256,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? BasePath = null);
 internal sealed record OwnershipManifest(int SchemaVersion, string BundleVersion, OwnedFile[] Files,
     string? Profile = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ToolVersion = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ToolSource = null);
@@ -37,7 +38,7 @@ internal static class OwnershipManifestStore
                 !root.TryGetProperty("Files", out var files) ||
                 files.ValueKind != JsonValueKind.Array ||
                 files.EnumerateArray().Any(file => file.ValueKind != JsonValueKind.Object ||
-                    !HasOnlyProperties(file, ["Path", "Sha256"])))
+                    !HasOnlyProperties(file, ["Path", "Sha256", "BasePath"])))
             {
                 throw new InvalidDataException("Governance ownership manifest has unknown or malformed fields.");
             }
@@ -45,8 +46,8 @@ internal static class OwnershipManifestStore
         stream.Position = 0;
         var manifest = JsonSerializer.Deserialize(stream, ManifestJsonContext.Default.OwnershipManifest)
             ?? throw new InvalidDataException("Governance ownership manifest is empty.");
-        if ((manifest.SchemaVersion != 1 && manifest.SchemaVersion != 2) ||
-            manifest.SchemaVersion == 2 && (manifest.Profile is null || !SupportedProfile(manifest.Profile)) ||
+        if (manifest.SchemaVersion is not (1 or 2 or 3) ||
+            manifest.SchemaVersion >= 2 && (manifest.Profile is null || !SupportedProfile(manifest.Profile)) ||
             string.IsNullOrWhiteSpace(manifest.BundleVersion) ||
             manifest.ToolSource is not (null or "checkout") ||
             manifest.Files is null || manifest.Files.Length > 1000 ||
