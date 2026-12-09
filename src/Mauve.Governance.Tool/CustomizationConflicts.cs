@@ -32,6 +32,7 @@ internal static class CustomizationConflicts
 
     internal static void Fail(string root, IReadOnlyList<CustomizationConflict> conflicts, string? output)
     {
+        root = RepositoryFiles.UnlinkedPath(root);
         if (output is not null)
         {
             var directory = RepositoryFiles.UnlinkedPath(output);

@@ -71,3 +71,25 @@ reconciliation before migration; the Tool does not fabricate old text.
 
 For framework contributors who need to test an unpublished Tool and bundle,
 see the [local consumer procedure](contributing/local-consumer.md).
+
+## Upgrade an older hosted updater
+
+The hosted workflow bootstraps a digest-verified released Tool outside the
+checkout. That new process owns application, manifest reading, staging and
+workflow outputs. It does not resume an older Tool after changing the manifest.
+
+Existing schema-2 workflows still invoke their installed Tool. They cannot
+bootstrap this change by themselves: the old caller rejects schema 3 after its
+child updates files. Before enabling the first schema-3 hosted update, install
+a schema-3-capable Tool from a verified release or approved feed into an
+external tool directory. From a clean consumer checkout, run that new executable:
+
+```sh
+GITHUB_OUTPUT=/external/new-output.txt \
+  /external/tool/governance repo upgrade . --from-running-tool
+```
+
+Review the staged migration, including the replacement update workflow, and
+submit a normal PR. Do not invoke the old pinned `repo upgrade` for this
+transition. The option trusts the running executable; it is not release
+verification. Later scheduled updates use the installed bootstrap.

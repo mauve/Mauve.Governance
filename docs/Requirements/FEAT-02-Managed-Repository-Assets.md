@@ -59,6 +59,12 @@ unchanged owned tool manifest, preserve this selection on later updates and
 require the Tool project to exist. Consumer enrollment MUST continue to pin
 the packaged Tool by default.
 
+Hosted updates MUST bootstrap a digest-verified released Tool outside the
+checkout before applying changes. That new process MUST own manifest reading,
+staging and outputs so an old parser cannot resume after a schema migration.
+Existing workflows without this bootstrap MUST receive a documented one-time
+migration using a separately trusted new Tool.
+
 **Security:** a pre-existing consumer file cannot silently become owned by
 the framework.
 

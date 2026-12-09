@@ -177,6 +177,38 @@ public sealed class ReleaseUpdaterTests
             " add -A -- docs/Requirements/README.md", StringComparison.Ordinal));
     }
 
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-001")]
+    public async Task Running_tool_owns_legacy_migration_and_new_scaffold_staging()
+    {
+        using var fixture = new ReleaseFixture("0.9.0");
+        File.Delete(Path.Combine(fixture.Root, ".globalconfig"));
+        Assert.True(await fixture.Updater.ApplyRunningToolAsync(fixture.Root, fixture.Output));
+        Assert.Equal(3, OwnershipManifestStore.Load(Path.Combine(fixture.Root,
+            OwnershipManifestStore.ManifestPath)).SchemaVersion);
+        Assert.DoesNotContain(fixture.Calls, call => !call.StartsWith("git ", StringComparison.Ordinal));
+        Assert.Contains(fixture.Calls, call => call.EndsWith(" add -A -- .globalconfig", StringComparison.Ordinal));
+        Assert.Contains(fixture.Calls, call => call.EndsWith(
+            " add -A -- .mauve-governance/customizations/.editorconfig.base", StringComparison.Ordinal));
+        Assert.Equal($"version={RepositoryBundle.ToolVersion}\nchanged=true\n", File.ReadAllText(fixture.Output));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-001")]
+    public async Task Running_tool_rejects_staged_changes_before_migration()
+    {
+        using var fixture = new ReleaseFixture("0.9.0") { PreExistingStaged = true };
+        var path = Path.Combine(fixture.Root, OwnershipManifestStore.ManifestPath);
+        var before = File.ReadAllText(path);
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            fixture.Updater.ApplyRunningToolAsync(fixture.Root, fixture.Output));
+        Assert.Equal(before, File.ReadAllText(path));
+        Assert.False(File.Exists(fixture.Output));
+        Assert.Single(fixture.Calls);
+    }
+
     private sealed class ReleaseFixture : IDisposable
     {
         private static readonly string[] Packages = ["Tool", "TestResults", "Traceability", "Requirements"];
@@ -191,6 +223,7 @@ public sealed class ReleaseUpdaterTests
         public bool MissingDigest { get; set; }
         public bool ApplyUpdate { get; set; }
         public bool UnmanagedStaged { get; set; }
+        public bool PreExistingStaged { get; set; }
         public bool WrongTag { get; set; }
         public bool OversizedAsset { get; set; }
         public string ReleaseVersion { get; set; } = RepositoryBundle.ToolVersion;
@@ -309,7 +342,11 @@ public sealed class ReleaseUpdaterTests
             {
                 if (Calls.Count(call => call.StartsWith("git ", StringComparison.Ordinal) && call.Contains(" diff ", StringComparison.Ordinal)) == 1)
                 {
-                    return Task.FromResult("");
+                    return Task.FromResult(PreExistingStaged ? "consumer.txt\0" : "");
+                }
+                if (!ApplyUpdate)
+                {
+                    return Task.FromResult(".mauve-governance/manifest.json\0");
                 }
                 return Task.FromResult(UnmanagedStaged
                     ? "docs/governance/new.md\0consumer.txt\0"

@@ -45,7 +45,7 @@
     },
     {
       "Path": ".github/workflows/governance-update.yml",
-      "Sha256": "F8A83C9C711C4B9FFF85F1F8A577458EB1FB86F1862B0AE047AC38463FB145D8"
+      "Sha256": "704827BD0D6D500823F4CA4DEEC52812FE85AAE835CCA3C252A1E44DF5ACFFA9"
     },
     {
       "Path": "AGENTS.md",

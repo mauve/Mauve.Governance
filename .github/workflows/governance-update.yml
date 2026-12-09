@@ -31,8 +31,33 @@ jobs:
           GOVERNANCE_CONFLICT_OUTPUT: ${{ runner.temp }}/governance-conflicts
         run: |
           set -euo pipefail
-          dotnet tool restore
-          dotnet tool run governance -- repo upgrade .
+          work=$(mktemp -d /tmp/governance-bootstrap.XXXXXXXX)
+          trap 'rm -r -- "$work"' EXIT
+          tag=$(gh release view --repo mauve/Mauve.Governance --json tagName --jq .tagName)
+          [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          version="${tag#v}"
+          name="Mauve.Governance.Tool.$version.nupkg"
+          (ulimit -f 1024; gh api "repos/mauve/Mauve.Governance/releases/tags/$tag" > "$work/release.json")
+          jq -e --arg tag "$tag" --arg name "$name" '
+            .tag_name == $tag and .draft == false and .prerelease == false and
+            ([.assets[] | select(.name == $name)] | length == 1)' "$work/release.json" > /dev/null
+          jq -e --arg name "$name" '.assets[] | select(.name == $name) |
+            select((.id | type == "number") and .id > 0 and (.id | floor) == .id and
+              (.size | type == "number") and .size > 0 and .size <= 134217728 and (.size | floor) == .size and
+              (.digest | type == "string") and (.digest | test("^sha256:[a-fA-F0-9]{64}$")))' \
+            "$work/release.json" > "$work/asset.json"
+          id=$(jq -er .id "$work/asset.json")
+          mkdir "$work/feed"
+          (ulimit -f 131072; gh api "repos/mauve/Mauve.Governance/releases/assets/$id" \
+            -H 'Accept: application/octet-stream' > "$work/feed/$name")
+          test "$(wc -c < "$work/feed/$name")" -eq "$(jq -er .size "$work/asset.json")"
+          digest=$(jq -er '.digest | ltrimstr("sha256:") | ascii_downcase' "$work/asset.json")
+          printf '%s  %s\n' "$digest" "$work/feed/$name" | sha256sum --check
+          printf '<configuration><packageSources><clear/><add key="verified" value="%s"/></packageSources></configuration>\n' \
+            "$work/feed" > "$work/NuGet.Config"
+          NUGET_PACKAGES="$work/packages" dotnet tool install Mauve.Governance.Tool --version "$version" \
+            --tool-path "$work/tool" --configfile "$work/NuGet.Config"
+          "$work/tool/governance" repo upgrade . --from-running-tool
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

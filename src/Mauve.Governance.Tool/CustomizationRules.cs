@@ -70,9 +70,9 @@ internal static class CustomizationRules
         }
     }
 
-    private static Dictionary<string, string> Settings(string content)
+    private static Dictionary<(string Section, string Property), string> Settings(string content)
     {
-        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var result = new Dictionary<(string Section, string Property), string>();
         var section = "";
         foreach (var raw in content.Split('\n'))
         {
@@ -89,7 +89,7 @@ internal static class CustomizationRules
             var pair = line.Split('=', 2, StringSplitOptions.TrimEntries);
             if (pair.Length == 2)
             {
-                result[section + "/" + pair[0]] = pair[1];
+                result[(section, pair[0].ToLowerInvariant())] = pair[1];
             }
         }
         return result;

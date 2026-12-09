@@ -83,10 +83,12 @@ an edited owned file in the proposed change while preserving all unmanaged
 files. A consumer without an installed workflow cannot self-discover new
 releases; the bundled scheduled/manual workflow is disabled until
 `GOVERNANCE_RELEASE_UPDATES_ENABLED=true`. Once explicitly enabled against
-a published release, it calls the pinned Tool's
-`repo upgrade` command to verify release digests, install the exact
-released Tool, reconcile owned paths and stage a validated diff in a
-read-only checkout. The workflow requests a least-privilege GitHub App
+a published release, its bootstrap verifies the Tool package digest and installs
+the exact released Tool outside the checkout. The new Tool's
+`repo upgrade --from-running-tool` command owns reconciliation, validation,
+manifest reading and staging; an older parser never resumes after migration.
+Older workflows need the [one-time transition](bootstrap.md#upgrade-an-older-hosted-updater).
+The workflow requests a least-privilege GitHub App
 token only afterward to propose a PR. The former shell updater is not
 shipped in new bundles and is removed only from manifests that own it.
 This workflow has not run against a published release. The local

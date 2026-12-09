@@ -111,17 +111,17 @@ public sealed class CustomizationTests
     }
 
     [Theory]
-    [InlineData(".editorconfig", "\n[*.cs]\ndotnet_diagnostic.MGTEST001.severity = none\n")]
-    [InlineData(".globalconfig", "\ndotnet_diagnostic.MGLOG001.severity = warning\n")]
-    [InlineData("src/.editorconfig", "[*.cs]\nDOTNET_DIAGNOSTIC.MGTEST002.SEVERITY=unset\n")]
+    [InlineData(".editorconfig", "MGTEST001", "none")]
+    [InlineData(".globalconfig", "MGLOG001", "warning")]
+    [InlineData("src/.editorconfig", "MGTEST002", "unset")]
     [Trait("Feature", "FEAT-02")]
     [Trait("Requirement", "FEAT-02-004")]
-    public void Explicit_diagnostic_weakening_is_rejected(string target, string addition)
+    public void Explicit_diagnostic_weakening_is_rejected(string target, string diagnostic, string severity)
     {
         using var repo = new CustomizationRepository();
         repo.Init();
         Directory.CreateDirectory(Path.GetDirectoryName(repo.File(target))!);
-        File.AppendAllText(repo.File(target), addition);
+        File.AppendAllText(repo.File(target), $"\n[*.cs]\ndotnet_diagnostic.{diagnostic}.severity = {severity}\n");
         var before = repo.Snapshot();
         Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(repo.Root, new()));
         Assert.Throws<InvalidDataException>(() => RepositoryValidator.Run(repo.Root));
@@ -131,6 +131,7 @@ public sealed class CustomizationTests
     [Theory]
     [InlineData(".editorconfig", "root = true", "root = false")]
     [InlineData(".editorconfig", "[*.cs]", "[*.vb]")]
+    [InlineData(".editorconfig", "[*.cs]", "[*.CS]")]
     [InlineData("style-guide.md", "owns governance obligations", "does not own anything")]
     [Trait("Feature", "FEAT-02")]
     [Trait("Requirement", "FEAT-02-004")]
@@ -140,6 +141,60 @@ public sealed class CustomizationTests
         repo.Init();
         File.WriteAllText(repo.File(target), File.ReadAllText(repo.File(target)).Replace(before, after, StringComparison.Ordinal));
         Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(repo.Root, new()));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-004")]
+    public void Editorconfig_property_names_remain_case_insensitive()
+    {
+        using var repo = new CustomizationRepository();
+        repo.Init();
+        var path = repo.File(".editorconfig");
+        File.WriteAllText(path, File.ReadAllText(path).Replace("root", "ROOT", StringComparison.Ordinal)
+            .Replace("dotnet_diagnostic", "DOTNET_DIAGNOSTIC", StringComparison.Ordinal));
+        Assert.Equal(0, RepositoryValidator.Run(repo.Root));
+        Assert.Equal(0, RepositoryUpdater.Run(repo.Root, new(Check: true)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-004")]
+    public void Linked_repository_roots_cannot_export_conflicts_into_the_real_repository(bool linkedParent)
+    {
+        using var repo = new CustomizationRepository();
+        using var aliases = new CustomizationRepository();
+        repo.Init();
+        var link = aliases.File("link");
+        Directory.CreateSymbolicLink(link, linkedParent ? Path.GetDirectoryName(repo.Root)! : repo.Root);
+        var root = linkedParent ? Path.Combine(link, Path.GetFileName(repo.Root)) : link;
+        var output = repo.File("conflicts");
+        var before = repo.Snapshot();
+        Assert.Throws<InvalidDataException>(() => RepositoryState.OpenEnrolled(root));
+        Assert.Throws<InvalidDataException>(() => CustomizationConflicts.Fail(root,
+            [new("style-guide.md", "old", "local", "new")], output));
+        Assert.False(Directory.Exists(output));
+        Assert.Equal(before, repo.Snapshot());
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-004")]
+    public void Manifest_changes_between_authentication_and_planning_are_not_overwritten()
+    {
+        using var repo = new CustomizationRepository();
+        repo.Init();
+        var state = RepositoryState.OpenEnrolled(repo.Root);
+        var path = repo.File(OwnershipManifestStore.ManifestPath);
+        var edited = OwnershipManifestStore.Serialize(state.Manifest! with { Profile = "core-requirements" });
+        File.WriteAllText(path, edited);
+        var before = repo.Snapshot();
+        var plan = RepositoryReconciliation.Plan(state, "core");
+        Assert.Throws<InvalidDataException>(() => plan.Reconcile([], false));
+        Assert.Equal(edited, File.ReadAllText(path));
+        Assert.Equal(before, repo.Snapshot());
     }
 
     [Fact]

@@ -31,9 +31,11 @@ integrity-verified governance release, reconcile only manifest-owned paths,
 run the applicable source checks and open or refresh one reviewable PR. It
 MUST NOT execute untrusted PR code with a write token. An unenrolled
 repository cannot self-update; it requires explicit one-time bootstrap.
-The pinned local Tool MUST perform release discovery, package digest
-verification, exact released-Tool installation and local reconciliation
-before the workflow acquires its PR-write token. The workflow, not a
+The reviewed workflow bootstrap MUST perform release discovery, package digest
+verification and exact released-Tool installation outside the checkout.
+The new Tool MUST own local reconciliation, manifest reading and staging before
+the workflow acquires its PR-write token. An older installed Tool MUST NOT
+resume after a schema migration. The workflow, not a
 repository-copied shell updater, MUST perform GitHub App authorization
 and PR creation or refresh.
 
@@ -64,7 +66,7 @@ unobserved. These portable fixtures are not hosted acceptance evidence.
 
 ```mermaid
 flowchart LR
-    Release["Trusted release and package digests"] --> Tool["Pinned released Tool"]
+    Release["Trusted release and package digests"] --> Tool["Verified released Tool bootstrap"]
     Tool --> Validate["Reconcile owned paths and validate"]
     Validate --> App["Acquire scoped GitHub App PR token"]
     App --> PR["Create or refresh reviewable PR"]

@@ -25,6 +25,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Bootstrap hosted updates with a verified released Tool before schema migration;
+  document the one-time transition for older hosted workflows.
+- Reject linked update roots, preserve EditorConfig glob case and bind update
+  transactions to the authenticated manifest snapshot.
+- Record customization consumer-procedure evidence and use runner-matchable
+  diagnostic test cases so the required evidence gate remains complete.
 - Build the framework's Governance Tool from its checkout instead of pinning
   a packaged local tool; preserve packaged-tool pins for consumers.
 - Report source-declared test counts per feature and requirement as Markdown.

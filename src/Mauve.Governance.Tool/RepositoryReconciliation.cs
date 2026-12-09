@@ -43,6 +43,7 @@ internal static class RepositoryReconciliation
             .ToDictionary(path => RepositoryFiles.Resolve(state.Root, path),
                 path => File.Exists(RepositoryFiles.Resolve(state.Root, path))
                     ? CustomizationRules.ReadText(RepositoryFiles.Resolve(state.Root, path)) : null, StringComparer.Ordinal);
+        inputs[state.ManifestFile] = state.ManifestText;
         if (owned.Keys.Any(path => !RepositoryBundle.ManagedTemplates.ContainsKey(path) &&
             !BundleCatalog.RetiredPaths.Contains(path, StringComparer.Ordinal)))
         {

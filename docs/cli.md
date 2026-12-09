@@ -16,7 +16,7 @@ Paths may be relative to the current directory or absolute.
 | `repo update` | `<root> (--check \| --apply) [--use-source-tool] [--conflict-output <new-external-directory>] [--resolution <target>=<resolved-file>...]` | Reconcile exact assets and merge customizable targets. |
 | `repo validate` | `<root> [--strict-planned] [--language-version <version>] [--define <symbol>...]` | Check manifest integrity and supported repository declarations. |
 | `repo doctor` | `<root> [--language-version <version>] [--define <symbol>...]` | Show available checks and known capability limits. |
-| `repo upgrade` | `<root>` | Prepare an update from a trusted release for a configured workflow. |
+| `repo upgrade` | `<root> [--from-running-tool]` | Prepare an update from a trusted release for a configured workflow. |
 
 `repo validate` is not full policy validation. `repo update --apply` edits
 local files; it does not create a pull request.
@@ -40,6 +40,12 @@ Repeat the option for multiple conflicts. Bindings detect stale inputs, not
 human approval. Review resolutions and run `repo validate` before accepting them.
 Updates roll back handled write failures; they are not power-loss-safe transactions.
 The hosted updater uses `GOVERNANCE_CONFLICT_OUTPUT` for conflict artifact export.
+Its bootstrap verifies the released Tool package's GitHub digest and installs it
+outside the checkout before invoking `repo upgrade --from-running-tool`.
+This option applies, validates and stages using the running Tool's catalog and
+manifest reader; it does not discover or authenticate a release itself.
+Only invoke it from an independently trusted Tool. `GITHUB_OUTPUT` is required.
+See [first-upgrade migration](bootstrap.md#upgrade-an-older-hosted-updater).
 
 Successful validation reports the installed template version, active and
 planned feature requirement counts, requirement usage by configured target,

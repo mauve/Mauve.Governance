@@ -29,8 +29,13 @@ internal static class OwnershipManifestStore
             throw new InvalidDataException("Governance ownership manifest is too large.");
         }
 
-        using var stream = File.OpenRead(path);
-        using (var document = JsonDocument.Parse(stream))
+        return Parse(CustomizationRules.ReadText(path));
+    }
+
+    internal static OwnershipManifest Parse(string text)
+    {
+        var json = text.StartsWith('\uFEFF') ? text[1..] : text;
+        using (var document = JsonDocument.Parse(json))
         {
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object ||
@@ -43,8 +48,7 @@ internal static class OwnershipManifestStore
                 throw new InvalidDataException("Governance ownership manifest has unknown or malformed fields.");
             }
         }
-        stream.Position = 0;
-        var manifest = JsonSerializer.Deserialize(stream, ManifestJsonContext.Default.OwnershipManifest)
+        var manifest = JsonSerializer.Deserialize(json, ManifestJsonContext.Default.OwnershipManifest)
             ?? throw new InvalidDataException("Governance ownership manifest is empty.");
         if (manifest.SchemaVersion is not (1 or 2 or 3) ||
             manifest.SchemaVersion >= 2 && (manifest.Profile is null || !SupportedProfile(manifest.Profile)) ||
