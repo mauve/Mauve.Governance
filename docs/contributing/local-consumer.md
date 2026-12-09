@@ -4,10 +4,13 @@ The [Mauve.Governance Policy](../governance.md) is authoritative in this
 repository. Consumer-facing policy, skills, agents and
 workflows installed by the tool originate from embedded `src/Mauve.Governance.Templates/templates/`
 assets, including `.editorconfig`, `AGENTS.md`, `governance.md` and
-`style-guide.md`. These are **managed copies: do not edit
-them directly**. Propose
-changes to their templates and the original policy source here; add
-consumer-specific rules in separate unmanaged files. The Governance root
+`style-guide.md`. Author framework-wide changes in their templates first.
+Consumer-specific `.editorconfig` and `style-guide.md` changes may be made inline
+when their manifest entries have `BasePath`; updates merge them with upstream.
+Other managed assets remain exact copies and must not be edited directly.
+Never edit base snapshots or hashes. Use `.globalconfig` for additive analyzer
+settings, not to override matching `.editorconfig` settings or weaken policy.
+The Governance root
 itself is enrolled as a consumer: its `governance.md`, `style-guide.md` and
 `docs/governance.md` are generated from templates. Its root README and
 feature documents remain authored in place. The [profile reference](../profiles.md) specifies
@@ -24,7 +27,7 @@ is managed; write individual `POL-*.md` extensions beside it.
 | --- | --- | --- |
 | `src/Mauve.Governance.Templates/templates/governance.md` | `governance.md` | Managed consumer policy. |
 | `src/Mauve.Governance.Templates/templates/docs/governance.md` | `docs/governance.md` | Managed copy of the canonical policy; edit the template, not this copy. |
-| `src/Mauve.Governance.Templates/templates/style-guide.md` | `style-guide.md` | Managed style guide. |
+| `src/Mauve.Governance.Templates/templates/style-guide.md` | `style-guide.md` | Inline-customizable style guide with authenticated upstream base. |
 | `src/Mauve.Governance.Templates/templates/docs/Policies/README.md` | `docs/Policies/README.md` | Managed drafting guide; matches its template. |
 | `src/Mauve.Governance.Templates/templates/docs/Requirements/README.md` | `docs/Requirements/README.md` | Editable starter, expanded here for this repository. |
 | `src/Mauve.Governance.Templates/templates/docs/Requirements/Planned/README.md` | `docs/Requirements/Planned/README.md` | Editable starter, expanded here for this repository. |
@@ -128,10 +131,11 @@ evidence. Add `--strict-planned` to apply the active section and
 per-requirement Security/Acceptance checks to `Planned/` documents (planned
 documents still carry no evidence or traceability).
 
-The managed `.editorconfig` must not be edited. Consumers tighten severities
-in their own files: a `.globalconfig` (`is_global = true`) or a nested
-`.editorconfig` in a subdirectory (nested files override parent settings),
-plus project properties such as `TreatWarningsAsErrors`.
+Consumers may edit catalog-customizable `.editorconfig` inline. Use the
+create-once `.globalconfig` for additional analyzer configuration and nested
+`.editorconfig` files for path-scoped formatting. Matching EditorConfig settings
+take precedence over global configuration; required Governance severities must
+not be lowered in either place.
 
 Run the end-to-end synthetic local package consumer from this repository:
 

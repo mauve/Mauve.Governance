@@ -25,6 +25,9 @@ internal static class RepositoryBundle
     internal static IReadOnlyDictionary<string, string> ManagedTemplates { get; } =
         BundleCatalog.Entries.Where(entry => !entry.IsScaffold)
             .ToDictionary(entry => entry.Path, entry => AllTemplates[entry.Path], StringComparer.Ordinal);
+    internal static IReadOnlySet<string> CustomizablePaths { get; } =
+        BundleCatalog.Entries.Where(entry => entry.IsCustomizable).Select(entry => entry.Path)
+            .ToHashSet(StringComparer.Ordinal);
 
     internal static void ValidateOwnership(OwnershipManifest manifest)
     {
@@ -42,6 +45,7 @@ internal static class RepositoryBundle
             {
                 throw new InvalidDataException("Governance bundle version is unknown or its ownership manifest was modified.");
             }
+            ValidateBases(manifest, historical.MergePaths);
             if (System.Version.Parse(manifest.BundleVersion) > System.Version.Parse(Version))
             {
                 throw new InvalidDataException("Downgrading a Governance bundle is not supported.");
@@ -49,7 +53,7 @@ internal static class RepositoryBundle
             return;
         }
 
-        if (manifest.SchemaVersion != 2 || manifest.ToolVersion is null)
+        if (manifest.SchemaVersion != 3 || manifest.ToolVersion is null)
         {
             throw new InvalidDataException("Current Governance bundle must identify the Tool used to render it.");
         }
@@ -63,6 +67,21 @@ internal static class RepositoryBundle
             !ManagedTemplates.ContainsKey(file.Path) || file.Sha256 != BundleCatalog.Hash(rendered[file.Path])))
         {
             throw new InvalidDataException("Ownership manifest hashes do not match the installed bundle.");
+        }
+        ValidateBases(manifest, CustomizablePaths);
+    }
+
+    private static void ValidateBases(OwnershipManifest manifest, IEnumerable<string> mergePaths)
+    {
+        var customizable = mergePaths.ToHashSet(StringComparer.Ordinal);
+        foreach (var file in manifest.Files)
+        {
+            var expected = manifest.SchemaVersion == 3 && customizable.Contains(file.Path)
+                ? CustomizationRules.BasePath(file.Path) : null;
+            if (file.BasePath != expected)
+            {
+                throw new InvalidDataException("Ownership manifest customization metadata differs from its catalog.");
+            }
         }
     }
 }

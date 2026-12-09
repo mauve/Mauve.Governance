@@ -98,6 +98,94 @@ tool="$work/tool/governance"
 dotnet tool install Mauve.Governance.Tool --version "$version" \
     --tool-path "$work/tool" --configfile "$work/NuGet.Config" --verbosity quiet
 
+legacy="$work/legacy-consumer"
+mkdir -p "$legacy/.mauve-governance"
+jq '{SchemaVersion, BundleVersion, Files, Profile: "core", ToolVersion}' \
+    "$root/src/Mauve.Governance.Templates/history/0.28.0.json" > "$legacy/.mauve-governance/manifest.json"
+cat > "$legacy/.editorconfig" <<'EOF'
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+[*.cs]
+dotnet_diagnostic.MGTEST001.severity = error
+dotnet_diagnostic.MGTEST002.severity = error
+dotnet_diagnostic.MGTEST003.severity = error
+dotnet_diagnostic.MGTEST004.severity = error
+dotnet_diagnostic.MGLOG001.severity = error
+dotnet_diagnostic.MGLOG002.severity = error
+EOF
+printf '\n[*.json]\nindent_size = 2\n' >> "$legacy/.editorconfig"
+printf 'is_global = true\n# Existing consumer configuration\n' > "$legacy/.globalconfig"
+legacy_before="$(sha256sum "$legacy/.editorconfig" "$legacy/.globalconfig")"
+mkdir -p "$legacy/.config" "$work/bin"
+printf '{"version":1,"isRoot":true,"tools":{"mauve.governance.tool":{"version":"0.19.0","commands":["governance"]}}}\n' \
+    > "$legacy/.config/dotnet-tools.json"
+git -C "$legacy" init -q
+git -C "$legacy" add .
+git -C "$legacy" -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm 'Schema-2 consumer'
+cat > "$work/bin/gh" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+case "$1 $2" in
+    'release view') printf 'v%s\n' "$BOOTSTRAP_VERSION" ;;
+    'api repos/mauve/Mauve.Governance/releases/tags/'*)
+        jq -nc --arg tag "v$BOOTSTRAP_VERSION" --arg name "Mauve.Governance.Tool.$BOOTSTRAP_VERSION.nupkg" \
+            --arg digest "sha256:$BOOTSTRAP_DIGEST" --argjson size "$BOOTSTRAP_SIZE" \
+            '{tag_name:$tag,draft:false,prerelease:false,assets:[{name:$name,digest:$digest,size:$size,id:1}]}' ;;
+    'api repos/mauve/Mauve.Governance/releases/assets/1') cat "$BOOTSTRAP_PACKAGE" ;;
+    *) echo "Unexpected gh invocation: $*" >&2; exit 1 ;;
+esac
+MOCK
+chmod +x "$work/bin/gh"
+export BOOTSTRAP_VERSION="$version" BOOTSTRAP_PACKAGE="$feed/Mauve.Governance.Tool.$version.nupkg"
+BOOTSTRAP_DIGEST="$(sha256sum "$BOOTSTRAP_PACKAGE" | cut -d ' ' -f1)"
+BOOTSTRAP_SIZE="$(wc -c < "$BOOTSTRAP_PACKAGE")"
+export BOOTSTRAP_DIGEST BOOTSTRAP_SIZE
+awk '/^      - id: update$/ { update = 1 }
+     update && /^        run: \|$/ { capture = 1; next }
+     capture && /^      - / { exit }
+     capture { sub(/^          /, ""); print }' \
+    "$root/src/Mauve.Governance.Templates/templates/.github/workflows/governance-update.yml" > "$work/bootstrap.sh"
+test -s "$work/bootstrap.sh"
+if (
+    cd "$legacy"
+    PATH="$work/bin:$PATH" GITHUB_OUTPUT="$work/rejected-output" \
+        BOOTSTRAP_DIGEST="$(printf '%064d' 0)" bash "$work/bootstrap.sh"
+) > "$work/rejected-bootstrap.log" 2>&1; then
+    echo 'Bootstrap accepted a package with the wrong digest.' >&2
+    exit 1
+fi
+grep -q 'FAILED' "$work/rejected-bootstrap.log"
+test -z "$(git -C "$legacy" status --porcelain)"
+test ! -e "$work/rejected-output"
+(
+    cd "$legacy"
+    PATH="$work/bin:$PATH" GITHUB_OUTPUT="$work/bootstrap-output" bash "$work/bootstrap.sh"
+)
+grep -qx changed=true "$work/bootstrap-output"
+git -C "$legacy" diff --cached --name-only > "$work/staged"
+grep -qx '.mauve-governance/customizations/.editorconfig.base' "$work/staged"
+grep -qx '.mauve-governance/customizations/style-guide.md.base' "$work/staged"
+grep -qx '.github/workflows/governance-update.yml' "$work/staged"
+if grep -qx '.globalconfig' "$work/staged"; then
+    echo 'Existing consumer companion was staged.' >&2
+    exit 1
+fi
+git -C "$legacy" -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm 'Schema-3 migration'
+GITHUB_OUTPUT="$work/noop-output" "$tool" repo upgrade "$legacy" --from-running-tool
+grep -qx changed=false "$work/noop-output"
+"$tool" repo validate "$legacy"
+"$tool" repo update "$legacy" --check
+test "$legacy_before" = "$(sha256sum "$legacy/.editorconfig" "$legacy/.globalconfig")"
+jq -e --arg version "$templates_version" \
+    '.SchemaVersion == 3 and .BundleVersion == $version and any(.Files[]; .Path == ".editorconfig" and .BasePath != null)' \
+    "$legacy/.mauve-governance/manifest.json" >/dev/null
+echo 'Verified actual workflow bootstrap and packaged schema-2 migration, owned/base staging and consumer preservation.'
+
 seed_consumer() {
     local profile="$1"
     local target_framework="$2"
@@ -285,13 +373,16 @@ This file must survive a no-op Governance update.
 EOF
     printf 'Consumer-owned feature template\n' > "$consumer/docs/Requirements/FEATURE_TEMPLATE.md"
     printf '| dotnet11 | Custom runtime target | SDK |\n' >> "$consumer/docs/validation-targets.md"
+    printf '\n# Consumer formatting addition\n[*.json]\nindent_size = 2\n' >> "$consumer/.editorconfig"
+    printf '\n## Consumer style\n\nUse domain names consistently.\n' >> "$consumer/style-guide.md"
+    printf '\n# Consumer analyzer additions\n' >> "$consumer/.globalconfig"
     "$tool" repo validate "$consumer"
     before="$(find "$consumer/docs/Requirements" -type f -print0 |
-        sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md" "$consumer/docs/validation-targets.md")"
+        sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md" "$consumer/docs/validation-targets.md" "$consumer/.editorconfig" "$consumer/style-guide.md" "$consumer/.globalconfig")"
     "$tool" repo update "$consumer" --check
     "$tool" repo update "$consumer" --apply
     after="$(find "$consumer/docs/Requirements" -type f -print0 |
-        sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md" "$consumer/docs/validation-targets.md")"
+        sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md" "$consumer/docs/validation-targets.md" "$consumer/.editorconfig" "$consumer/style-guide.md" "$consumer/.globalconfig")"
     if [[ "$before" != "$after" ]]; then
         echo "No-op $profile/$target_framework update modified consumer-owned requirement files." >&2
         diff -u <(printf '%s\n' "$before") <(printf '%s\n' "$after") || true

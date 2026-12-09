@@ -62,6 +62,11 @@ internal static class RepositoryValidator
     {
         Console.WriteLine("Managed Governance files: valid");
         Console.WriteLine($"  Template version: {state.Manifest!.BundleVersion}");
+        var customized = state.Manifest.Files.Count(file => file.BasePath is not null &&
+            Mauve.Governance.Templates.BundleCatalog.Hash(
+                CustomizationRules.ReadText(RepositoryFiles.Resolve(state.Root, file.Path))) != file.Sha256);
+        Console.WriteLine($"  Locally customized targets: {customized}; base integrity and known structural invariants checked.");
+        Console.WriteLine("  Customization checks do not prove semantic policy or full compiler-configuration compliance.");
 
         Console.WriteLine("Active Features: valid");
         WriteFeatures(featureSummaries.Active);

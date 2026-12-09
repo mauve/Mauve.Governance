@@ -50,6 +50,11 @@ The editable lifecycle READMEs and validation ledger are starter files, not
 managed copies. The Tool creates them when absent and does not overwrite
 consumer edits. The files listed in `.mauve-governance/manifest.json` are
 managed instead; review proposed changes to those files.
+Entries with `BasePath` allow inline consumer edits and three-way updates.
+Other entries remain exact-managed. Both profiles scaffold `.globalconfig`
+once, preserve existing content, and scan known configuration inputs for
+explicit weakening of Governance severities. Style-guide validation protects
+its structural policy boundary, not the semantics of every sentence.
 
 ## Checks not included
 

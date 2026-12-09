@@ -8,6 +8,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Add inline customization of `.editorconfig` and `style-guide.md`, authenticated
+  upstream base snapshots, three-way updates and input-bound conflict resolutions.
+- Scaffold a consumer-owned `.globalconfig` and distribute an update-resolution
+  agent; preserve exact-managed policy and workflow protections.
 - Add a managed feature-document authoring agent with plain-English,
   normative-requirement and lifecycle guidance.
 - Add a feature-document title API and a grouped Markdown diff command for
@@ -21,6 +25,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Accept UTF-8 BOMs in configuration parsing without changing stored text or
+  allowing hidden diagnostic reductions; permit ordinary formatting customization
+  while retaining root and required Governance severity checks.
+- Require the trusted target-release Tool and catalog throughout agent-supported
+  conflict resolution rather than restoring the unchanged old Tool pin.
+- Bootstrap hosted updates with a verified released Tool before schema migration;
+  document the one-time transition for older hosted workflows.
+- Reject linked update roots, preserve EditorConfig glob case and bind update
+  transactions to the authenticated manifest snapshot.
+- Record customization consumer-procedure evidence and use runner-matchable
+  diagnostic test cases so the required evidence gate remains complete.
 - Build the framework's Governance Tool from its checkout instead of pinning
   a packaged local tool; preserve packaged-tool pins for consumers.
 - Report source-declared test counts per feature and requirement as Markdown.

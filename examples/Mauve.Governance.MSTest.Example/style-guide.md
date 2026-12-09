@@ -1,9 +1,10 @@
 # Source and documentation style guide
 
-> **Managed file: do not edit directly.** Governance updates replace this
-> guide. Propose framework-wide changes to the
+> **Customizable managed file.** Edit this guide inline for your repository.
+> Governance updates merge changes using the stored upstream base; do not edit
+> base snapshots or the ownership manifest. Propose framework-wide changes to the
 > [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md);
-> put repository-specific style guidance outside managed paths.
+> keep local style consistent with the policy authority below.
 
 This guide describes human-facing source and documentation style, not product
 behavior, repository policy, analyzer severities, or validation evidence.

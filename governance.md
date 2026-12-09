@@ -14,8 +14,13 @@ This repository is enrolled in the Mauve.Governance profile recorded by
 content hashes; it does not make this copy the original policy. The
 [canonical policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md)
 owns framework-wide rules, while this document describes how a consumer
-applies them. Review proposed managed-file updates rather than editing
-their installed copies.
+applies them. Review proposed managed-file updates.
+Only entries with a catalog-authorized `BasePath` permit inline edits:
+`.editorconfig` and `style-guide.md`. Updates merge these edits with new upstream
+text. Never edit snapshots or manifest hashes. Other managed files remain exact
+copies. Use the consumer-owned `.globalconfig` for additive analyzer settings;
+matching `.editorconfig` settings take precedence. Customization cannot weaken
+required diagnostic severities or policy.
 
 The installed `core` gate checks managed-file integrity and the structure
 of feature documents *when present*. `core-requirements` additionally
@@ -33,7 +38,7 @@ policy rule has a required gate.
 
 **Agent instruction:** Inspect the manifest and CI configuration before
 describing a rule as enforced; propose changes to managed files through a
-reviewable update, not by editing an installed copy.
+reviewable update. Direct edits are allowed only for catalog-customizable targets.
 
 ## MGOV-POL-002 - Features, planned work and architecture decisions
 

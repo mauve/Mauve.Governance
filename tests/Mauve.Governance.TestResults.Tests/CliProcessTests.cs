@@ -83,6 +83,35 @@ public sealed class CliProcessTests
     [Fact]
     [Trait("Feature", "FEAT-07")]
     [Trait("Requirement", "FEAT-07-001")]
+    public void Conflict_options_parse_and_repeated_resolution_paths_are_validated()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "governance-conflict-cli-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            RepositoryInitializer.Run(directory, new("core", RepositoryBundle.Version));
+            var result = Run("repo", "update", directory, "--check", "--conflict-output", directory + "-export");
+            Assert.Equal(1, result.ExitCode);
+            Assert.Contains("--conflict-output requires --apply", result.Error);
+            result = Run("repo", "update", directory, "--apply", "--resolution", "style-guide.md=one",
+                "--resolution", "style-guide.md=two");
+            Assert.Equal(1, result.ExitCode);
+            Assert.Contains("unique path=resolved-file", result.Error);
+            result = Run("repo", "update", directory, "--check", "--resolution", "style-guide.md=one",
+                "--resolution", ".editorconfig=two");
+            Assert.Equal(1, result.ExitCode);
+            Assert.Contains("without a current conflict", result.Error);
+            Assert.Equal(0, Run("repo", "update", directory, "--check").ExitCode);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-07")]
+    [Trait("Requirement", "FEAT-07-001")]
     public void Every_command_argument_and_option_is_documented_in_help()
     {
         (string[] Path, string[] HelpText)[] commands =
@@ -92,7 +121,7 @@ public sealed class CliProcessTests
             (["repo", "update"], ["<root>", "Enrolled repository directory to reconcile.", "--check", "Report pending changes without writing; excludes --apply.", "--apply", "Apply changes to owned files; excludes --check.", "--use-source-tool", "Use the checkout Tool project instead of a pinned local tool."]),
             (["repo", "validate"], ["<root>", "Enrolled repository directory to validate.", "--strict-planned", "Apply active-document checks to Planned documents.", "--language-version", "Use this C# language version instead of the project setting.", "--define", "Add a C# preprocessor symbol. Use this option more than once to add multiple symbols."]),
             (["repo", "doctor"], ["<root>", "Enrolled repository to inspect.", "--language-version", "Use this C# language version instead of the project setting.", "--define", "Add a C# preprocessor symbol. Use this option more than once to add multiple symbols."]),
-            (["repo", "upgrade"], ["<root>", "Enrolled Git repository to update from a trusted release."]),
+            (["repo", "upgrade"], ["<root>", "Enrolled Git repository to update from a trusted release.", "--from-running-tool", "Apply and stage this already verified Tool without invoking the installed Tool."]),
             (["evidence", "source", "generate"], ["<root>", "Source directory to scan for test metadata.", "<output>", "Path to the generated source-only JSON index.", "--check", "Compare with the existing index without writing.", "--language-version", "Use this C# language version instead of the project setting.", "--define", "Add a C# preprocessor symbol. Use this option more than once to add multiple symbols."]),
             (["evidence", "source", "diff"], ["<base>", "Path to the base source-only JSON index.", "<head>", "Path to the head source-only JSON index.", "--base-root", "Base repository containing feature titles.", "--head-root", "Head repository containing feature titles."]),
             (["evidence", "test", "import"], ["<trx...>", "One or more metadata-bearing TRX run files to import.", "--input", "Existing evidence report to extend.", "--validation-target", "Configured target where every supplied TRX file was run.", "--root", "--output", "Path for the versioned JSON evidence report."]),
@@ -124,10 +153,10 @@ public sealed class CliProcessTests
         string[] entries =
         [
             "| `repo init` | `<root> --profile <name> --bundle-version <version> [--check]` |",
-            "| `repo update` | `<root> (--check \\| --apply) [--use-source-tool]` |",
+            "| `repo update` | `<root> (--check \\| --apply) [--use-source-tool] [--conflict-output <new-external-directory>] [--resolution <target>=<resolved-file>...]` |",
             "| `repo validate` | `<root> [--strict-planned] [--language-version <version>] [--define <symbol>...]` |",
             "| `repo doctor` | `<root> [--language-version <version>] [--define <symbol>...]` |",
-            "| `repo upgrade` | `<root>` |",
+            "| `repo upgrade` | `<root> [--from-running-tool]` |",
             "| `evidence source generate` | `<root> <output> [--check] [--language-version <version>] [--define <symbol>...]` |",
             "| `evidence source diff` | `<base> <head> [--base-root <root>] [--head-root <root>]` |",
             "| `evidence test import` | `<trx>... --validation-target <id> --output <report> [--input <report>]` |",

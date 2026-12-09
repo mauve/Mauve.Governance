@@ -25,7 +25,9 @@ internal sealed class ReleaseUpdater
         this.run = run;
     }
 
-    internal static int Run(string root)
+    internal static int Run(string root) => Run(root, false);
+
+    internal static int Run(string root, bool fromRunningTool)
     {
         var outputPath = Environment.GetEnvironmentVariable("GITHUB_OUTPUT");
         if (string.IsNullOrWhiteSpace(outputPath))
@@ -34,7 +36,16 @@ internal sealed class ReleaseUpdater
         }
         try
         {
-            RunAsync(root, outputPath).GetAwaiter().GetResult();
+            if (fromRunningTool)
+            {
+                using var client = new HttpClient();
+                new ReleaseUpdater(client, RunProcessAsync).ApplyRunningToolAsync(root, outputPath)
+                    .GetAwaiter().GetResult();
+            }
+            else
+            {
+                RunAsync(root, outputPath).GetAwaiter().GetResult();
+            }
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException or
             InvalidOperationException or FormatException or OverflowException)
@@ -50,9 +61,44 @@ internal sealed class ReleaseUpdater
         return await new ReleaseUpdater(client, RunProcessAsync).ApplyAsync(root, outputPath, cancellationToken);
     }
 
+    internal async Task<bool> ApplyRunningToolAsync(string root, string outputPath, CancellationToken token = default)
+    {
+        var state = RepositoryState.OpenEnrolled(root);
+        var manifest = state.Manifest!;
+        if (manifest.ToolSource == "checkout")
+        {
+            throw new InvalidDataException("Checkout Tool repositories must build from source, not upgrade a packaged Tool.");
+        }
+        var pin = RepositoryFiles.Resolve(state.Root, RepositoryBundle.ToolManifestPath);
+        var installed = ReadInstalledVersion(pin);
+        if ((manifest.ToolVersion ?? manifest.BundleVersion) != installed.ToString())
+        {
+            throw new InvalidDataException("Pinned Governance tool version does not match the ownership manifest.");
+        }
+        if (Version.Parse(RepositoryBundle.ToolVersion) < installed)
+        {
+            throw new InvalidDataException("The running Tool would downgrade the installed Tool.");
+        }
+        var staged = await run("git", ["-C", state.Root, "diff", "--cached", "--name-only", "-z"], null, token);
+        if (staged.Length != 0)
+        {
+            throw new InvalidDataException("Pre-existing staged changes block release preparation.");
+        }
+        var oldPaths = manifest.Files.SelectMany(file => file.BasePath is null
+            ? new[] { file.Path } : new[] { file.Path, file.BasePath }).ToArray();
+        var scaffolds = RepositoryReconciliation.PlanScaffolds(state.Root);
+        var plan = RepositoryReconciliation.Plan(state, manifest.Profile ?? RepositoryProfiles.Core,
+            conflictOutput: Environment.GetEnvironmentVariable("GOVERNANCE_CONFLICT_OUTPUT"));
+        plan.Reconcile(scaffolds, check: false);
+        RepositoryValidator.Run(state.Root);
+        return await StageUpdatedAsync(state.Root, outputPath, manifest.BundleVersion,
+            RepositoryBundle.ToolVersion, oldPaths,
+            scaffolds.Select(file => Path.GetRelativePath(state.Root, file.Path).Replace(Path.DirectorySeparatorChar, '/')), token);
+    }
+
     internal async Task<bool> ApplyAsync(string root, string outputPath, CancellationToken cancellationToken = default)
     {
-        var fullRoot = Path.GetFullPath(root);
+        var fullRoot = RepositoryFiles.UnlinkedPath(root);
         EnsureSafePath(fullRoot, Manifest);
         var installedManifest = OwnershipManifestStore.Load(Path.Combine(fullRoot, Manifest));
         if (installedManifest.ToolSource == "checkout")
@@ -152,39 +198,50 @@ internal sealed class ReleaseUpdater
             {
                 throw new InvalidDataException("Verified Governance tool installation did not produce an executable.");
             }
-            await run(executable, ["repo", "update", fullRoot, "--apply"], null, token);
+            var conflictOutput = Environment.GetEnvironmentVariable("GOVERNANCE_CONFLICT_OUTPUT");
+            string[] updateArguments = conflictOutput is null
+                ? ["repo", "update", fullRoot, "--apply"]
+                : ["repo", "update", fullRoot, "--apply", "--conflict-output", conflictOutput];
+            await run(executable, updateArguments, null, token);
             await run(executable, ["repo", "validate", fullRoot], null, token);
-            var updatedManifest = OwnershipManifestStore.Load(Path.Combine(fullRoot, Manifest));
-            if (ReadInstalledVersion(Path.Combine(fullRoot, ".config/dotnet-tools.json")) != released ||
-                updatedManifest.ToolVersion != version ||
-                !Version.TryParse(updatedManifest.BundleVersion, out var updatedBundle) ||
-                updatedBundle < Version.Parse(installedManifest.BundleVersion))
-            {
-                throw new InvalidDataException("Updated manifest and pinned tool must match the verified release.");
-            }
-            var newPaths = ReadOwnedPaths(Path.Combine(fullRoot, Manifest));
-            foreach (var path in oldPaths.Concat(newPaths).Concat(newScaffolds).Append(Manifest)
-                .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
-            {
-                EnsureSafePath(fullRoot, path);
-                await run("git", ["-C", fullRoot, "add", "-A", "--", path], null, token);
-            }
-            var status = await run("git", ["-C", fullRoot, "diff", "--cached", "--name-only", "-z"], null, token);
-            var allowed = oldPaths.Concat(newPaths).Concat(newScaffolds).Append(Manifest)
-                .ToHashSet(StringComparer.Ordinal);
-            var staged = status.Split('\0', StringSplitOptions.RemoveEmptyEntries);
-            if (staged.Any(path => !allowed.Contains(path)))
-            {
-                throw new InvalidDataException("Unmanaged changes are staged; refusing to prepare an update.");
-            }
-            var changed = staged.Length != 0;
-            await AppendOutputAsync(outputPath, changed ? $"version={version}\nchanged=true\n" : "changed=false\n", token);
-            return changed;
+            return await StageUpdatedAsync(fullRoot, outputPath, installedManifest.BundleVersion,
+                version, oldPaths, newScaffolds, token);
         }
         finally
         {
             Directory.Delete(work, recursive: true);
         }
+    }
+
+    private async Task<bool> StageUpdatedAsync(string fullRoot, string outputPath, string installedBundle,
+        string version, IEnumerable<string> oldPaths, IEnumerable<string> newScaffolds, CancellationToken token)
+    {
+        var updatedManifest = OwnershipManifestStore.Load(Path.Combine(fullRoot, Manifest));
+        if (ReadInstalledVersion(Path.Combine(fullRoot, ".config/dotnet-tools.json")) != Version.Parse(version) ||
+            updatedManifest.ToolVersion != version ||
+            !Version.TryParse(updatedManifest.BundleVersion, out var updatedBundle) ||
+            updatedBundle < Version.Parse(installedBundle))
+        {
+            throw new InvalidDataException("Updated manifest and pinned tool must match the verified release.");
+        }
+        var newPaths = ReadOwnedPaths(Path.Combine(fullRoot, Manifest));
+        foreach (var path in oldPaths.Concat(newPaths).Concat(newScaffolds).Append(Manifest)
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
+        {
+            EnsureSafePath(fullRoot, path);
+            await run("git", ["-C", fullRoot, "add", "-A", "--", path], null, token);
+        }
+        var status = await run("git", ["-C", fullRoot, "diff", "--cached", "--name-only", "-z"], null, token);
+        var allowed = oldPaths.Concat(newPaths).Concat(newScaffolds).Append(Manifest)
+            .ToHashSet(StringComparer.Ordinal);
+        var staged = status.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        if (staged.Any(path => !allowed.Contains(path)))
+        {
+            throw new InvalidDataException("Unmanaged changes are staged; refusing to prepare an update.");
+        }
+        var changed = staged.Length != 0;
+        await AppendOutputAsync(outputPath, changed ? $"version={version}\nchanged=true\n" : "changed=false\n", token);
+        return changed;
     }
 
     private static Version ReadInstalledVersion(string path)
@@ -283,8 +340,17 @@ internal sealed class ReleaseUpdater
     {
         using var document = JsonDocument.Parse(File.ReadAllText(path));
         return Required(document.RootElement, "Files").EnumerateArray()
-            .Select(item => Required(item, "Path").GetString() ??
-                throw new InvalidDataException("Manifest contains a null owned path."))
+            .SelectMany(item =>
+            {
+                var target = Required(item, "Path").GetString() ??
+                    throw new InvalidDataException("Manifest contains a null owned path.");
+                if (!item.TryGetProperty("BasePath", out var baseline))
+                {
+                    return new[] { target };
+                }
+                return new[] { target, baseline.GetString() ??
+                    throw new InvalidDataException("Manifest contains a null base path.") };
+            })
             .ToHashSet(StringComparer.Ordinal);
     }
 

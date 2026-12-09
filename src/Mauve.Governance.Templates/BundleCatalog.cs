@@ -3,11 +3,19 @@ using System.Text;
 
 namespace Mauve.Governance.Templates;
 
-internal sealed record TemplateEntry(string Path, string Sha256, bool IsScaffold, bool UsesToolVersion);
+internal enum TemplateCapability { Managed, Scaffold, Merge, MergeWithCompanion }
+internal sealed record TemplateEntry(string Path, string Sha256, TemplateCapability Capability, bool UsesToolVersion)
+{
+    internal bool IsScaffold => Capability == TemplateCapability.Scaffold;
+    internal bool IsCustomizable => Capability is TemplateCapability.Merge or TemplateCapability.MergeWithCompanion;
+    internal string? CompanionPath => Capability == TemplateCapability.MergeWithCompanion ? ".globalconfig" : null;
+    internal string? ExtensionStrategy => CompanionPath is not null ? "editorconfig-additive-globalconfig" : null;
+}
 internal sealed record HistoricalBundle(int SchemaVersion, string Version, string[] Profiles,
     IReadOnlyDictionary<string, string> Hashes)
 {
     internal string? ToolVersion { get; init; }
+    internal string[] MergePaths { get; init; } = [];
 }
 
 internal static partial class BundleCatalog

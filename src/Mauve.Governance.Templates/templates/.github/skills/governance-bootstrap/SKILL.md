@@ -10,8 +10,13 @@ description: Enroll a repository in a supported Mauve.Governance bundle and revi
 
 Read `governance.md` and the
 [original policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md)
-before proposing enrollment. The copied governance policy and documents
-are managed; do not edit them directly. Put consumer-specific requirements
+before proposing enrollment. The copied policy and exact-managed documents
+must not be edited directly. Catalog-customizable `.editorconfig` and
+`style-guide.md` allow inline edits after enrollment; their manifest entries
+have `BasePath`. Never edit stored upstream bases or manifest hashes.
+Use `.globalconfig` for additive analyzer configuration; matching EditorConfig
+settings take precedence. No customization may weaken Governance policy.
+Put consumer-specific requirements
 under `docs/Requirements/`, with drafts in `Planned/`.
 
 Check the repository for pre-existing `.config/dotnet-tools.json`, workflows,

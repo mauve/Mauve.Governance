@@ -16,6 +16,7 @@ methods, not proof that a protected or hosted check passed.
 | FEAT-01-003 | portable automated | `tests/verify-trx-metadata.sh` | Governance maintainers |  | Four pinned runners | Link the release run report. |
 | FEAT-02-001 | portable automated | `RepositorySetupTests`, `tests/verify-release-updater.sh` | Governance maintainers |  | .NET test runner | Hosted release/PR evidence unavailable. |
 | FEAT-02-002 | portable automated | `Mauve.Governance.Requirements.Tests`, `RepositorySetupTests` | Governance maintainers |  | .NET test runner | Feature-template scaffolding and preservation are checked locally. |
+| FEAT-02-004 | portable automated | `CustomizationTests`, `tests/verify-local-consumer.sh` | Governance maintainers |  | .NET SDKs, isolated local feed | Structural checks and portable lifecycle only; agent semantic quality, hosted artifacts and crash recovery are not proven. |
 | FEAT-03-001 | portable automated | `TestMetadataAnalyzerTests` | Governance maintainers |  | .NET test runner | Packaged analyzer requires a consumer build; source-only validation is not run evidence. |
 | FEAT-03-002 | portable automated | `Mauve.Governance.Traceability.Tests` | Governance maintainers |  | .NET test runner | Declaration gate implemented; local-only consumers run it locally. Protected run proof remains separate. |
 | FEAT-03-003 | portable automated | `tests/verify-trx-metadata.sh`, `tests/verify-trx-outcomes.sh`, `TrxEvidenceTests` | Governance maintainers |  | Four pinned runners, .NET 10/11 SDKs | Hosted runner evidence unavailable. |

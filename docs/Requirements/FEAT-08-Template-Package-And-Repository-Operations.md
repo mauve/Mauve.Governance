@@ -37,6 +37,11 @@ The Templates build MUST generate sorted, typed paths, ownership kinds,
 content hashes and historical catalogs from authored assets and versioned JSON
 manifests. Catalog generation MUST reject malformed, duplicate or unsafe input.
 Historical catalogs MUST retain the reviewed legacy hashes, schema and profiles.
+Every asset MUST declare its capability explicitly; no default based on a file
+extension MAY enable customization. Companion capability MUST identify its
+format-specific extension path and precedence strategy. Historical catalogs
+MUST retain customizable path metadata so a later catalog cannot silently
+reinterpret an installed base.
 
 **Acceptance:** generator tests cover valid generation, input additions/removals,
 stable ordering, malformed history, unsafe paths and duplicate entries. Runtime
@@ -80,9 +85,12 @@ The catalog is an implementation boundary between Templates and the Tool, not
 a supported public library API. Historical manifests are reviewed migration
 inputs; changing current templates must not rewrite their historical hashes.
 
-The ownership manifest retains schema 2 with an optional `ToolVersion` field.
-Legacy bundles lack this field and use their historically shared version;
-new bundles require it. The field allows a Tool-only update to verify hashes
+The ownership manifest uses schema 3 for authenticated customization bases.
+Each merge-capable entry adds a deterministic `BasePath`; `Sha256` authenticates
+the upstream base, not an accepted consumer-result hash. The current target
+is always the consumer input. Exact-managed entries keep their existing meaning.
+Legacy bundles retain their original schema and reviewed hashes.
+The `ToolVersion` field allows a Tool-only update to verify hashes
 against the Tool that rendered the old bundle before writing the new pin.
 Older Tools reject the newly versioned bundle rather than misinterpreting it.
 

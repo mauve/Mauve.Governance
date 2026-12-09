@@ -34,7 +34,7 @@ and reviewed change. A repository without a workflow cannot self-update.
 ### FEAT-02-001 - Manifest-owned asset reconciliation
 
 Bootstrap MUST reject unmanaged path collisions; updates MUST replace only
-manifest-owned files and MUST reject a tampered manifest. An edited owned
+manifest-owned files and MUST reject a tampered manifest. An edited exact-managed
 file MAY be replaced in a reviewed update. Enrollment MUST specify the
 supported profile and bundle version; a known older manifest MAY migrate
 without taking ownership of pre-existing unlisted paths.
@@ -59,6 +59,12 @@ unchanged owned tool manifest, preserve this selection on later updates and
 require the Tool project to exist. Consumer enrollment MUST continue to pin
 the packaged Tool by default.
 
+Hosted updates MUST bootstrap a digest-verified released Tool outside the
+checkout before applying changes. That new process MUST own manifest reading,
+staging and outputs so an old parser cannot resume after a schema migration.
+Existing workflows without this bootstrap MUST receive a documented one-time
+migration using a separately trusted new Tool.
+
 **Security:** a pre-existing consumer file cannot silently become owned by
 the framework.
 
@@ -80,6 +86,49 @@ feature starter is scaffolded without becoming manifest-owned and survives
 updates.
 
 **Security:** unverified designs cannot appear as implemented coverage.
+
+### FEAT-02-004 - Consumer customization and upstream merging
+
+The catalog MUST explicitly mark each asset as exact-managed, merge-customizable,
+merge-customizable with a declared companion, or create-once scaffold.
+Consumers MAY directly edit customizable targets without registration or
+record commands. `.editorconfig` and `style-guide.md` MUST support inline edits.
+`.globalconfig` MUST be scaffolded when missing and MUST remain consumer-owned.
+It MUST NOT be described as overriding matching EditorConfig settings.
+
+The manifest MUST retain an authenticated, bounded UTF-8 upstream base for
+each customizable target. Updates MUST merge that base, current consumer text
+and new upstream text, preserving non-overlapping edits. Missing, tampered or
+unrecoverable old bases MUST fail closed. Legacy unmodified targets MAY migrate
+without historical text; modified targets MUST NOT use guessed bases.
+Retiring or restricting a customized target MUST require consumer reconciliation.
+All conflicts MUST be detected before repository writes. Check and validation
+MUST remain read-only. Application MUST detect changed planning inputs and
+roll back completed writes on handled I/O failures, explicitly reporting any
+rollback failure. Process termination and power loss are not covered by rollback.
+
+Conflict export MUST use a new caller-selected directory outside the repository.
+Resolutions MUST bind to the current path/base/local/upstream inputs and pass
+the same invariant checks as automatic merges. Unknown or stale resolutions
+MUST fail. No conflict markers MAY be written to targets.
+Configuration checks MUST reject explicit reductions of required MGTEST/MGLOG
+severities in bounded scanned EditorConfig inputs. The style guide MUST retain
+its policy-authority boundary. Structural validation MUST NOT be described as
+complete semantic prose or compiler-configuration enforcement.
+An installed update agent SHOULD help resolve conflicts from all three inputs,
+preserve consumer intent and upstream obligations, validate, and propose reviewable
+changes rather than write directly to the default branch.
+
+**Acceptance:** customization tests cover local edits, non-overlapping and
+conflicting upstream changes, legacy migration, tampered/missing bases, unsafe
+paths, stale resolutions, no partial writes on conflict, changed planning
+inputs, rollback, companion preservation and known invariant failures.
+Packaged consumers exercise editable targets and no-op follow-up updates.
+
+**Security:** customization MUST NOT permit editing exact-managed policy,
+workflow, agent or executable assets or weakening mandatory Governance rules.
+Conflict artifacts contain repository text and MUST receive repository-appropriate
+access controls and retention.
 
 ## Metrics Impact
 

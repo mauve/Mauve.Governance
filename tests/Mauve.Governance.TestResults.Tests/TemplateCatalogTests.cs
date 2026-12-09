@@ -103,9 +103,10 @@ public sealed class TemplateCatalogTests
         using var repository = new RepositoryDirectory();
         RepositoryInitializer.Run(repository.Path, new("core", RepositoryBundle.Version));
         var oldContent = BundleCatalog.Load("0.0.0");
-        var manifest = new OwnershipManifest(2, RepositoryBundle.Version,
+        var manifest = new OwnershipManifest(3, RepositoryBundle.Version,
             BundleCatalog.Entries.Where(entry => !entry.IsScaffold)
-                .Select(entry => new OwnedFile(entry.Path, BundleCatalog.Hash(oldContent[entry.Path]))).ToArray(),
+                .Select(entry => new OwnedFile(entry.Path, BundleCatalog.Hash(oldContent[entry.Path]),
+                    entry.IsCustomizable ? CustomizationRules.BasePath(entry.Path) : null)).ToArray(),
             "core", "0.0.0");
         var path = Path.Combine(repository.Path, OwnershipManifestStore.ManifestPath);
         File.WriteAllText(path, OwnershipManifestStore.Serialize(manifest));
@@ -230,6 +231,41 @@ public sealed class TemplateCatalogTests
         var removed = TemplateCatalogGenerator.Generate(inputs.Where(input => input.TemplatePath != "old.md"), "2.0.0");
         Assert.DoesNotContain("new(\"old.md\"", removed);
         Assert.Contains("RetiredPaths = [\"old.md\"]", removed);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("unknown")]
+    [InlineData("merge-companion")]
+    [Trait("Feature", "FEAT-08")]
+    [Trait("Requirement", "FEAT-08-002")]
+    public void Generation_requires_explicit_supported_capabilities(string? capability) =>
+        Assert.Throws<InvalidDataException>(() => TemplateCatalogGenerator.Generate(
+            Inputs().Append(new("templates/new.md", "new.md", capability, "text")), "2.0.0"));
+
+    [Fact]
+    [Trait("Feature", "FEAT-08")]
+    [Trait("Requirement", "FEAT-08-002")]
+    public void Generation_preserves_schema_three_merge_metadata_and_requires_a_companion_scaffold()
+    {
+        var inputs = Inputs().Select(input => input.FilePath.StartsWith("history/", StringComparison.Ordinal)
+            ? new CatalogInput(input.FilePath, null, null,
+                input.Content.Replace("\"SchemaVersion\":2", "\"SchemaVersion\":3", StringComparison.Ordinal)
+                    .Replace("\"FileCount\":1", "\"ToolVersion\":\"1.0.0\",\"MergePaths\":[\"old.md\"],\"FileCount\":1", StringComparison.Ordinal))
+            : input).ToArray();
+        var code = TemplateCatalogGenerator.Generate(inputs, "2.0.0");
+        Assert.Contains("MergePaths = [\"old.md\"]", code);
+        Assert.Throws<InvalidDataException>(() => TemplateCatalogGenerator.Generate(
+            inputs.Append(new("templates/.editorconfig", ".editorconfig", "merge-companion", "root=true")), "2.0.0"));
+        code = TemplateCatalogGenerator.Generate(inputs
+            .Append(new("templates/.editorconfig", ".editorconfig", "merge-companion", "root=true"))
+            .Append(new("templates/.globalconfig", ".globalconfig", "scaffold", "is_global=true")), "2.0.0");
+        Assert.Contains("TemplateCapability.MergeWithCompanion", code);
+        var invalidInputs = inputs.Select(input =>
+            new CatalogInput(input.FilePath, input.TemplatePath, input.TemplateKind,
+                input.Content.Replace("[\"old.md\"],\"FileCount\"", "[\"unowned.md\"],\"FileCount\"", StringComparison.Ordinal)));
+        Assert.Throws<InvalidDataException>(() => TemplateCatalogGenerator.Generate(invalidInputs, "2.0.0"));
     }
 
     [Theory]
