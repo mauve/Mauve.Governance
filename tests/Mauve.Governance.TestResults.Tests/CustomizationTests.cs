@@ -130,8 +130,10 @@ public sealed class CustomizationTests
 
     [Theory]
     [InlineData(".editorconfig", "root = true", "root = false")]
+    [InlineData(".editorconfig", "root = true", "")]
     [InlineData(".editorconfig", "[*.cs]", "[*.vb]")]
     [InlineData(".editorconfig", "[*.cs]", "[*.CS]")]
+    [InlineData(".editorconfig", "dotnet_diagnostic.MGTEST001.severity = error", "")]
     [InlineData("style-guide.md", "owns governance obligations", "does not own anything")]
     [Trait("Feature", "FEAT-02")]
     [Trait("Requirement", "FEAT-02-004")]
@@ -155,6 +157,58 @@ public sealed class CustomizationTests
             .Replace("dotnet_diagnostic", "DOTNET_DIAGNOSTIC", StringComparison.Ordinal));
         Assert.Equal(0, RepositoryValidator.Run(repo.Root));
         Assert.Equal(0, RepositoryUpdater.Run(repo.Root, new(Check: true)));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-004")]
+    public void Editorconfig_with_a_utf8_bom_is_valid_and_preserved()
+    {
+        using var repo = new CustomizationRepository();
+        repo.Init();
+        var path = repo.File(".editorconfig");
+        File.WriteAllText(path, "\uFEFF" + File.ReadAllText(path), new UTF8Encoding(false));
+        var before = repo.Snapshot();
+        Assert.Equal(0, RepositoryValidator.Run(repo.Root));
+        Assert.Equal(0, RepositoryUpdater.Run(repo.Root, new(Check: true)));
+        Assert.Equal(0, RepositoryUpdater.Run(repo.Root, new()));
+        Assert.Equal(before, repo.Snapshot());
+    }
+
+    [Theory]
+    [InlineData("MGTEST001", "none")]
+    [InlineData("MGLOG001", "warning")]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-004")]
+    public void A_utf8_bom_cannot_hide_a_first_line_diagnostic_reduction(string diagnostic, string severity)
+    {
+        using var repo = new CustomizationRepository();
+        repo.Init();
+        File.WriteAllText(repo.File(".globalconfig"),
+            $"\uFEFFdotnet_diagnostic.{diagnostic}.severity = {severity}\nis_global = true\n", new UTF8Encoding(false));
+        var before = repo.Snapshot();
+        Assert.Throws<InvalidDataException>(() => RepositoryValidator.Run(repo.Root));
+        Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(repo.Root, new()));
+        Assert.Equal(before, repo.Snapshot());
+    }
+
+    [Theory]
+    [InlineData("end_of_line = lf", "end_of_line = crlf")]
+    [InlineData("charset = utf-8", "charset = utf-8-bom")]
+    [InlineData("insert_final_newline = true", "insert_final_newline = false")]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-004")]
+    public void Formatting_defaults_can_be_customized_without_weakening_governance(string setting, string replacement)
+    {
+        using var repo = new CustomizationRepository();
+        repo.Init();
+        var path = repo.File(".editorconfig");
+        File.WriteAllText(path, File.ReadAllText(path).Replace(setting, replacement, StringComparison.Ordinal));
+        var before = repo.Snapshot();
+        Assert.Equal(0, RepositoryValidator.Run(repo.Root));
+        Assert.Equal(0, RepositoryUpdater.Run(repo.Root, new(Check: true)));
+        Assert.Equal(0, RepositoryUpdater.Run(repo.Root, new()));
+        Assert.Equal(before, repo.Snapshot());
     }
 
     [Theory]

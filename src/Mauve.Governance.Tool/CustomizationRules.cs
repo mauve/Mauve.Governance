@@ -51,7 +51,8 @@ internal static class CustomizationRules
         if (path == ".editorconfig")
         {
             var actual = Settings(content);
-            var required = Settings(upstream);
+            var required = Settings(upstream)
+                .Where(pair => pair.Key == ("", "root") || IsGovernanceSeverity(pair.Key.Property));
             if (required.Any(pair => !actual.TryGetValue(pair.Key, out var value) ||
                 !value.Equals(pair.Value, StringComparison.OrdinalIgnoreCase)))
             {
@@ -74,7 +75,7 @@ internal static class CustomizationRules
     {
         var result = new Dictionary<(string Section, string Property), string>();
         var section = "";
-        foreach (var raw in content.Split('\n'))
+        foreach (var raw in ConfigurationLines(content))
         {
             var line = raw.Trim();
             if (line.Length == 0 || line[0] is '#' or ';')
@@ -97,7 +98,7 @@ internal static class CustomizationRules
 
     internal static void ValidateConfiguration(string path, string content)
     {
-        foreach (var raw in content.Split('\n'))
+        foreach (var raw in ConfigurationLines(content))
         {
             var line = raw.Trim();
             if (line.Length == 0 || line[0] is '#' or ';')
@@ -111,17 +112,20 @@ internal static class CustomizationRules
             }
             var key = parts[0];
             var value = parts[1];
-            if (key.EndsWith(".severity", StringComparison.OrdinalIgnoreCase) &&
-                (key.StartsWith("dotnet_diagnostic.MGTEST", StringComparison.OrdinalIgnoreCase) ||
-                 key.StartsWith("dotnet_diagnostic.MGLOG", StringComparison.OrdinalIgnoreCase)))
+            if (IsGovernanceSeverity(key) && !value.Equals("error", StringComparison.OrdinalIgnoreCase))
             {
-                if (!value.Equals("error", StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new InvalidDataException($"'{path}' weakens required Governance diagnostic severity: {key}.");
-                }
+                throw new InvalidDataException($"'{path}' weakens required Governance diagnostic severity: {key}.");
             }
         }
     }
+
+    private static string[] ConfigurationLines(string content) =>
+        (content.StartsWith('\uFEFF') ? content[1..] : content).Split('\n');
+
+    private static bool IsGovernanceSeverity(string property) =>
+        property.EndsWith(".severity", StringComparison.OrdinalIgnoreCase) &&
+        (property.StartsWith("dotnet_diagnostic.MGTEST", StringComparison.OrdinalIgnoreCase) ||
+         property.StartsWith("dotnet_diagnostic.MGLOG", StringComparison.OrdinalIgnoreCase));
 
     internal static void ValidateCompanions(string root)
     {

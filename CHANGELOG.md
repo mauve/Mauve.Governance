@@ -25,6 +25,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Accept UTF-8 BOMs in configuration parsing without changing stored text or
+  allowing hidden diagnostic reductions; permit ordinary formatting customization
+  while retaining root and required Governance severity checks.
+- Require the trusted target-release Tool and catalog throughout agent-supported
+  conflict resolution rather than restoring the unchanged old Tool pin.
 - Bootstrap hosted updates with a verified released Tool before schema migration;
   document the one-time transition for older hosted workflows.
 - Reject linked update roots, preserve EditorConfig glob case and bind update
