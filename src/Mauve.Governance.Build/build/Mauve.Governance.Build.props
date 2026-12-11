@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <MauveGovernanceReleaseNotesEnabled Condition="'$(MauveGovernanceReleaseNotesEnabled)' == ''">true</MauveGovernanceReleaseNotesEnabled>
+    <MauveGovernanceReleaseNotesCount Condition="'$(MauveGovernanceReleaseNotesCount)' == ''">-1</MauveGovernanceReleaseNotesCount>
+    <MauveGovernanceChangelogPath Condition="'$(MauveGovernanceChangelogPath)' == ''">$(MSBuildProjectDirectory)/CHANGELOG.md</MauveGovernanceChangelogPath>
+  </PropertyGroup>
+</Project>

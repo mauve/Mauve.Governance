@@ -8,6 +8,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Add a reusable MSBuild build asset that derives package release notes from the
+  current `CHANGELOG.md` section with a same-minor default and a configurable
+  release-window count.
 - Refresh release and local-consumer guidance for Tool 0.19.0 and Templates
   0.29.0, and align the Templates dependency lock.
 

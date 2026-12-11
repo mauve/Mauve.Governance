@@ -10,7 +10,6 @@
     <RepositoryUrl>https://github.com/mauve/Mauve.Governance</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>https://github.com/mauve/Mauve.Governance/blob/main/CHANGELOG.md</PackageReleaseNotes>
     <PackageTags>governance;repository;testing</PackageTags>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>

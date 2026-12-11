@@ -1,0 +1,14 @@
+<Project>
+  <UsingTask TaskName="Mauve.Governance.Build.ChangelogReleaseNotesTask"
+             AssemblyFile="$(MSBuildThisFileDirectory)..\lib\net11.0\Mauve.Governance.Build.dll" />
+
+  <Target Name="SetPackageReleaseNotes"
+          BeforeTargets="GenerateNuspec;GeneratePackageOnBuild"
+          Condition="'$(MauveGovernanceReleaseNotesEnabled)' == 'true' and '$(PackageReleaseNotes)' == ''">
+    <ChangelogReleaseNotesTask ChangelogFile="$(MauveGovernanceChangelogPath)"
+                               PackageVersion="$(Version)"
+                               ReleaseCount="$(MauveGovernanceReleaseNotesCount)">
+      <Output TaskParameter="ReleaseNotes" PropertyName="PackageReleaseNotes" />
+    </ChangelogReleaseNotesTask>
+  </Target>
+</Project>
