@@ -42,21 +42,26 @@ public static partial class ChangelogReleaseNotes
                 $"The package version '{packageVersion}' does not match a changelog heading in '{fullPath}'.");
         }
 
-        var selected = releaseCount < 0
-            ? SelectSameMinorEntries(entries, currentVersion)
-            : SelectWindow(entries, currentVersion, releaseCount);
-
-        if (selected.Count == 0)
-        {
-            throw new InvalidOperationException(
-                $"No release notes were available for '{packageVersion}' in '{fullPath}'.");
-        }
-
         var currentSection = matching[0];
         if (string.IsNullOrWhiteSpace(currentSection.Body))
         {
             throw new InvalidOperationException(
                 $"The changelog section for '{packageVersion}' is empty in '{fullPath}'.");
+        }
+
+        var available = entries
+            .Where(entry => entry.Version.CompareTo(currentVersion) <= 0)
+            .OrderByDescending(entry => entry.Version)
+            .ToList();
+
+        var selected = releaseCount < 0
+            ? SelectSameMinorEntries(available, currentVersion)
+            : SelectWindow(available, currentVersion, releaseCount);
+
+        if (selected.Count == 0)
+        {
+            throw new InvalidOperationException(
+                $"No release notes were available for '{packageVersion}' in '{fullPath}'.");
         }
 
         var selectedBodies = selected
@@ -99,8 +104,7 @@ public static partial class ChangelogReleaseNotes
     {
         var sameMinor = entries
             .Where(entry => entry.Version.Major == version.Major &&
-                entry.Version.Minor == version.Minor &&
-                entry.Version.CompareTo(version) <= 0)
+                entry.Version.Minor == version.Minor)
             .OrderByDescending(entry => entry.Version)
             .ToList();
 
@@ -116,8 +120,7 @@ public static partial class ChangelogReleaseNotes
     {
         var versionsInWindow = entries
             .Where(entry => entry.Version.Major == version.Major &&
-                entry.Version.Minor == version.Minor &&
-                entry.Version.CompareTo(version) <= 0)
+                entry.Version.Minor == version.Minor)
             .OrderByDescending(entry => entry.Version)
             .Take(releaseCount)
             .ToList();
@@ -155,6 +158,10 @@ public static partial class ChangelogReleaseNotes
         {
             prerelease = value[(separator + 1)..];
             value = value[..separator];
+            if (string.IsNullOrWhiteSpace(prerelease))
+            {
+                return false;
+            }
         }
 
         if (string.IsNullOrWhiteSpace(value))

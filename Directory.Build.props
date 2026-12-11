@@ -16,6 +16,9 @@
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <MauveGovernanceReleaseNotesEnabled Condition="'$(MauveGovernanceReleaseNotesEnabled)' == ''">true</MauveGovernanceReleaseNotesEnabled>
+    <MauveGovernanceChangelogPath Condition="'$(MauveGovernanceChangelogPath)' == ''">$(MSBuildThisFileDirectory)CHANGELOG.md</MauveGovernanceChangelogPath>
+    <MauveGovernanceReleaseNotesCount Condition="'$(MauveGovernanceReleaseNotesCount)' == ''">-1</MauveGovernanceReleaseNotesCount>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>

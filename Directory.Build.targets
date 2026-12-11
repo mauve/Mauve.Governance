@@ -1,4 +1,24 @@
 <Project>
+  <PropertyGroup Condition="'$(IsPackable)' == 'true' and '$(MSBuildProjectName)' != 'Mauve.Governance.Build' and '$(PackageReleaseNotes)' == ''">
+    <MauveGovernanceReleaseNotesEnabled Condition="'$(MauveGovernanceReleaseNotesEnabled)' == ''">true</MauveGovernanceReleaseNotesEnabled>
+    <MauveGovernanceChangelogPath Condition="'$(MauveGovernanceChangelogPath)' == '' and Exists('$(MSBuildThisFileDirectory)CHANGELOG.md')">$(MSBuildThisFileDirectory)CHANGELOG.md</MauveGovernanceChangelogPath>
+    <MauveGovernanceReleaseNotesCount Condition="'$(MauveGovernanceReleaseNotesCount)' == ''">-1</MauveGovernanceReleaseNotesCount>
+  </PropertyGroup>
+
+  <UsingTask TaskName="Mauve.Governance.Build.ChangelogReleaseNotesTask"
+             AssemblyFile="$(MSBuildThisFileDirectory)src/Mauve.Governance.Build/bin/$(Configuration)/net11.0/Mauve.Governance.Build.dll"
+             Condition="Exists('$(MSBuildThisFileDirectory)src/Mauve.Governance.Build/bin/$(Configuration)/net11.0/Mauve.Governance.Build.dll') and '$(IsPackable)' == 'true' and '$(MSBuildProjectName)' != 'Mauve.Governance.Build' and '$(PackageReleaseNotes)' == ''" />
+
+  <Target Name="SetPackageReleaseNotes"
+          BeforeTargets="GenerateNuspec;GeneratePackageOnBuild"
+          Condition="'$(IsPackable)' == 'true' and '$(MSBuildProjectName)' != 'Mauve.Governance.Build' and '$(MauveGovernanceReleaseNotesEnabled)' == 'true' and '$(PackageReleaseNotes)' == ''">
+    <ChangelogReleaseNotesTask ChangelogFile="$(MauveGovernanceChangelogPath)"
+                               PackageVersion="$(PackageVersion)"
+                               ReleaseCount="$(MauveGovernanceReleaseNotesCount)">
+      <Output TaskParameter="ReleaseNotes" PropertyName="PackageReleaseNotes" />
+    </ChangelogReleaseNotesTask>
+  </Target>
+
   <ItemGroup Condition="'$(IsPackable)' == 'true'">
     <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/"
           Condition="!Exists('$(MSBuildProjectDirectory)/README.md')" />
