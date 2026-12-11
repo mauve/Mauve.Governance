@@ -13,22 +13,29 @@ namespace Mauve.Governance.TestResults.Tests;
 public sealed class TemplateCatalogTests
 {
     [Theory]
-    [InlineData("0.22.0", true)]
-    [InlineData("0.2.0", false)]
+    [InlineData("0.30.0", "core", true)]
+    [InlineData("0.30.0", "core-requirements", true)]
+    [InlineData("0.29.0", "core", true)]
+    [InlineData("0.29.0", "core-requirements", true)]
+    [InlineData("0.22.0", "core", true)]
+    [InlineData("0.2.0", "core", false)]
     [Trait("Feature", "FEAT-02")]
     [Trait("Requirement", "FEAT-02-001")]
-    public void Historical_checkout_ownership_can_exclude_only_the_tool_manifest(string version, bool hasToolManifest)
+    public void Historical_checkout_ownership_can_exclude_only_the_tool_manifest(
+        string version, string profile, bool hasToolManifest)
     {
         var previous = BundleCatalog.History.Single(bundle => bundle.Version == version);
+        var mergePaths = previous.MergePaths.ToHashSet(StringComparer.Ordinal);
         var files = previous.Hashes
             .Where(pair => pair.Key != RepositoryBundle.ToolManifestPath)
-            .Select(pair => new OwnedFile(pair.Key, pair.Value)).ToArray();
+            .Select(pair => new OwnedFile(pair.Key, pair.Value,
+                mergePaths.Contains(pair.Key) ? CustomizationRules.BasePath(pair.Key) : null)).ToArray();
         if (!hasToolManifest)
         {
             files = files.Skip(1).ToArray();
         }
         var manifest = new OwnershipManifest(previous.SchemaVersion, previous.Version,
-            files, "core", previous.ToolVersion, "checkout");
+            files, profile, previous.ToolVersion, "checkout");
         if (hasToolManifest)
         {
             RepositoryBundle.ValidateOwnership(manifest);

@@ -12,6 +12,9 @@ public sealed class RequirementDiscoverer : ITraitDiscoverer
     public IEnumerable<KeyValuePair<string, string>> GetTraits(IAttributeInfo traitAttribute)
     {
         var values = traitAttribute.GetConstructorArguments();
-        yield return new KeyValuePair<string, string>(Metadata.Requirement, values.FirstOrDefault()?.ToString() ?? "");
+        var feature = values.FirstOrDefault()?.ToString();
+        var requirement = values.Skip(1).FirstOrDefault()?.ToString();
+        var value = requirement is null ? feature ?? "" : feature + "|" + requirement;
+        yield return new KeyValuePair<string, string>(Metadata.Requirement, value);
     }
 }

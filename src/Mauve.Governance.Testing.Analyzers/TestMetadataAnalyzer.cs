@@ -86,7 +86,7 @@ public sealed class TestMetadataAnalyzer : DiagnosticAnalyzer
         }
         else
         {
-            if (featureValues.Count != 1)
+            if (featureValues.Count != featureValues.Distinct(StringComparer.Ordinal).Count())
             {
                 context.ReportDiagnostic(Diagnostic.Create(ConflictingMetadata, location, method.Name, "Feature"));
             }
@@ -97,21 +97,47 @@ public sealed class TestMetadataAnalyzer : DiagnosticAnalyzer
             }
         }
 
-        var owner = featureValues.Count == 1 && ValidId(featureValues[0], "FEAT-")
-            ? featureValues[0] : null;
+        var owners = new HashSet<string>(featureValues.Where(feature => ValidId(feature, "FEAT-")),
+            StringComparer.Ordinal);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var requirement in requirementValues)
         {
-            if (!seen.Add(requirement))
+            var separator = requirement.IndexOf('|');
+            string owner;
+            string id;
+            if (separator >= 0)
             {
-                context.ReportDiagnostic(Diagnostic.Create(ConflictingMetadata, location, method.Name, "Requirement"));
+                owner = requirement.Substring(0, separator);
+                id = requirement.Substring(separator + 1);
+                if (requirement.IndexOf('|', separator + 1) >= 0 || !owners.Contains(owner))
+                {
+                    context.ReportDiagnostic(Diagnostic.Create(InvalidRequirement, location, requirement));
+                    continue;
+                }
             }
-            if (!ValidId(requirement, "FEAT-") ||
-                requirement.IndexOf('-', 5) < 6 ||
-                owner != null && (!requirement.StartsWith(owner + "-", StringComparison.Ordinal) ||
-                    !ValidId(requirement.Substring(owner.Length + 1), "")))
+            else
+            {
+                var matchingOwners = owners.Where(feature =>
+                    requirement.StartsWith(feature + "-", StringComparison.Ordinal)).ToArray();
+                if (matchingOwners.Length != 1)
+                {
+                    context.ReportDiagnostic(Diagnostic.Create(InvalidRequirement, location, requirement));
+                    continue;
+                }
+                owner = matchingOwners[0];
+                id = requirement;
+            }
+
+            var validRequirement = separator < 0
+                ? ValidId(id, owner + "-")
+                : ValidId(id, "");
+            if (!ValidId(owner, "FEAT-") || !validRequirement)
             {
                 context.ReportDiagnostic(Diagnostic.Create(InvalidRequirement, location, requirement));
+            }
+            if (!seen.Add(owner + "\0" + id))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(ConflictingMetadata, location, method.Name, "Requirement"));
             }
         }
         seen.Clear();
@@ -159,10 +185,13 @@ public sealed class TestMetadataAnalyzer : DiagnosticAnalyzer
         value = "";
         var type = attribute.AttributeClass;
         if (type != null && IsGovernanceWrapper(type, out key) &&
-            attribute.ConstructorArguments.Length == 1 &&
-            attribute.ConstructorArguments[0].Kind == TypedConstantKind.Primitive)
+            attribute.ConstructorArguments.Length is 1 or 2 &&
+            attribute.ConstructorArguments.All(argument => argument.Kind == TypedConstantKind.Primitive))
         {
-            value = attribute.ConstructorArguments[0].Value as string ?? "";
+            value = attribute.ConstructorArguments.Length == 2 && key == "Requirement"
+                ? (attribute.ConstructorArguments[0].Value as string ?? "") + "|" +
+                  (attribute.ConstructorArguments[1].Value as string ?? "")
+                : attribute.ConstructorArguments[0].Value as string ?? "";
             return true;
         }
 

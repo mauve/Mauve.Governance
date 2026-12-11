@@ -23,7 +23,7 @@ public sealed class MetadataTests
     [Fact]
     [Feature("FEAT-Payments")]
     [Requirement("FEAT-Payments-03")]
-    [Requirement("FEAT-Payments-04")]
+    [Requirement("FEAT-Payments", "FEAT-Payments-04")]
     [ValidationTarget("portable")]
 #if GOVERNANCE_TARGET_FIXTURE
     [ValidationTarget("dotnet11")]

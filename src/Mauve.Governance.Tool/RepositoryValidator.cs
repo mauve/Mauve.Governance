@@ -39,6 +39,7 @@ internal static class RepositoryValidator
         var applicability = Mauve.Governance.Requirements.RequirementDocuments.GetTargetApplicability(
             state.Root, targets.Select(target => target.Id),
             options.StrictPlanned);
+        var requirementInventory = Mauve.Governance.Requirements.RequirementDocuments.GetRequirementInventory(state.Root);
         var featureSummaries = RequirementDocuments.SummarizeFeatures(state.Root, options.StrictPlanned);
         var traceability = TraceabilityGenerator.GenerateFromDirectory(state.Root,
             parseConfiguration: options.ParseOptions);
@@ -49,8 +50,10 @@ internal static class RepositoryValidator
                 $"{diagnostic.Code}: {diagnostic.Path}:{diagnostic.Line}: {diagnostic.Message}");
         }
         var targetIds = targets.Select(target => target.Id).ToHashSet(StringComparer.Ordinal);
-        ValidateTestTargets(traceability, applicability, targetIds);
-        var sourceLinks = SourceLinks(traceability, applicability, targetIds);
+        if (featureSummaries.Active.Count + featureSummaries.Planned.Count != 0)
+            ValidateTestLinks(traceability, requirementInventory, featureSummaries);
+        ValidateTestTargets(traceability, applicability, targetIds, requirementInventory, featureSummaries);
+        var sourceLinks = SourceLinks(traceability, applicability, targetIds, requirementInventory);
         var gaps = ValidationGaps.Validate(state.Root, applicability, sourceLinks);
         WriteReport(state, featureSummaries, targets, applicability, gaps, options.StrictPlanned);
         return 0;
@@ -131,14 +134,22 @@ internal static class RepositoryValidator
     };
 
     internal static void ValidateTestTargets(TraceabilityReport traceability, TargetApplicability applicability,
-        IReadOnlySet<string> targetIds)
+        IReadOnlySet<string> targetIds,
+        IReadOnlyDictionary<string, RequirementDefinition>? inventory = null,
+        RequirementFeatureSummaries? featureSummaries = null)
     {
         foreach (var test in traceability.Tests.Where(test => test.ValidationTargets.Count != 0))
         {
-            if (test.ValidationTargets.Any(target => !targetIds.Contains(target)) ||
-                applicability.Features.Count != 0 &&
-                (test.Feature is null || !applicability.Features.TryGetValue(test.Feature, out var applicable) ||
-                 test.ValidationTargets.Any(target => !applicable.Contains(target))))
+            var activeFeatures = TestFeatures(test)
+                .Where(feature => featureSummaries is not null
+                    ? featureSummaries.Active.Any(definition => definition.FeatureId == feature)
+                    : inventory is null || inventory.Values.Any(definition =>
+                        definition.FeatureId == feature && !definition.IsPlanned))
+                .ToArray();
+            var inapplicable = activeFeatures.Any(feature =>
+                !applicability.Features.TryGetValue(feature, out var applicable) ||
+                test.ValidationTargets.Any(target => !applicable.Contains(target)));
+            if (test.ValidationTargets.Any(target => !targetIds.Contains(target)) || inapplicable)
             {
                 throw new InvalidDataException($"Test {test.Id} has unknown or inapplicable validation targets.");
             }
@@ -146,12 +157,65 @@ internal static class RepositoryValidator
     }
 
     internal static IEnumerable<(string RequirementId, string Target)> SourceLinks(
-        TraceabilityReport traceability, TargetApplicability applicability, IReadOnlySet<string> targetIds) =>
-        traceability.Tests.SelectMany(test =>
+        TraceabilityReport traceability, TargetApplicability applicability, IReadOnlySet<string> targetIds,
+        IReadOnlyDictionary<string, RequirementDefinition>? inventory = null) =>
+        traceability.Tests.SelectMany(test => TestLinks(test)
+            .Where(link => inventory is null || inventory.TryGetValue(link.Requirement, out var definition) &&
+                !definition.IsPlanned && definition.FeatureId == link.Feature)
+            .SelectMany(link =>
         {
-            var applicable = test.Feature is not null && applicability.Features.TryGetValue(test.Feature, out var featureTargets)
-                ? featureTargets : targetIds;
+            var applicable = applicability.Requirements.TryGetValue(link.Requirement, out var requirementTargets)
+                ? requirementTargets
+                : inventory is null && link.Feature is not null &&
+                  applicability.Features.TryGetValue(link.Feature, out var featureTargets)
+                    ? featureTargets : targetIds;
             IEnumerable<string> testTargets = test.ValidationTargets.Count == 0 ? applicable : test.ValidationTargets;
-            return test.Requirements.SelectMany(requirement => testTargets.Select(target => (requirement, target)));
-        });
+            return testTargets.Select(target => (link.Requirement, target));
+        }));
+
+    internal static void ValidateTestLinks(TraceabilityReport traceability,
+        IReadOnlyDictionary<string, RequirementDefinition> inventory,
+        RequirementFeatureSummaries? featureSummaries = null)
+    {
+        var knownFeatures = featureSummaries is null
+            ? inventory.Values.Select(definition => definition.FeatureId).ToHashSet(StringComparer.Ordinal)
+            : featureSummaries.Active.Concat(featureSummaries.Planned)
+                .Select(definition => definition.FeatureId).ToHashSet(StringComparer.Ordinal);
+        foreach (var test in traceability.Tests)
+        {
+            foreach (var feature in TestFeatures(test))
+            {
+                if (!knownFeatures.Contains(feature))
+                {
+                    throw new InvalidDataException(
+                        $"Test {test.Id} declares unknown feature '{feature}' at {test.Path}:{test.Line}.");
+                }
+            }
+            foreach (var link in TestLinks(test))
+            {
+                if (!inventory.TryGetValue(link.Requirement, out var definition))
+                {
+                    throw new InvalidDataException(
+                        $"Test {test.Id} links unknown requirement '{link.Requirement}' at {test.Path}:{test.Line}.");
+                }
+                if (definition.FeatureId != link.Feature)
+                {
+                    throw new InvalidDataException(
+                        $"Test {test.Id} links requirement '{link.Requirement}' to feature '{link.Feature}', " +
+                        $"but {test.Path}:{test.Line} documents it under '{definition.FeatureId}'.");
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<string> TestFeatures(TraceabilityTest test) =>
+        test.Features.Count == 0
+            ? test.Feature is null ? [] : [test.Feature]
+            : test.Features;
+
+    private static IEnumerable<TraceabilityRequirementLink> TestLinks(TraceabilityTest test) =>
+        test.RequirementLinks.Count == 0
+            ? test.Feature is null ? [] : test.Requirements.Select(requirement =>
+                new TraceabilityRequirementLink(test.Feature, requirement))
+            : test.RequirementLinks;
 }

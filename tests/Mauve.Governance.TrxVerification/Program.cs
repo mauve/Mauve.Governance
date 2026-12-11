@@ -48,7 +48,9 @@ foreach (var (index, framework) in new[] { "MSTest", "XunitV2", "NUnit", "XunitV
             throw new InvalidDataException($"Unexpected {framework} runner identity for {method}.");
         }
     }
-    Check(run, "NativeMetadataIsDiscoverable", ["FEAT-Payments-01"], ["dotnet11", "portable"]);
+    Check(run, "NativeMetadataIsDiscoverable",
+        index == 0 ? ["FEAT-Payments-01", "FEAT-Payments-04"] : ["FEAT-Payments-01"],
+        ["dotnet11", "portable"]);
     Check(run, "ParameterizedMetadataIsDiscoverable", ["FEAT-Payments-02"], []);
     if (index != 0)
     {
@@ -64,6 +66,9 @@ static void Check(ImportedRun run, string name, string[] requirements, string[] 
     var test = run.Tests.Single(test => test.Name.Contains(name, StringComparison.Ordinal));
     if (test.Feature != "FEAT-Payments" || test.Outcome != "Passed" ||
         !test.Requirements.SequenceEqual(requirements) ||
+        test.RequirementLinks is null ||
+        !test.RequirementLinks.SequenceEqual(requirements.Select(requirement =>
+            new EvidenceRequirementLink("FEAT-Payments", requirement))) ||
         test.ValidationTargets is null || !test.ValidationTargets.SequenceEqual(targets))
     {
         throw new InvalidDataException($"Incomplete runner metadata for {name}.");

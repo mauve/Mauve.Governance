@@ -74,6 +74,9 @@ Repositories using `docs/Requirements/` MUST keep active features separate
 from `Planned/` drafts. Active documents MUST have ordered sections and
 requirement acceptance/security lines. Planned requirements MUST have a
 distinct ID and an explicit PLANNED marker; they are not passing evidence.
+Metrics declarations MUST distinguish instrument names from tags and
+descriptions, accept multiline values, and identify duplicate instruments
+with their source locations.
 The lifecycle validator MUST be available as a reusable library independent
 of the CLI. Markdown inside code blocks MUST NOT supply section headings
 or required evidence fields.
@@ -81,9 +84,10 @@ Enrollment MUST scaffold an editable `docs/Requirements/FEATURE_TEMPLATE.md`
 starter when absent and MUST preserve consumer edits on updates.
 
 **Acceptance:** validator tests reject duplicate active/planned IDs, missing
-Security lines and missing planned status; repository setup tests verify the
-feature starter is scaffolded without becoming manifest-owned and survives
-updates.
+Security lines and missing planned status; metrics tests cover inline and
+multiline declarations, tags, duplicates and source locations. Repository
+setup tests verify the feature starter is scaffolded without becoming
+manifest-owned and survives updates.
 
 **Security:** unverified designs cannot appear as implemented coverage.
 

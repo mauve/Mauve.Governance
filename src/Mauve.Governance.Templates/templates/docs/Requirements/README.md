@@ -31,10 +31,12 @@ each between `Requirements` and `Metrics Impact`; no other extra sections are
 accepted. A minimal skeleton: `# FEAT-<id>: <title>`, then `## Status`
 (**PLANNED** for drafts), `## Capability`, `## Context`, `## Requirements`
 (with `### FEAT-<id>-<n> - <title>` plus **Security:** and **Acceptance:**
-lines), `## Metrics Impact` (with an `**Instruments:**` line: `none - <reason>`
-or backticked names plus Emission points, Tags, Privacy, Dashboards and Tests
-labels; optional `**Diagnostics:**` lines list backticked codes, and names
-and codes must be unique across documents), `## Verification`, `## Diagrams`.
+lines), `## Metrics Impact` (with `**Instruments:** none - <reason>` or a
+top-level list of backticked instrument names, followed by Emission points,
+Tags, Privacy, Dashboards and Tests labels; keep tags and descriptions outside
+the instrument list. Values may span paragraphs or lists until the next metric
+label. Optional `**Diagnostics:**` lines list backticked codes, and names and
+codes must be unique across documents), `## Verification`, `## Diagrams`.
 Start new documents from the editable
 [`FEATURE_TEMPLATE.md`](FEATURE_TEMPLATE.md) scaffold. It is created when
 missing and is never replaced by a Governance update.

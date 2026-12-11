@@ -18,9 +18,12 @@ build-output and version-control directories. It does not build projects,
 load assemblies, or invoke a test runner.
 
 The command fails on invalid or ambiguous annotations rather than writing a
-partial index. A successful index contains test identities, source paths,
-framework information, feature and requirement IDs, validation targets, and
-supported static test-case descriptions. It does not include line numbers.
+partial index. A successful schema-2 index contains test identities, source paths, framework
+information, declared features, feature/requirement link pairs, validation
+targets, and supported static test-case descriptions. The `features` and
+`requirementLinks` arrays augment the legacy `feature` and `requirements`
+fields; consumers should use the paired links when present. It does not include
+line numbers.
 
 To compare the generated index with an existing file without changing it,
 use `--check`:
@@ -60,11 +63,14 @@ fill missing metadata from this index. See
 
 ## Use with requirements
 
-`governance repo validate` checks declared source methods against active
-requirements and the repository's editable validation ledger. An active
-requirement without a C# source link needs an allowed repository-local
-alternative procedure or a valid waiver. A declaration is not a test result;
-use an evidence report or matrix to review actual outcomes.
+`governance repo validate` checks declared feature/requirement pairs against
+known active and planned requirements and the repository's editable validation
+ledger. Planned links remain visible in the source index but do not satisfy
+active requirement coverage. Unknown IDs and pairs that disagree with the
+documented owner fail with the source test location. An active requirement
+without a C# source link needs an allowed repository-local alternative
+procedure or a valid waiver. A declaration is not a test result; use an
+evidence report or matrix to review actual outcomes.
 
 The index can be generated during review or kept as a CI artifact. Commit it
 only if your repository has a reason to maintain a checked-in snapshot.

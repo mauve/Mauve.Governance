@@ -12,30 +12,34 @@ separate work.
 
 ## Capability
 
-Identify one owning feature and matching requirement IDs on test methods
-without replacing native test discovery, and enumerate declared tests in a
-deterministic source-only index without pretending they ran.
+Identify one or more owning features and their requirement links on test
+methods without replacing native test discovery, and enumerate declared tests
+in a deterministic source-only index without pretending they ran.
 
 ## Context
 
 MSTest, xUnit v2, xUnit v3 and NUnit expose different attribute APIs. Their
 native annotations and verified convenience forms share one metadata
 vocabulary. A static index is a planning/traceability aid, not run evidence.
-Project-scoped parsing uses declared language versions, target frameworks and
-preprocessor constants when they are statically resolvable; explicit CLI
-overrides support loose sources and exceptional consumers.
+Project-scoped parsing uses declared language versions, target frameworks,
+preprocessor constants and supported package-generated test-framework usings
+when they are statically resolvable; explicit CLI overrides support loose
+sources and exceptional consumers.
 
 ## Requirements
 
 ### FEAT-03-001 - Portable test metadata analysis
 
-Native and supported convenience annotations MUST identify one owning
-feature and zero or more distinct, matching requirement IDs per test
-method. Missing, invalid, duplicate and cross-feature metadata MUST be
-diagnosed when the analyzer is enabled.
+Native and supported convenience annotations MUST identify one or more
+distinct owning features and zero or more distinct requirement links per test
+method. A link MUST identify its feature either in a
+`feature-id|requirement-id` value or through the unique declared feature
+prefix used by legacy metadata. Its owner MUST be one of the method's
+declared features. Missing, invalid, duplicate, undeclared-owner and
+cross-feature metadata MUST be diagnosed when the analyzer is enabled.
 
-**Acceptance:** analyzer fixtures cover all four frameworks, valid native
-and convenience attributes, parameterized tests, and negative cases.
+**Acceptance:** analyzer fixtures cover all four frameworks, repeated feature
+metadata, both requirement forms, parameterized tests, and negative cases.
 
 **Security:** source metadata MUST NOT be interpreted as successful
 execution, and suppression of a failing diagnostic is not a repair.
@@ -43,20 +47,24 @@ execution, and suppression of a failing diagnostic is not a repair.
 ### FEAT-03-002 - Deterministic source-only index
 
 The generator MUST read source without loading assemblies, emit a stable
-versioned JSON index and fail on ambiguous source metadata. The index
-MUST distinguish static case descriptors from actual discovered or
-executed cases. Both consumer profiles MUST generate the index in enabled CI or the
-local-only validation procedure
-without requiring a committed copy. The required declaration gate MUST
-compare active requirement IDs with the editable ledger and source links,
-requiring a validated repository-local alternative or approved waiver
-when a requirement has no C# source link. Missing-only methods cannot
-satisfy the gate.
+versioned JSON index and fail on ambiguous source metadata. The index MUST
+retain all declared features and explicit feature/requirement pairs and
+distinguish static case descriptors from actual discovered or executed cases.
+The project scanner MUST recognize supported unconditional MSTest package
+references that supply its global using and fail rather than guess for
+conditional or modified imports. Both consumer profiles MUST generate the
+index in enabled CI or the local-only validation procedure without requiring
+a committed copy. The required declaration gate MUST compare active
+requirement IDs with the editable ledger and source links, requiring a
+validated repository-local alternative or approved waiver when a requirement
+has no C# source link. Known planned links remain source traceability only;
+they MUST NOT satisfy the active declaration gate. Missing-only methods
+cannot satisfy the gate.
 
 **Acceptance:** focused tests cover native and convenience forms,
-parameterized/dynamic descriptors, duplicate identities, invalid
-metadata, deterministic output, bounded source traversal, active versus
-planned requirement inventory, missing declarations, alternative
+multi-feature links, parameterized/dynamic descriptors, duplicate identities,
+invalid metadata, generated MSTest imports, deterministic output, bounded
+source traversal, active versus planned requirement inventory, missing declarations, alternative
 procedures and expired waivers. CI uploads the index and a PR
 base/head declaration delta as source-only review artifacts. Diff tests cover
 added, removed and changed declarations, unchanged indexes and invalid input.
@@ -72,7 +80,10 @@ runner or claim that an unobserved scenario passed.
 
 MSTest, xUnit v2/v3 and NUnit test runs MUST produce TRX containing
 runner-provided Feature and Requirement metadata for native annotations
-and convenience attributes where supported. The MSTest, NUnit and xUnit v3
+and convenience attributes where supported. Requirement metadata MUST
+preserve the explicit feature/requirement pair as one runner value; feature
+metadata MAY repeat for a test covering more than one feature. The MSTest,
+NUnit and xUnit v3
 adapter packages and the Governance TRX logger MUST provide `net10.0` and
 `net11.0` assets; the xUnit v2 adapter remains `netstandard2.0`. Missing
 metadata MUST fail TRX extraction, rather than being supplied from a source

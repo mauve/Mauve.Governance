@@ -31,6 +31,13 @@ public static class RequirementDocuments
     public static IReadOnlySet<string> GetActiveRequirementIds(string root)
         => ValidateCore(root, strictPlanned: false, new Counts());
 
+    public static IReadOnlyDictionary<string, RequirementDefinition> GetRequirementInventory(string root)
+    {
+        var counts = new Counts();
+        ValidateCore(root, strictPlanned: false, counts);
+        return counts.RequirementDefinitions;
+    }
+
     public static RequirementSummary Summarize(string root, bool strictPlanned = false)
     {
         var counts = new Counts();
@@ -77,12 +84,17 @@ public static class RequirementDocuments
     private static readonly string[] MetricLabels =
         ["Instruments", "Emission points", "Tags", "Privacy", "Dashboards", "Tests"];
 
+    private sealed record DeclarationOrigin(string Path, int Line);
+    private sealed record MetricValue(string Label, string Value, int Line);
+
     private sealed class Counts
     {
-        public readonly HashSet<string> Declared = new(StringComparer.Ordinal);
+        public readonly Dictionary<string, DeclarationOrigin> Declared = new(StringComparer.Ordinal);
         public readonly Dictionary<string, IReadOnlySet<string>> FeatureTargets = new(StringComparer.Ordinal);
         public readonly Dictionary<string, IReadOnlySet<string>> RequirementTargets = new(StringComparer.Ordinal);
         public readonly Dictionary<string, string> RequirementFeatures = new(StringComparer.Ordinal);
+        public readonly Dictionary<string, RequirementDefinition> RequirementDefinitions =
+            new(StringComparer.Ordinal);
         public readonly Dictionary<string, int> ActiveFeatures = new(StringComparer.Ordinal);
         public readonly Dictionary<string, int> PlannedFeatures = new(StringComparer.Ordinal);
         public readonly Dictionary<string, string?> ActiveTitles = new(StringComparer.Ordinal);
@@ -247,7 +259,7 @@ public static class RequirementDocuments
                 }
             }
 
-            CheckDeclarations(source, blocks, structural, counts.Declared);
+            CheckDeclarations(source, blocks, structural, counts.Declared, path);
             var targetDeclarations = counts.Targets is null ? null : ReadTargets(source, blocks, counts.Targets);
             var targets = targetDeclarations?.Feature;
             if (!planned && targets is not null)
@@ -295,6 +307,7 @@ public static class RequirementDocuments
                     }
                 }
                 requirements++;
+                counts.RequirementDefinitions.Add(id, new RequirementDefinition(id, feature, planned));
                 if (planned)
                 {
                     counts.PlannedRequirements++;
@@ -432,11 +445,10 @@ public static class RequirementDocuments
 
     // Instruments and Diagnostics are declared in backticks under bold labels; declarations must be
     // unique across all feature documents. Active documents must always state their instruments.
-    private static void CheckDeclarations(string source, Block[] blocks, bool structural, HashSet<string> declared)
+    private static void CheckDeclarations(string source, Block[] blocks, bool structural,
+        Dictionary<string, DeclarationOrigin> declared, string path)
     {
         var section = string.Empty;
-        var labels = new HashSet<string>(StringComparer.Ordinal);
-        string? instruments = null;
         foreach (var block in blocks)
         {
             if (block is HeadingBlock { Level: 2 } heading)
@@ -454,78 +466,192 @@ public static class RequirementDocuments
             {
                 if (line.StartsWith("**Diagnostics:**", StringComparison.Ordinal))
                 {
-                    Declare(line["**Diagnostics:**".Length..], "diagnostic", declared);
-                }
-
-                if (section != "Metrics Impact")
-                {
-                    continue;
-                }
-
-                foreach (var label in MetricLabels)
-                {
-                    var prefix = $"**{label}:**";
-                    if (!line.StartsWith(prefix, StringComparison.Ordinal))
-                    {
-                        continue;
-                    }
-
-                    labels.Add(label);
-                    if (label == "Instruments")
-                    {
-                        instruments = line[prefix.Length..];
-                        Declare(instruments, "instrument", declared);
-                    }
+                    var lineNumber = LineNumber(source, paragraph.Span.Start);
+                    Declare(line["**Diagnostics:**".Length..], "diagnostic", declared,
+                        new DeclarationOrigin(path, lineNumber));
                 }
             }
+        }
+
+        var metrics = ReadMetricValues(source, blocks);
+        foreach (var diagnostic in metrics.Where(value => value.Label == "Diagnostics"))
+        {
+            Declare(diagnostic.Value, "diagnostic", declared,
+                new DeclarationOrigin(path, diagnostic.Line));
+        }
+
+        var instrument = metrics.FirstOrDefault(value => value.Label == "Instruments");
+        if (instrument is null && structural)
+            throw new InvalidDataException("Metrics Impact needs an **Instruments:** line (use 'none' with a reason).");
+        if (instrument is null)
+            return;
+        if (IsNone(instrument.Value))
+        {
+            if (structural && instrument.Value.Trim()[4..].Trim(' ', '-', '\u2013', '\u2014', ':', '.').Length == 0)
+                throw new InvalidDataException("An **Instruments:** none declaration needs a reason.");
+            return;
+        }
+
+        var instrumentNames = InstrumentNames(instrument);
+        if (instrumentNames.Count == 0)
+            throw new InvalidDataException("Each instrument declaration needs a backticked name or a top-level list of backticked names.");
+        foreach (var name in instrumentNames)
+        {
+            Declare(name, "instrument", declared, new DeclarationOrigin(path, instrument.Line));
         }
 
         if (!structural)
-        {
             return;
+        if (metrics.GroupBy(value => value.Label, StringComparer.Ordinal).Any(group => group.Count() > 1))
+            throw new InvalidDataException("Metrics Impact contains a duplicate labeled value.");
+        var parsedLabels = metrics.ToDictionary(value => value.Label, StringComparer.Ordinal);
+        if (MetricLabels.Any(label => !parsedLabels.TryGetValue(label, out var value) ||
+                                      string.IsNullOrWhiteSpace(value.Value)))
+        {
+            throw new InvalidDataException("Metrics Impact with instruments needs non-empty Instruments, Emission points, Tags, Privacy, Dashboards and Tests values.");
         }
 
-        if (instruments is null)
-        {
-            throw new InvalidDataException("Metrics Impact needs an **Instruments:** line (use 'none' with a reason).");
-        }
+    }
 
-        if (IsNone(instruments))
+    private static List<MetricValue> ReadMetricValues(string source, Block[] blocks)
+    {
+        var headingIndex = Array.FindIndex(blocks,
+            block => block is HeadingBlock { Level: 2 } heading &&
+                HeadingText(source, heading) == "Metrics Impact");
+        if (headingIndex < 0)
+            return [];
+        var heading = (HeadingBlock)blocks[headingIndex];
+        var start = source.IndexOf('\n', heading.Span.Start);
+        start = start < 0 ? source.Length : start + 1;
+        var nextHeading = blocks.Skip(headingIndex + 1).OfType<HeadingBlock>()
+            .FirstOrDefault(block => block.Level == 2);
+        var end = nextHeading?.Span.Start ?? source.Length;
+        var sectionBlocks = blocks.Skip(headingIndex + 1)
+            .TakeWhile(block => block is not HeadingBlock { Level: 2 }).ToArray();
+        var text = source[start..end].ToCharArray();
+        foreach (var block in sectionBlocks.SelectMany(Descendants).OfType<CodeBlock>())
         {
-            if (instruments.Trim()[4..].Trim(' ', '-', '\u2013', '\u2014', ':', '.').Length == 0)
+            var codeStart = Math.Max(block.Span.Start, start);
+            var codeEnd = Math.Min(block.Span.End + 1, end);
+            for (var offset = codeStart; offset < codeEnd; offset++)
             {
-                throw new InvalidDataException("An **Instruments:** none declaration needs a reason.");
+                if (text[offset - start] is not ('\r' or '\n'))
+                    text[offset - start] = ' ';
             }
-
-            return;
         }
-
-        if (MetricLabels.Any(label => !labels.Contains(label)))
+        var lines = new string(text).Split('\n');
+        var firstLine = LineNumber(source, start);
+        var values = new List<MetricValue>();
+        for (var index = 0; index < lines.Length; index++)
         {
-            throw new InvalidDataException("Metrics Impact with instruments needs Instruments, Emission points, Tags, Privacy, Dashboards and Tests labels.");
+            var line = lines[index].TrimEnd('\r');
+            var label = MetricLabel(line);
+            if (label is null)
+                continue;
+            var prefix = $"**{label}:**";
+            var content = new StringBuilder(line[prefix.Length..]);
+            var valueLine = firstLine + index;
+            for (var next = index + 1; next < lines.Length && MetricLabel(lines[next].TrimEnd('\r')) is null; next++)
+            {
+                content.Append('\n').Append(lines[next].TrimEnd('\r'));
+                index = next;
+            }
+            values.Add(new MetricValue(label, content.ToString().Trim(), valueLine));
+        }
+        return values;
+    }
+
+    private static IEnumerable<Block> Descendants(Block block)
+    {
+        yield return block;
+        if (block is not ContainerBlock container)
+            yield break;
+        foreach (var child in container)
+        {
+            foreach (var descendant in Descendants(child))
+                yield return descendant;
         }
     }
 
-    private static void Declare(string value, string kind, HashSet<string> declared)
+    private static string? MetricLabel(string line)
+    {
+        foreach (var label in MetricLabels)
+        {
+            if (line.StartsWith($"**{label}:**", StringComparison.Ordinal))
+                return label;
+        }
+        return null;
+    }
+
+    private static List<string> InstrumentNames(MetricValue value)
+    {
+        var names = new List<string>();
+        var lines = value.Value.Split('\n');
+        foreach (var raw in lines)
+        {
+            var indent = raw.Length - raw.TrimStart().Length;
+            var line = raw.TrimStart();
+            if (line.Length == 0)
+                continue;
+            if (line.StartsWith("- ", StringComparison.Ordinal) ||
+                line.StartsWith("* ", StringComparison.Ordinal) ||
+                line.StartsWith("+ ", StringComparison.Ordinal))
+            {
+                if (indent != 0)
+                    continue;
+                line = line[2..];
+            }
+
+            if (!line.StartsWith('`') && !line.StartsWith(", `", StringComparison.Ordinal))
+            {
+                if (indent == 0 && line.Contains('`'))
+                    throw new InvalidDataException("Instrument declarations must use backticked names or a top-level list of backticked names.");
+                continue;
+            }
+
+            var inline = Regex.Match(line,
+                @"\A(?:,\s*)?`(?<first>[^`]+)`(?:\s*,\s*`(?<next>[^`]+)`)*\s*,?\z",
+                RegexOptions.CultureInvariant);
+            if (!inline.Success)
+            {
+                throw new InvalidDataException(
+                    "Instrument declarations must use backticked names separated by commas or a top-level list of backticked names.");
+            }
+            names.Add(inline.Groups["first"].Value.Trim());
+            names.AddRange(inline.Groups["next"].Captures.Select(capture => capture.Value.Trim()));
+        }
+        return names.Where(name => name.Length != 0).ToList();
+    }
+
+    private static void Declare(string value, string kind, Dictionary<string, DeclarationOrigin> declared,
+        DeclarationOrigin origin)
     {
         if (IsNone(value))
-        {
             return;
-        }
 
-        var names = BacktickSpans(value);
+        var names = kind == "instrument" ? new List<string> { value } : BacktickSpans(value);
         if (names.Count == 0)
-        {
             throw new InvalidDataException($"Each {kind} declaration needs at least one backticked name or 'none'.");
-        }
 
         foreach (var name in names)
         {
-            if (!declared.Add(kind + ":" + name))
+            if (!declared.TryAdd(kind + ":" + name, origin))
             {
-                throw new InvalidDataException($"Duplicate {kind} declaration across feature documents.");
+                var previous = declared[kind + ":" + name];
+                throw new InvalidDataException(
+                    $"Duplicate {kind} declaration '{name}' at {origin.Path}:{origin.Line}; " +
+                    $"first declared at {previous.Path}:{previous.Line}.");
             }
         }
+    }
+
+    private static int LineNumber(string source, int offset)
+    {
+        var count = 1;
+        foreach (var character in source.AsSpan(0, Math.Clamp(offset, 0, source.Length)))
+            if (character == '\n')
+                count++;
+        return count;
     }
 
     private static bool IsNone(string value)
@@ -647,3 +773,5 @@ public sealed record RequirementFeatureSummaries(
 
 public sealed record FeatureDocumentTitles(
     IReadOnlyDictionary<string, string?> Features, IReadOnlyDictionary<string, string?> Requirements);
+
+public sealed record RequirementDefinition(string Id, string FeatureId, bool IsPlanned);

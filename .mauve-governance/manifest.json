@@ -1,6 +1,6 @@
 {
   "SchemaVersion": 3,
-  "BundleVersion": "0.29.0",
+  "BundleVersion": "0.30.1",
   "Files": [
     {
       "Path": ".editorconfig",
@@ -29,7 +29,7 @@
     },
     {
       "Path": ".github/skills/governance-analyzer-remediation/SKILL.md",
-      "Sha256": "2AD4865D11B9F122FBAC275F7D7E474E38C42F7AF45E057BB50C41D69563DE9E"
+      "Sha256": "117B1977C301DC236CECCBC40207BF25B7ED790056CAB5186F09DF78AB71F1AB"
     },
     {
       "Path": ".github/skills/governance-bootstrap/SKILL.md",
@@ -57,7 +57,7 @@
     },
     {
       "Path": "docs/governance.md",
-      "Sha256": "D1F2C9ECD7623BC4FC2A034A1B255124CAE14769AE121D940E61CC63EE493BFD"
+      "Sha256": "6AFB8AEC2D147844876D92CDF771F033839C13BB28AAD50290ABC3D24D346F0C"
     },
     {
       "Path": "governance.md",
@@ -70,6 +70,6 @@
     }
   ],
   "Profile": "core",
-  "ToolVersion": "0.19.0",
+  "ToolVersion": "0.20.0",
   "ToolSource": "checkout"
 }

@@ -122,7 +122,7 @@
         "type": "Project",
         "dependencies": {
           "MSTest.TestFramework": "[4.5.1, )",
-          "Mauve.Governance.Testing": "[0.19.0, )"
+          "Mauve.Governance.Testing": "[0.20.0, )"
         }
       },
       "mauve.governance.testing.trxlogger": {
@@ -278,7 +278,7 @@
         "type": "Project",
         "dependencies": {
           "MSTest.TestFramework": "[4.5.1, )",
-          "Mauve.Governance.Testing": "[0.19.0, )"
+          "Mauve.Governance.Testing": "[0.20.0, )"
         }
       },
       "mauve.governance.testing.trxlogger": {
