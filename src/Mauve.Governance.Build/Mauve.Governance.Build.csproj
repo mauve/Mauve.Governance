@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <PackageId>Mauve.Governance.Build</PackageId>
+    <Description>Reusable MSBuild asset that derives PackageReleaseNotes from the current changelog section.</Description>
+    <PackageTags>governance;msbuild;release-notes;changelog</PackageTags>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Microsoft.Build.Framework" HintPath="$(MSBuildBinPath)/Microsoft.Build.Framework.dll" />
+    <Reference Include="Microsoft.Build.Utilities.Core" HintPath="$(MSBuildBinPath)/Microsoft.Build.Utilities.Core.dll" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="build/Mauve.Governance.Build.props" Pack="true" PackagePath="build/Mauve.Governance.Build.props" />
+    <None Include="build/Mauve.Governance.Build.targets" Pack="true" PackagePath="build/Mauve.Governance.Build.targets" />
+  </ItemGroup>
+</Project>

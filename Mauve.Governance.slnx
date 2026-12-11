@@ -16,6 +16,7 @@
     <Project Path="src/Mauve.Governance.Traceability/Mauve.Governance.Traceability.csproj" />
     <Project Path="src/Mauve.Governance.Logging.Analyzers/Mauve.Governance.Logging.Analyzers.csproj" />
     <Project Path="src/Mauve.Governance.Requirements/Mauve.Governance.Requirements.csproj" />
+    <Project Path="src/Mauve.Governance.Build/Mauve.Governance.Build.csproj" />
     <Project Path="src/Mauve.Governance.Tool/Mauve.Governance.Tool.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -70,7 +70,7 @@ not runtime telemetry.
 `CliProcessTests` exercise release-note extraction, package-set verification,
 unknown manifest fields and CLI option documentation.
 `CliProcessTests` also checks SPDX generation and vulnerability gating.
-`eng/package-manifest.json` verifies all 13 package archives and
+`eng/package-manifest.json` verifies all 14 package archives and
 symbols. Local unit tests and package verification do not establish that
 GitHub Packages, NuGet Trusted Publishing, staging validation or public
 promotion succeeded; those require protected hosted execution and maintainer

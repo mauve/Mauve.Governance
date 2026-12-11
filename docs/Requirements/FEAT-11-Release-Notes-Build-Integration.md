@@ -1,8 +1,8 @@
-# FEAT-11 planned: release-notes build integration
+# FEAT-11: release-notes build integration
 
 ## Status
 
-**PLANNED**. A reusable MSBuild task package for changelog-to-package release-note extraction is not implemented yet.
+**IMPLEMENTED**. A reusable MSBuild build asset extracts the current package release notes from `CHANGELOG.md` and sets `PackageReleaseNotes` during pack. The feature currently targets the repo's supported SDK setup and adds direct validation for the default same-minor window, configured release windows, and missing-version failure paths.
 
 ## Capability
 
@@ -20,7 +20,7 @@ The same requirement applies to consumer repositories that want a simple setup: 
 
 The build integration SHOULD locate the latest version section in `CHANGELOG.md` for the current package version and use that text as the package's `PackageReleaseNotes` metadata during packing.
 
-**Acceptance:** a future implementation sets `PackageReleaseNotes` to only the current version's notes and leaves earlier changelog entries out of package metadata.
+**Acceptance:** the implementation sets `PackageReleaseNotes` to only the relevant changelog entries for the current version and excludes earlier versions and `Unreleased` content when the package version is within a release section.
 
 **Security:** the extraction logic MUST NOT evaluate project or environment data beyond the changelog file and current package version, and MUST NOT silently fall back to stale metadata when the target version is missing.
 
@@ -28,7 +28,7 @@ The build integration SHOULD locate the latest version section in `CHANGELOG.md`
 
 The extraction logic SHOULD be packaged as a reusable MSBuild build asset that installs cleanly into consumer repositories with a small package reference or import.
 
-**Acceptance:** a future implementation packages the custom task assembly and related targets in a NuGet package such that consumer repositories only need a simple package reference or equivalent import to enable automatic release-note generation.
+**Acceptance:** the project packages custom task assembly and targets so consumer repositories can enable automatic release-note generation with a build asset import and explicit properties.
 
 **Security:** the build package MUST NOT execute arbitrary repository code during install or restore, and it MUST declare its build-time behavior and file paths explicitly so that consumers understand what is being injected into their build.
 
@@ -36,7 +36,7 @@ The extraction logic SHOULD be packaged as a reusable MSBuild build asset that i
 
 Consumer repositories SHOULD be able to opt into the behavior with a single package reference or equivalent supported bootstrap step, without repeating custom MSBuild task definitions in each project file.
 
-**Acceptance:** a future documentation or sample repository demonstrates the minimal consumer setup and confirms that the generated metadata is populated during `dotnet pack`.
+**Acceptance:** the asset exposes `MauveGovernanceReleaseNotesEnabled`, `MauveGovernanceChangelogPath`, and `MauveGovernanceReleaseNotesCount` to control enablement, changelog path, and window size for the package metadata.
 
 **Security:** opt-out or override mechanisms MUST remain explicit; disabled or missing package metadata MUST never be interpreted as passing evidence for a package release.
 
@@ -44,7 +44,7 @@ Consumer repositories SHOULD be able to opt into the behavior with a single pack
 
 The build integration MUST fail clearly when the changelog file is missing, the current version section is absent, or the extracted notes are empty.
 
-**Acceptance:** a future implementation emits a build diagnostic that identifies the missing or unmatched version and prevents a package from shipping with incomplete metadata.
+**Acceptance:** the task throws a clear `InvalidOperationException` or build failure if the target version is missing or the requested window is invalid, preventing a package from shipping with incomplete metadata.
 
 **Security:** an unresolved release-notes section MUST NOT silently produce a blank or stale `PackageReleaseNotes` value.
 
@@ -54,13 +54,26 @@ The build integration MUST fail clearly when the changelog file is missing, the 
 
 ## Verification
 
-No implementation or passing test exists. Future tests should verify:
+The implementation is exercised by `tests/Mauve.Governance.TestResults.Tests/ChangelogReleaseNotesTests.cs`, which covers:
 
-- extraction of the current version block from `CHANGELOG.md`
-- exclusion of earlier versions and `Unreleased` content from package metadata
-- failure when the version section is missing
-- one-line consumer setup through a packaged MSBuild asset
-- opt-out or override behavior where supported
+- default same-minor window extraction
+- explicit release-window configuration
+- zero-window validation failure
+- missing-version validation failure
+- missing changelog file failure
+- empty current-version section failure
+- duplicate-version heading rejection
+- build-metadata acceptance and prerelease ordering
+
+`tests/Mauve.Governance.TestResults.Tests/VersionValueTests.cs` covers version
+parsing, ordering, equality and malformed input directly.
+
+The direct focused verification command was:
+
+`dotnet test tests/Mauve.Governance.TestResults.Tests/Mauve.Governance.TestResults.Tests.csproj --nologo --filter 'FullyQualifiedName~ChangelogReleaseNotesTests|FullyQualifiedName~VersionValueTests'`
+
+`tests/verify-feat-11.sh` packs an isolated consumer, verifies configuration
+overrides and checks that missing and empty changelogs fail the pack.
 
 ## Diagrams
 

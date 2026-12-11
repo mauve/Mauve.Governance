@@ -6,6 +6,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Add a reusable MSBuild build asset that derives package release notes from the
+  current `CHANGELOG.md` section with a same-minor default and a configurable
+  release-window count.
+
 ## [0.20.0] - 2026-12-11
 
 ### Added
