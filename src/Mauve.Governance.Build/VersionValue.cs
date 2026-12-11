@@ -1,8 +1,15 @@
+using System.Globalization;
+
 namespace Mauve.Governance.Build;
 
 /// <summary>
 /// Represents a semantic version extracted from a changelog heading.
 /// </summary>
+/// <param name="Major">The major version, limited to a nonnegative 32-bit integer.</param>
+/// <param name="Minor">The minor version, limited to a nonnegative 32-bit integer.</param>
+/// <param name="Patch">The patch version, limited to a nonnegative 32-bit integer.</param>
+/// <param name="Prerelease">The optional prerelease identifiers.</param>
+/// <param name="BuildMetadata">The optional build metadata, ignored in equality and precedence.</param>
 public readonly record struct VersionValue(int Major, int Minor, int Patch, string Prerelease = "", string BuildMetadata = "") : IComparable<VersionValue>
 {
     /// <summary>
@@ -11,7 +18,7 @@ public readonly record struct VersionValue(int Major, int Minor, int Patch, stri
     /// <param name="value">A version such as <c>1.2.3</c>, <c>1.2.3-beta.1</c>, or <c>1.2.3+sha</c>.</param>
     /// <param name="version">The parsed version.</param>
     /// <returns><see langword="true"/> when the version is valid; otherwise <see langword="false"/>.</returns>
-    public static bool TryParse(string value, out VersionValue version)
+    public static bool TryParse(string? value, out VersionValue version)
     {
         version = default;
         if (string.IsNullOrWhiteSpace(value))
@@ -36,7 +43,7 @@ public readonly record struct VersionValue(int Major, int Minor, int Patch, stri
         {
             buildMetadata = normalized[(buildIndex + 1)..];
             normalized = normalized[..buildIndex];
-            if (string.IsNullOrWhiteSpace(buildMetadata) || buildMetadata.Split('.', StringSplitOptions.None).Any(string.IsNullOrWhiteSpace))
+            if (!ValidIdentifiers(buildMetadata, false))
             {
                 return false;
             }
@@ -48,7 +55,7 @@ public readonly record struct VersionValue(int Major, int Minor, int Patch, stri
         {
             prerelease = normalized[(prereleaseIndex + 1)..];
             normalized = normalized[..prereleaseIndex];
-            if (string.IsNullOrWhiteSpace(prerelease) || prerelease.Split('.', StringSplitOptions.None).Any(string.IsNullOrWhiteSpace))
+            if (!ValidIdentifiers(prerelease, true))
             {
                 return false;
             }
@@ -60,14 +67,14 @@ public readonly record struct VersionValue(int Major, int Minor, int Patch, stri
         }
 
         var parts = normalized.Split('.', StringSplitOptions.None);
-        if (parts.Length != 3 || parts.Any(string.IsNullOrWhiteSpace))
+        if (parts.Length != 3 || parts.Any(part => !IsNumeric(part) || (part.Length > 1 && part[0] == '0')))
         {
             return false;
         }
 
-        if (!int.TryParse(parts[0], out var major) ||
-            !int.TryParse(parts[1], out var minor) ||
-            !int.TryParse(parts[2], out var patch))
+        if (!int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var major) ||
+            !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var minor) ||
+            !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var patch))
         {
             return false;
         }
@@ -79,6 +86,9 @@ public readonly record struct VersionValue(int Major, int Minor, int Patch, stri
     /// <summary>
     /// Parses a semantic version value or throws when it is invalid.
     /// </summary>
+    /// <param name="value">The version text, optionally prefixed by <c>v</c>.</param>
+    /// <returns>The parsed version.</returns>
+    /// <exception cref="InvalidOperationException">The version is invalid or its numeric components exceed 32-bit limits.</exception>
     public static VersionValue Parse(string value)
     {
         if (!TryParse(value, out var parsed))
@@ -94,6 +104,7 @@ public readonly record struct VersionValue(int Major, int Minor, int Patch, stri
     /// </summary>
     public bool IsPrerelease => !string.IsNullOrEmpty(Prerelease);
 
+    /// <summary>Compares semantic precedence, ignoring build metadata.</summary>
     public int CompareTo(VersionValue other)
     {
         var major = Major.CompareTo(other.Major);
@@ -108,18 +119,19 @@ public readonly record struct VersionValue(int Major, int Minor, int Patch, stri
         return ComparePrerelease(Prerelease, other.Prerelease);
     }
 
+    /// <summary>Compares version identity, ignoring build metadata.</summary>
     public bool Equals(VersionValue other) =>
         Major == other.Major &&
         Minor == other.Minor &&
         Patch == other.Patch &&
-        string.Equals(Prerelease, other.Prerelease, StringComparison.OrdinalIgnoreCase) &&
-        string.Equals(BuildMetadata, other.BuildMetadata, StringComparison.OrdinalIgnoreCase);
+        string.Equals(Prerelease ?? string.Empty, other.Prerelease ?? string.Empty, StringComparison.Ordinal);
 
+    /// <summary>Returns a hash consistent with version identity.</summary>
     public override int GetHashCode() =>
         HashCode.Combine(Major, Minor, Patch,
-            StringComparer.OrdinalIgnoreCase.GetHashCode(Prerelease ?? string.Empty),
-            StringComparer.OrdinalIgnoreCase.GetHashCode(BuildMetadata ?? string.Empty));
+            StringComparer.Ordinal.GetHashCode(Prerelease ?? string.Empty));
 
+    /// <summary>Formats the version including any build metadata.</summary>
     public override string ToString()
     {
         var version = string.IsNullOrEmpty(Prerelease)
@@ -143,29 +155,43 @@ public readonly record struct VersionValue(int Major, int Minor, int Patch, stri
 
         var leftParts = left.Split('.', StringSplitOptions.None);
         var rightParts = right.Split('.', StringSplitOptions.None);
-        var length = Math.Max(leftParts.Length, rightParts.Length);
+        var length = Math.Min(leftParts.Length, rightParts.Length);
 
         for (var index = 0; index < length; index++)
         {
-            var leftPart = index < leftParts.Length ? leftParts[index] : string.Empty;
-            var rightPart = index < rightParts.Length ? rightParts[index] : string.Empty;
+            var leftPart = leftParts[index];
+            var rightPart = rightParts[index];
 
             if (leftPart == rightPart)
             {
                 continue;
             }
 
-            var leftNumeric = int.TryParse(leftPart, out var leftNumber);
-            var rightNumeric = int.TryParse(rightPart, out var rightNumber);
+            var leftNumeric = IsNumeric(leftPart);
+            var rightNumeric = IsNumeric(rightPart);
 
-            if (leftNumeric && rightNumeric) return leftNumber.CompareTo(rightNumber);
+            if (leftNumeric && rightNumeric)
+            {
+                var numericLength = leftPart.Length.CompareTo(rightPart.Length);
+                if (numericLength != 0) return numericLength;
+                return string.CompareOrdinal(leftPart, rightPart);
+            }
             if (leftNumeric) return -1;
             if (rightNumeric) return 1;
 
-            var comparison = StringComparer.OrdinalIgnoreCase.Compare(leftPart, rightPart);
+            var comparison = string.CompareOrdinal(leftPart, rightPart);
             if (comparison != 0) return comparison;
         }
 
         return leftParts.Length.CompareTo(rightParts.Length);
     }
+
+    private static bool IsNumeric(string value) =>
+        value.Length > 0 && value.All(character => character is >= '0' and <= '9');
+
+    private static bool ValidIdentifiers(string value, bool prerelease) =>
+        value.Split('.').All(part =>
+            part.Length > 0 &&
+            part.All(character => character is >= '0' and <= '9' or >= 'A' and <= 'Z' or >= 'a' and <= 'z' or '-') &&
+            (!prerelease || !IsNumeric(part) || part.Length == 1 || part[0] != '0'));
 }

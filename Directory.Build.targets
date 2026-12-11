@@ -7,11 +7,15 @@
 
   <UsingTask TaskName="Mauve.Governance.Build.ChangelogReleaseNotesTask"
              AssemblyFile="$(MSBuildThisFileDirectory)src/Mauve.Governance.Build/bin/$(Configuration)/net11.0/Mauve.Governance.Build.dll"
-             Condition="Exists('$(MSBuildThisFileDirectory)src/Mauve.Governance.Build/bin/$(Configuration)/net11.0/Mauve.Governance.Build.dll') and '$(IsPackable)' == 'true' and '$(MSBuildProjectName)' != 'Mauve.Governance.Build' and '$(PackageReleaseNotes)' == ''" />
+             Condition="'$(IsPackable)' == 'true' and '$(MSBuildProjectName)' != 'Mauve.Governance.Build' and '$(PackageReleaseNotes)' == ''" />
 
   <Target Name="BuildMauveGovernanceBuildTask"
-          Condition="'$(IsPackable)' == 'true' and '$(MSBuildProjectName)' != 'Mauve.Governance.Build' and '$(PackageReleaseNotes)' == '' and !Exists('$(MSBuildThisFileDirectory)src/Mauve.Governance.Build/bin/$(Configuration)/net11.0/Mauve.Governance.Build.dll')"
+          Condition="'$(IsPackable)' == 'true' and '$(MSBuildProjectName)' != 'Mauve.Governance.Build' and '$(MauveGovernanceReleaseNotesEnabled)' == 'true' and '$(PackageReleaseNotes)' == ''"
           BeforeTargets="SetPackageReleaseNotes">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)src/Mauve.Governance.Build/Mauve.Governance.Build.csproj"
+             Targets="Restore"
+             Properties="Configuration=$(Configuration);TargetFramework=net11.0"
+             Condition="!Exists('$(MSBuildThisFileDirectory)src/Mauve.Governance.Build/obj/project.assets.json')" />
     <MSBuild Projects="$(MSBuildThisFileDirectory)src/Mauve.Governance.Build/Mauve.Governance.Build.csproj"
              Targets="Build"
              Properties="Configuration=$(Configuration);TargetFramework=net11.0" />

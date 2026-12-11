@@ -71,6 +71,10 @@ public sealed class ChangelogReleaseNotesTests
 
         Assert.True(earlier.CompareTo(later) < 0);
         Assert.True(stable.CompareTo(earlier) > 0);
+        Assert.True(VersionValue.Parse("1.2.3-rc").CompareTo(earlier) < 0);
+        Assert.True(VersionValue.Parse("1.2.3-rc.99999999999").CompareTo(VersionValue.Parse("1.2.3-rc.100000000000")) < 0);
+        Assert.True(VersionValue.Parse("1.2.3-A").CompareTo(VersionValue.Parse("1.2.3-a")) < 0);
+        Assert.True(VersionValue.Parse("1.2.3-rc.1").CompareTo(VersionValue.Parse("1.2.3-rc.alpha")) < 0);
     }
 
     [Fact]
@@ -95,9 +99,50 @@ public sealed class ChangelogReleaseNotesTests
         Assert.False(VersionValue.TryParse("1.2", out _));
         Assert.False(VersionValue.TryParse("1.2.3+", out _));
         Assert.False(VersionValue.TryParse("1.2.3-beta.", out _));
+        Assert.False(VersionValue.TryParse("1.2.3+sha+other", out _));
+        Assert.False(VersionValue.TryParse("1.2.3-rc.01", out _));
+        Assert.False(VersionValue.TryParse("01.2.3", out _));
+        Assert.False(VersionValue.TryParse("1.2.3-rc_bad", out _));
         Assert.Equal("1.2.3", VersionValue.Parse("1.2.3").ToString());
         Assert.Equal("1.2.3-beta.1", VersionValue.Parse("1.2.3-beta.1").ToString());
         Assert.Equal("1.2.3+sha", VersionValue.Parse("1.2.3+sha").ToString());
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-11")]
+    [Trait("Requirement", "FEAT-11-001")]
+    public void ExtractReleaseNotes_matches_versions_ignoring_build_metadata()
+    {
+        using var stream = CreateChangelogStream("## [1.2.3+original] - 2026-12-12\n\n- Notes.\n");
+
+        Assert.Contains("Notes.", ChangelogReleaseNotes.ExtractReleaseNotes(stream, "1.2.3+other"));
+        Assert.Equal(VersionValue.Parse("1.2.3+original"), VersionValue.Parse("1.2.3+other"));
+        Assert.Equal(VersionValue.Parse("1.2.3+original").GetHashCode(), VersionValue.Parse("1.2.3+other").GetHashCode());
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-11")]
+    [Trait("Requirement", "FEAT-11-004")]
+    public void ExtractReleaseNotes_rejects_duplicate_versions_with_different_metadata()
+    {
+        using var stream = CreateChangelogStream(
+            "## [1.2.3+one] - 2026-12-12\n\n- One.\n\n## [1.2.3+two] - 2026-12-13\n\n- Two.\n");
+
+        Assert.Throws<InvalidOperationException>(() => ChangelogReleaseNotes.ExtractReleaseNotes(stream, "1.2.3"));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-11")]
+    [Trait("Requirement", "FEAT-11-001")]
+    public void ExtractReleaseNotes_excludes_newer_prerelease_versions()
+    {
+        using var stream = CreateChangelogStream(
+            "## [1.2.3-rc.10] - 2026-12-13\n\n- Later.\n\n## [1.2.3-rc.9] - 2026-12-12\n\n- Current.\n");
+
+        var notes = ChangelogReleaseNotes.ExtractReleaseNotes(stream, "1.2.3-rc.9");
+
+        Assert.Contains("Current.", notes);
+        Assert.DoesNotContain("Later.", notes);
     }
 
     [Fact]

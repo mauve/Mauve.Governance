@@ -4,108 +4,107 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
-pack_dir="$root/artifacts/feat-11"
-rm -rf "$pack_dir"
-mkdir -p "$pack_dir"
+if (( $# > 1 )); then
+    echo "Usage: $0 [new-output-directory]" >&2
+    exit 2
+fi
+if (( $# == 1 )); then
+    if [[ -e "$1" ]]; then
+        echo "Output already exists: $1" >&2
+        exit 1
+    fi
+    mkdir -p "$1"
+    work="$(cd "$1" && pwd)"
+else
+    mkdir -p artifacts
+    work="$(mktemp -d "$root/artifacts/feat-11.XXXXXXXX")"
+fi
 
-project_dir="$root/src/Mauve.Governance.Build"
-dotnet pack "$project_dir/Mauve.Governance.Build.csproj" --configuration Release --output "$pack_dir" --nologo
-
+pack_dir="$work/feed"
+consumer="$work/consumer"
+mkdir -p "$pack_dir" "$consumer"
+dotnet pack src/Mauve.Governance.Build/Mauve.Governance.Build.csproj -c Release -o "$pack_dir" --nologo
 dotnet test tests/Mauve.Governance.TestResults.Tests/Mauve.Governance.TestResults.Tests.csproj --nologo --filter ChangelogReleaseNotesTests
 
-consumer_dir="$root/artifacts/feat-11/consumer"
-rm -rf "$consumer_dir"
-mkdir -p "$consumer_dir"
-cat > "$consumer_dir/Consumer.csproj" <<'EOF'
+# Stop repository-wide MSBuild imports and preserve the repository's SDK pin.
+printf '<Project />\n' > "$consumer/Directory.Build.props"
+printf '<Project />\n' > "$consumer/Directory.Build.targets"
+cp "$root/global.json" "$consumer/global.json"
+cat > "$consumer/Consumer.csproj" <<'EOF'
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     <IsPackable>true</IsPackable>
     <PackageId>Consumer.ReleaseNotes.Smoke</PackageId>
     <Version>0.19.1</Version>
-    <PackageReleaseNotes></PackageReleaseNotes>
-    <MauveGovernanceChangelogPath>$(MSBuildProjectDirectory)/CHANGELOG.md</MauveGovernanceChangelogPath>
+    <Authors>Smoke test</Authors>
+    <Description>Release notes consumer test.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Mauve.Governance.Build" Version="0.19.0" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>
 EOF
-cat > "$consumer_dir/README.md" <<'EOF'
-# Consumer smoke test
-EOF
-cat > "$consumer_dir/CHANGELOG.md" <<'EOF'
+printf '# Consumer smoke test\n' > "$consumer/README.md"
+cat > "$consumer/CHANGELOG.md" <<'EOF'
 # Changelog
 
 ## [0.19.1] - 2026-12-12
 
 ### Fixed
 
-- Fix the package metadata.
+- Current notes.
 
 ## [0.19.0] - 2026-12-11
 
 ### Added
 
-- Add release notes support.
+- Previous notes.
 EOF
-
-NUGET_PACKAGES="$root/artifacts/feat-11/nuget" dotnet restore "$consumer_dir/Consumer.csproj" --source "$pack_dir" --source https://api.nuget.org/v3/index.json --verbosity quiet
-NUGET_PACKAGES="$root/artifacts/feat-11/nuget" dotnet pack "$consumer_dir/Consumer.csproj" --no-restore --configuration Release --output "$consumer_dir/output" --verbosity quiet
-
-nupkg="$(find "$consumer_dir/output" -maxdepth 1 -name '*.nupkg' -print -quit)"
-if [[ -z "$nupkg" ]]; then
-  echo "Expected a generated package in $consumer_dir/output" >&2
-  exit 1
-fi
-unzip -p "$nupkg" '*.nuspec' | grep -q 'Fix the package metadata' || {
-  echo "Package release notes were not populated in the consumer pack." >&2
-  exit 1
-}
-
-consumer_no_notes_dir="$root/artifacts/feat-11/consumer-no-notes"
-rm -rf "$consumer_no_notes_dir"
-mkdir -p "$consumer_no_notes_dir"
-cat > "$consumer_no_notes_dir/Consumer.csproj" <<'EOF'
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
-    <IsPackable>true</IsPackable>
-    <PackageId>Consumer.ReleaseNotes.Disabled</PackageId>
-    <Version>0.19.1</Version>
-    <PackageReleaseNotes></PackageReleaseNotes>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
-    <MauveGovernanceReleaseNotesEnabled>false</MauveGovernanceReleaseNotesEnabled>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-  </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="Mauve.Governance.Build" Version="0.19.0" />
-  </ItemGroup>
-</Project>
-EOF
-cat > "$consumer_no_notes_dir/README.md" <<'EOF'
-# Disabled consumer smoke test
-EOF
-cat > "$consumer_no_notes_dir/CHANGELOG.md" <<'EOF'
-# Changelog
-
+cat > "$consumer/alternate.md" <<'EOF'
 ## [0.19.1] - 2026-12-12
 
-### Fixed
-
-- Fix the package metadata.
+- Alternate notes.
 EOF
-NUGET_PACKAGES="$root/artifacts/feat-11/nuget" dotnet restore "$consumer_no_notes_dir/Consumer.csproj" --source "$pack_dir" --source https://api.nuget.org/v3/index.json --verbosity quiet
-NUGET_PACKAGES="$root/artifacts/feat-11/nuget" dotnet pack "$consumer_no_notes_dir/Consumer.csproj" --no-restore --configuration Release --output "$consumer_no_notes_dir/output" --verbosity quiet
-if unzip -p "$(find "$consumer_no_notes_dir/output" -maxdepth 1 -name '*.nupkg' -print -quit)" '*.nuspec' | grep -q '<releaseNotes'; then
-  echo "Disabled consumer package should not set release notes." >&2
-  exit 1
-fi
+export NUGET_PACKAGES="$work/nuget"
+dotnet restore "$consumer/Consumer.csproj" --source "$pack_dir" --verbosity quiet
 
-echo "Verified FEAT-11 build asset packaging and consumer pack-time release note generation."
+pack() {
+    local scenario="$1"
+    shift
+    dotnet pack "$consumer/Consumer.csproj" --no-restore -c Release -o "$work/$scenario" --verbosity quiet "$@"
+}
+notes() {
+    unzip -p "$work/$1/Consumer.ReleaseNotes.Smoke.0.19.1.nupkg" '*.nuspec'
+}
+
+pack default
+notes default | grep -q 'Current notes'
+notes default | grep -q 'Previous notes'
+pack override "-p:MauveGovernanceChangelogPath=$consumer/alternate.md" -p:MauveGovernanceReleaseNotesCount=1
+notes override | grep -q 'Alternate notes'
+if notes override | grep -q 'Previous notes'; then
+    echo "Path override included default changelog notes." >&2
+    exit 1
+fi
+pack disabled -p:MauveGovernanceReleaseNotesEnabled=false
+if notes disabled | grep -q '<releaseNotes'; then
+    echo "Disabled consumer package should not set release notes." >&2
+    exit 1
+fi
+pack explicit -p:PackageReleaseNotes=ExplicitNotes
+notes explicit | grep -q 'ExplicitNotes'
+
+printf '## [0.19.1] - 2026-12-12\n' > "$consumer/empty.md"
+for scenario in missing empty; do
+    if pack "$scenario" "-p:MauveGovernanceChangelogPath=$consumer/$scenario.md" > "$work/$scenario.log" 2>&1; then
+        echo "Expected $scenario changelog pack to fail." >&2
+        exit 1
+    fi
+done
+grep -q 'CHANGELOG.md was not found' "$work/missing.log"
+grep -q 'is empty' "$work/empty.log"
+
+echo "Verified FEAT-11 isolated consumer packing and failure paths in $work."

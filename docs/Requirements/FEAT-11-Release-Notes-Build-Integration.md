@@ -69,6 +69,9 @@ The direct focused verification command was:
 
 `dotnet test tests/Mauve.Governance.TestResults.Tests/Mauve.Governance.TestResults.Tests.csproj --nologo --filter ChangelogReleaseNotesTests`
 
+`tests/verify-feat-11.sh` packs an isolated consumer, verifies configuration
+overrides and checks that missing and empty changelogs fail the pack.
+
 ## Diagrams
 
 ```mermaid
