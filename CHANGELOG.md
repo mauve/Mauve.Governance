@@ -6,6 +6,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Refresh release and local-consumer guidance for Tool 0.19.0 and Templates
+  0.29.0, and align the Templates dependency lock.
+
 ## [0.19.0] - 2026-12-11
 
 ### Added

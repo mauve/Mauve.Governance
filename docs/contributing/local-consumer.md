@@ -165,15 +165,15 @@ wanted. The `.editorconfig`
 only configures diagnostics: the consumer must require its own project build
 to enforce them.
 
-The package-reference pattern used by the local MSTest consumer is:
+For a local feed built from this checkout, use this package-reference pattern:
 
 ```xml
 <ItemGroup>
   <PackageReference Include="MSTest" Version="4.5.1" />
-  <PackageReference Include="Mauve.Governance.Testing.MSTest" Version="0.18.0" />
-  <PackageReference Include="Mauve.Governance.Testing.Analyzers" Version="0.18.0" />
-  <PackageReference Include="Mauve.Governance.Logging.Analyzers" Version="0.18.0" />
-  <PackageReference Include="Mauve.Governance.Testing.TrxLogger" Version="0.18.0" />
+  <PackageReference Include="Mauve.Governance.Testing.MSTest" Version="0.19.0" />
+  <PackageReference Include="Mauve.Governance.Testing.Analyzers" Version="0.19.0" />
+  <PackageReference Include="Mauve.Governance.Logging.Analyzers" Version="0.19.0" />
+  <PackageReference Include="Mauve.Governance.Testing.TrxLogger" Version="0.19.0" />
 </ItemGroup>
 ```
 
