@@ -10,6 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Prepare package metadata and consumer guidance for Tool 0.20.0 and Templates
   0.30.0.
+- Match paired requirement metadata in the real-runner filter verification.
 
 ## [0.20.0] - 2026-12-11
 
