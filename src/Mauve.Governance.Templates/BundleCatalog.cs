@@ -17,6 +17,7 @@ internal sealed record HistoricalBundle(int SchemaVersion, string Version, strin
 {
     internal string? ToolVersion { get; init; }
     internal string[] MergePaths { get; init; } = [];
+    internal string[] FrameworkManagedPaths { get; init; } = [];
 }
 
 internal static partial class BundleCatalog

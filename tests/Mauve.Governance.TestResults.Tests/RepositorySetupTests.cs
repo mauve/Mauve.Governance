@@ -929,47 +929,77 @@ public sealed class RepositorySetupTests
         const string retiredPath = "docs/governance.md";
         const string previousVersion = "0.30.1";
         var canonicalPolicy = RepositoryBundle.AllTemplates[retiredPath];
-        var previousPolicy = canonicalPolicy.Replace(
-            """
-            Consumer-distributed files, including this canonical policy, MUST have
-            one authored source under Mauve.Governance's
-            `src/Mauve.Governance.Templates/templates/`. The canonical policy MUST remain
-            authored at that source path. The framework repository MAY install a managed
-            copy at `docs/governance.md`, but consumer bundles MUST NOT install that
-            framework-only copy; consumers receive the root `governance.md` entry point.
+        // Reconstruct the legacy bytes, then authenticate them against the historical bundle digest.
+        var previousPolicy = canonicalPolicy
+            .Replace(
+                """
+            > **Canonical framework policy source.** Maintainers: edit
+            > `src/Mauve.Governance.Templates/templates/docs/governance.md`. Governance
+            > installs a managed copy at `docs/governance.md` in the framework checkout;
+            > consumer bundles omit that copy and install only root `governance.md`.
+            """,
+                """
+            > **Managed file: do not edit directly.** Mauve.Governance replaces this
+            > document on a bundle update. Propose framework-wide changes to the
+            > [original policy source](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md);
+            > put repository-specific additions outside `.mauve-governance/manifest.json`.
+            """, StringComparison.Ordinal)
+            .Replace(
+                """
+            Consumer-distributed files MUST have one authored source under
+            Mauve.Governance's `src/Mauve.Governance.Templates/templates/`. The canonical
+            policy MUST remain authored at that source path. The framework repository MAY
+            install a managed copy at `docs/governance.md`, but consumer bundles MUST NOT
+            install that framework-only copy; consumers receive the root `governance.md`
+            entry point.
             The Templates package embeds distributed assets and the Tool installs the
             framework-only copy when it runs from the framework checkout.
             """,
-            """
+                """
             Consumer-distributed files, including this canonical policy, MUST have
             one authored source under Mauve.Governance's
             `src/Mauve.Governance.Templates/templates/`; the Templates package embeds them
             and the Tool installs the same assets into the framework repository.
+            """, StringComparison.Ordinal)
+            .Replace(
+                """
+            The canonical policy source MUST remain maintainer-authored in Templates.
+            Its framework-checkout copy, consumer `governance.md`, workflows, agents,
+            skills and tool manifests MUST remain exact-managed unless a later catalog
+            explicitly changes their capability.
+            """,
+                """
+            Canonical policies, workflows, agents, skills and tool manifests MUST remain
+            exact-managed unless a later catalog explicitly changes their capability.
             """, StringComparison.Ordinal);
         var previousBundle = BundleCatalog.History.Single(bundle => bundle.Version == previousVersion);
         var previousHash = previousBundle.Hashes[retiredPath];
         Assert.Equal(previousHash, BundleCatalog.Hash(previousPolicy));
+        Assert.Equal(0, Init(directory));
+        var files = previousBundle.Hashes.Select(pair => new OwnedFile(pair.Key, pair.Value,
+            previousBundle.MergePaths.Contains(pair.Key, StringComparer.Ordinal)
+                ? CustomizationRules.BasePath(pair.Key) : null)).ToArray();
         var manifest = new OwnershipManifest(3, previousVersion,
-            [new OwnedFile(retiredPath, previousHash)], "core", previousBundle.ToolVersion, null);
+            files, "core", previousBundle.ToolVersion, null);
         var manifestPath = System.IO.Path.Combine(directory.Path, OwnershipManifestStore.ManifestPath);
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(manifestPath)!);
         var manifestText = OwnershipManifestStore.Serialize(manifest);
         File.WriteAllText(manifestPath, manifestText);
-        var state = new RepositoryState(directory.Path, manifestPath, manifest) { ManifestText = manifestText };
+        var state = RepositoryState.OpenEnrolled(directory.Path);
 
         var duplicate = System.IO.Path.Combine(directory.Path, retiredPath);
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(duplicate)!);
         File.WriteAllText(duplicate, previousPolicy + "\nconsumer modification\n");
         Assert.Throws<InvalidDataException>(() => RepositoryReconciliation.Plan(state, "core"));
         Assert.EndsWith("consumer modification\n", File.ReadAllText(duplicate));
+        Assert.Equal(manifestText, File.ReadAllText(manifestPath));
 
         File.WriteAllText(duplicate, previousPolicy);
-        var plan = RepositoryReconciliation.Plan(state, "core");
-        Assert.Contains(duplicate, plan.RetiredFiles);
-        Assert.Equal(0, plan.Reconcile(
-            RepositoryReconciliation.PlanScaffolds(directory.Path), check: false));
+        Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
+        Assert.Equal(previousPolicy, File.ReadAllText(duplicate));
+        Assert.Equal(manifestText, File.ReadAllText(manifestPath));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.False(File.Exists(duplicate));
-        Assert.DoesNotContain(File.ReadAllText(manifestPath), "docs/governance.md");
+        Assert.DoesNotContain("docs/governance.md", File.ReadAllText(manifestPath));
         Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 

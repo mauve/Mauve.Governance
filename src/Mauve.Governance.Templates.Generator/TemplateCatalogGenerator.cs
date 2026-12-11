@@ -124,11 +124,21 @@ public sealed class TemplateCatalogGenerator : IIncrementalGenerator
             var root = ParseJson(file.Content);
             var toolVersionElement = root.Element("ToolVersion");
             var mergePathsElement = root.Element("MergePaths");
-            RequireProperties(root, mergePathsElement is not null
-                ? ["SchemaVersion", "BundleVersion", "Profiles", "FileCount", "Files", "ToolVersion", "MergePaths"]
-                : toolVersionElement is null
-                ? ["SchemaVersion", "BundleVersion", "Profiles", "FileCount", "Files"]
-                : ["SchemaVersion", "BundleVersion", "Profiles", "FileCount", "Files", "ToolVersion"]);
+            var frameworkManagedPathsElement = root.Element("FrameworkManagedPaths");
+            var properties = new List<string> { "SchemaVersion", "BundleVersion", "Profiles", "FileCount", "Files" };
+            if (toolVersionElement is not null)
+            {
+                properties.Add("ToolVersion");
+            }
+            if (mergePathsElement is not null)
+            {
+                properties.Add("MergePaths");
+            }
+            if (frameworkManagedPathsElement is not null)
+            {
+                properties.Add("FrameworkManagedPaths");
+            }
+            RequireProperties(root, properties.ToArray());
             var schema = ReadInteger(root, "SchemaVersion");
             var historicalVersion = ReadString(root.Element("BundleVersion")!);
             RequireVersion(historicalVersion);
@@ -142,6 +152,8 @@ public sealed class TemplateCatalogGenerator : IIncrementalGenerator
                 }
             }
             if (schema is not (1 or 2 or 3) || schema == 3 != (mergePathsElement is not null) ||
+                frameworkManagedPathsElement is not null &&
+                    (schema != 3 || toolVersionElement is null || mergePathsElement is null) ||
                 !versions.Add(historicalVersion) ||
                 System.Version.Parse(historicalVersion).CompareTo(System.Version.Parse(version)) >= 0)
             {
@@ -176,10 +188,14 @@ public sealed class TemplateCatalogGenerator : IIncrementalGenerator
                 throw new InvalidDataException($"Historical file count differs in '{file.FilePath}'.");
             }
             var mergePaths = mergePathsElement is null ? [] : ReadArray(root, "MergePaths").Select(ReadString).ToArray();
+            var frameworkManagedPaths = frameworkManagedPathsElement is null ? [] :
+                ReadArray(root, "FrameworkManagedPaths").Select(ReadString).ToArray();
             if (mergePaths.Distinct(StringComparer.Ordinal).Count() != mergePaths.Length ||
-                mergePaths.Any(path => !hashes.ContainsKey(path)))
+                mergePaths.Any(path => !hashes.ContainsKey(path)) ||
+                frameworkManagedPaths.Distinct(StringComparer.Ordinal).Count() != frameworkManagedPaths.Length ||
+                frameworkManagedPaths.Any(path => !hashes.ContainsKey(path) || mergePaths.Contains(path, StringComparer.Ordinal)))
             {
-                throw new InvalidDataException("Historical merge paths must be unique owned paths.");
+                throw new InvalidDataException("Historical merge and framework-managed paths must be unique owned paths.");
             }
             code.Append("        new(").Append(schema).Append(", ").Append(Literal(historicalVersion))
                 .Append(", [").Append(string.Join(", ", historicalProfiles.Select(Literal)))
@@ -193,7 +209,13 @@ public sealed class TemplateCatalogGenerator : IIncrementalGenerator
             if (toolVersion is not null)
             {
                 code.Append(" { ToolVersion = ").Append(Literal(toolVersion))
-                    .Append(", MergePaths = [").Append(string.Join(", ", mergePaths.Select(Literal))).Append("] }");
+                    .Append(", MergePaths = [").Append(string.Join(", ", mergePaths.Select(Literal))).Append(']');
+                if (frameworkManagedPathsElement is not null)
+                {
+                    code.Append(", FrameworkManagedPaths = [")
+                        .Append(string.Join(", ", frameworkManagedPaths.Select(Literal))).Append(']');
+                }
+                code.AppendLine(" }");
             }
             code.AppendLine(",");
         }

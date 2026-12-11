@@ -39,12 +39,21 @@ internal static class RepositoryBundle
         {
             var historical = BundleCatalog.History.SingleOrDefault(bundle =>
                 bundle.SchemaVersion == manifest.SchemaVersion && bundle.Version == manifest.BundleVersion);
-            if (historical is null || manifest.ToolVersion != historical.ToolVersion ||
+            if (historical is null)
+            {
+                throw new InvalidDataException("Governance bundle version is unknown or its ownership manifest was modified.");
+            }
+            var frameworkManagedPaths = historical.FrameworkManagedPaths.ToHashSet(StringComparer.Ordinal);
+            var expectedHashes = historical.Hashes.Where(pair =>
+                (!sourceTool || pair.Key != ToolManifestPath) &&
+                (sourceTool || !frameworkManagedPaths.Contains(pair.Key)))
+                .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+            if (manifest.ToolVersion != historical.ToolVersion ||
                 !historical.Profiles.Contains(manifest.Profile ?? RepositoryProfiles.Core, StringComparer.Ordinal) ||
                 sourceTool && !historical.Hashes.ContainsKey(ToolManifestPath) ||
-                manifest.Files.Length != historical.Hashes.Count - (sourceTool ? 1 : 0) || manifest.Files.Any(file =>
+                manifest.Files.Length != expectedHashes.Count || manifest.Files.Any(file =>
                     sourceTool && file.Path == ToolManifestPath ||
-                    !historical.Hashes.TryGetValue(file.Path, out var hash) || file.Sha256 != hash))
+                    !expectedHashes.TryGetValue(file.Path, out var hash) || file.Sha256 != hash))
             {
                 throw new InvalidDataException("Governance bundle version is unknown or its ownership manifest was modified.");
             }

@@ -1,6 +1,6 @@
 {
   "SchemaVersion": 3,
-  "BundleVersion": "0.31.2",
+  "BundleVersion": "0.31.3",
   "Files": [
     {
       "Path": ".config/dotnet-tools.json",
@@ -61,7 +61,7 @@
     },
     {
       "Path": "governance.md",
-      "Sha256": "20497426CBA65B2135A59AC57042B0ED52D6D453D9D7E9C64F01933D57D3C977"
+      "Sha256": "8524ED6DB9F9D8CAD13794638BC19402C36ECE182249F1C296090678102FD673"
     },
     {
       "Path": "style-guide.md",

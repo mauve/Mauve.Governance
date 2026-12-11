@@ -49,14 +49,17 @@ manage its `docs/governance.md` copy from that source. Consumer bundles MUST
 install `governance.md` as the single policy entry point and MUST omit the
 framework-only copy at `docs/governance.md`. Migration MUST retire an unchanged
 previously managed consumer copy and reject modified or ambiguous content
-without deleting it. Feature specifications MUST remain authored rather than
-copied. Manifests MUST be stable, two-space-indented JSON.
+without deleting it. Check mode MUST preserve that copy and its ownership
+manifest; applying the update MUST remove both the unchanged copy and its
+manifest entry. Feature specifications MUST remain authored rather than copied.
+Manifests MUST be stable, two-space-indented JSON.
 
 **Acceptance:** fixture tests cover clean consumer init without a second policy
 copy, framework checkout installation of the canonical copy, no-op update,
 edited owned files, unmanaged collisions, pinned tool/workflow assets, a linked
-managed policy document whose edits are replaced, known legacy migration,
-unsupported profile/version, unknown manifest fields and invalid hashes.
+managed policy document whose edits are replaced, legacy policy migration in
+read-only check and applying modes, unsupported profile/version, unknown
+manifest fields and invalid hashes.
 Repository validation diagnostics name each changed managed path and manifest.
 
 The framework repository MUST build and run the Tool from its checkout rather
@@ -149,7 +152,8 @@ not runtime telemetry.
 
 ## Verification
 
-`RepositorySetupTests` and `TemplateCatalogTests` check managed ownership, pre-split 0.16.0 and earlier
+`RepositorySetupTests` and `TemplateCatalogTests` check managed ownership,
+legacy policy migration in check/apply modes, pre-split 0.16.0 and earlier
 migration, and the `core-requirements` profile's required consumer-owned
 lifecycle directory. `Mauve.Governance.Requirements` tests exercise real
 Markdown blocks, bounded reading and NativeAOT publication. Packaged tools

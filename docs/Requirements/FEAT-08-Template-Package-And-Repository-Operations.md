@@ -37,6 +37,8 @@ The Templates build MUST generate sorted, typed paths, ownership kinds,
 content hashes and historical catalogs from authored assets and versioned JSON
 manifests. Catalog generation MUST reject malformed, duplicate or unsafe input.
 Historical catalogs MUST retain the reviewed legacy hashes, schema and profiles.
+Historical catalogs MUST distinguish framework-managed paths when checkout
+ownership differs from the consumer bundle.
 Every asset MUST declare its capability explicitly; no default based on a file
 extension MAY enable customization. Companion capability MUST identify its
 format-specific extension path and precedence strategy. Historical catalogs
@@ -44,8 +46,9 @@ MUST retain customizable path metadata so a later catalog cannot silently
 reinterpret an installed base.
 
 **Acceptance:** generator tests cover valid generation, input additions/removals,
-stable ordering, malformed history, unsafe paths and duplicate entries. Runtime
-tests compare embedded resources and installed content with generated hashes.
+stable ordering, malformed history, framework-managed path metadata, unsafe
+paths and duplicate entries. Runtime tests compare embedded resources and
+installed content with generated hashes.
 
 **Security:** unsupported manifests and catalog/resource mismatches MUST fail
 closed before repository changes.
