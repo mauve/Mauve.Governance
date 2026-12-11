@@ -9,8 +9,10 @@ Protected hosted execution and artifact provenance remain planned.
 
 ## Capability
 
-Aggregate observed test outcomes by owning feature and requirement across
-multiple TRX files, including an existing report and newly supplied runs.
+Aggregate observed test outcomes by each linked feature and requirement
+across multiple TRX files, including an existing report and newly supplied
+runs. A single observed test execution may link requirements owned by multiple
+features.
 
 ## Context
 
@@ -63,12 +65,19 @@ The validation matrix MUST retain each issue's kind, outcome, details and
 run provenance, include it in the affected requirement/feature verdict, and
 exclude it from observed-test counts and completeness calculations. Issues
 apply to the requirements represented by tests in the same run.
+One runner observation MUST contribute to each explicitly linked
+feature/requirement pair without duplicating the run or inventing test
+observations. Known planned requirement links MAY be retained in imported
+observations, but MUST NOT contribute to active matrix coverage or passing
+active requirement verdicts; unknown links and owner mismatches MUST fail.
 The matrix MUST reject an issue-bearing run with no test observations because
 it cannot safely attribute the issue to a feature or requirement.
 
 **Acceptance:** the real-runner metadata and outcome scripts import all four
 frameworks' TRX, and the outcome script verifies eight distinct runs, each
-with a pass, failure and skip under the owning feature.
+with a pass, failure and skip under the owning feature. Integration tests
+cover a run linked to active and planned requirements and verify that the
+planned link is retained but absent from active matrix cells.
 The MSTest assembly-cleanup fixture verifies its failure remains a separate
 run issue and does not inflate the individual test-failure count.
 

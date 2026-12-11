@@ -82,9 +82,15 @@ internal sealed partial class SourceDiffCommand
 
     private static HashSet<(string Feature, string Requirement)> Memberships(SourceTest test)
     {
+        var links = JsonSerializer.Deserialize<SourceRequirementLink[]>(test.RequirementLinks)!;
+        if (links.Length != 0)
+        {
+            return links.Select(link => (link.Feature, link.Requirement)).ToHashSet();
+        }
         var requirements = JsonSerializer.Deserialize<string[]>(test.Requirements)!;
+        var features = JsonSerializer.Deserialize<string[]>(test.Features)!;
         return requirements.Length == 0
-            ? [(test.Feature ?? "", "")]
+            ? [(features.FirstOrDefault() ?? test.Feature ?? "", "")]
             : requirements.Select(requirement => (test.Feature ?? "", requirement)).ToHashSet();
     }
 
@@ -165,7 +171,8 @@ internal sealed partial class SourceDiffCommand
         var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object ||
             !root.TryGetProperty("schemaVersion", out var version) ||
-            version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out var schema) || schema != 2 ||
+            version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out var schema) ||
+            schema is not (2 or 3) ||
             !root.TryGetProperty("tests", out var tests) || tests.ValueKind != JsonValueKind.Array ||
             !root.TryGetProperty("diagnostics", out var diagnostics) ||
             diagnostics.ValueKind != JsonValueKind.Array || diagnostics.GetArrayLength() != 0)
@@ -181,10 +188,13 @@ internal sealed partial class SourceDiffCommand
                 throw new InvalidDataException($"Invalid test declaration in source index: {path}");
             }
             var id = RequiredString(test, "id", path);
+            var featureIds = JsonSerializer.Serialize(OptionalStringArray(test, "features", path));
+            var requirementLinks = JsonSerializer.Serialize(ReadRequirementLinks(test, path));
             var value = new SourceTest(
                 RequiredString(test, "framework", path), RequiredString(test, "path", path),
                 OptionalString(test, "feature", path), JsonSerializer.Serialize(StringArray(test, "requirements", path)),
-                Cases(test, path), JsonSerializer.Serialize(StringArray(test, "validationTargets", path)));
+                Cases(test, path), JsonSerializer.Serialize(StringArray(test, "validationTargets", path)),
+                featureIds, requirementLinks);
             if (!result.TryAdd(id, value))
             {
                 throw new InvalidDataException($"Duplicate test identity in source index: {id}");
@@ -221,6 +231,30 @@ internal sealed partial class SourceDiffCommand
             throw new InvalidDataException($"Invalid '{name}' in source index: {path}");
         }
         return array.EnumerateArray().Select(value => value.GetString()!).ToArray();
+    }
+
+    private static string[] OptionalStringArray(JsonElement item, string name, string path) =>
+        !item.TryGetProperty(name, out _) ? [] : StringArray(item, name, path);
+
+    private static SourceRequirementLink[] ReadRequirementLinks(JsonElement item, string path)
+    {
+        if (!item.TryGetProperty("requirementLinks", out var array))
+        {
+            return [];
+        }
+        if (array.ValueKind != JsonValueKind.Array)
+        {
+            throw new InvalidDataException($"Invalid 'requirementLinks' in source index: {path}");
+        }
+        return array.EnumerateArray().Select(value =>
+        {
+            if (value.ValueKind != JsonValueKind.Object)
+            {
+                throw new InvalidDataException($"Invalid requirement link in source index: {path}");
+            }
+            return new SourceRequirementLink(RequiredString(value, "feature", path),
+                RequiredString(value, "requirement", path));
+        }).ToArray();
     }
 
     private static string Cases(JsonElement item, string path)
@@ -285,12 +319,17 @@ internal sealed partial class SourceDiffCommand
         SourceTest? Before, SourceTest? After);
 
     private sealed record SourceTest(string Framework, string Path, string? Feature,
-        string Requirements, string Cases, string ValidationTargets)
+        string Requirements, string Cases, string ValidationTargets, string Features,
+        string RequirementLinks)
     {
         internal (string Name, string Value)[] Fields() =>
         [
             ("Framework", Framework), ("Path", Path), ("Feature", JsonSerializer.Serialize(Feature)),
-            ("Requirements", Requirements), ("Cases", Cases), ("Validation targets", ValidationTargets)
+            ("Features", JsonSerializer.Serialize(Features)), ("Requirements", Requirements),
+            ("Requirement links", JsonSerializer.Serialize(RequirementLinks)),
+            ("Cases", Cases), ("Validation targets", ValidationTargets)
         ];
     }
+
+    private sealed record SourceRequirementLink(string Feature, string Requirement);
 }

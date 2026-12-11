@@ -327,6 +327,54 @@ public sealed class ValidationMatrixTests
 
     [Fact]
     [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-001")]
+    public void Planned_requirement_links_are_retained_but_do_not_create_matrix_coverage()
+    {
+        using var fixture = new Fixture();
+        var sourceTest = new TraceabilityTest("App.Tests.Works()", "xUnit v2/v3", "test.cs", 1,
+            "FEAT-1", ["FEAT-1-001", "FEAT-5-001"],
+            [new("App.Tests.Works()#0001", "Method", "", [])])
+        {
+            Features = ["FEAT-1", "FEAT-5"],
+            RequirementLinks =
+            [
+                new("FEAT-1", "FEAT-1-001"),
+                new("FEAT-5", "FEAT-5-001")
+            ]
+        };
+        var source = new TraceabilityReport(2, "source only", [sourceTest], [], []);
+        var observation = new TestObservation("test", "App.Tests.Works()", "FEAT-1",
+            ["FEAT-1-001", "FEAT-5-001"], "Passed")
+        {
+            Features = ["FEAT-1", "FEAT-5"],
+            RequirementLinks =
+            [
+                new("FEAT-1", "FEAT-1-001"),
+                new("FEAT-5", "FEAT-5-001")
+            ],
+            ValidationTargets = [],
+            RunnerFullyQualifiedName = "App.Tests.Works"
+        };
+        var run = new ImportedRun(new string('A', 64), "run", [observation])
+            { ValidationTarget = "portable" };
+        var report = new EvidenceReport(3, [run], [], [], []);
+        var inventory = new Dictionary<string, RequirementDefinition>(StringComparer.Ordinal)
+        {
+            ["FEAT-1-001"] = new("FEAT-1-001", "FEAT-1", false),
+            ["FEAT-5-001"] = new("FEAT-5-001", "FEAT-5", true)
+        };
+
+        var matrix = ValidationMatrix.Build(fixture.Applicability, fixture.Targets,
+            fixture.Gaps, [report], [], source, requirementInventory: inventory);
+
+        var cell = Assert.Single(matrix.Cells, item => item.ValidationTarget == "portable");
+        Assert.Equal("FEAT-1-001", cell.Requirement);
+        Assert.Equal("Passed", cell.Status);
+        Assert.DoesNotContain(matrix.Cells, item => item.Requirement == "FEAT-5-001");
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-01")]
     [Trait("Requirement", "FEAT-01-003")]
     public void Rejects_issue_only_run_even_when_other_evidence_passes()
     {

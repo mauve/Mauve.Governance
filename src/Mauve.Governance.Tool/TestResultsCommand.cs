@@ -48,6 +48,8 @@ internal sealed partial class ImportTestEvidenceCommand
         if (input is not null) RepositoryFiles.UnlinkedPath(input);
         var targetIds = ValidationTargets.Load(state.Root).Select(target => target.Id)
             .ToHashSet(StringComparer.Ordinal);
+        var requirementInventory =
+            Mauve.Governance.Requirements.RequirementDocuments.GetRequirementInventory(state.Root);
         if (!targetIds.Contains(validationTarget))
         {
             throw new InvalidDataException($"Unknown validation target '{validationTarget}'.");
@@ -60,6 +62,36 @@ internal sealed partial class ImportTestEvidenceCommand
         foreach (var file in files)
         {
             report = TrxEvidence.AddIdentifiedTrx(report, file, validationTarget);
+        }
+        var knownFeatures = requirementInventory.Values.Select(definition => definition.FeatureId)
+            .ToHashSet(StringComparer.Ordinal);
+        foreach (var test in requirementInventory.Count == 0
+                     ? []
+                     : report.Runs.SelectMany(run => run.Tests))
+        {
+            var features = test.Features ?? [test.Feature];
+            if (features.Any(feature => !knownFeatures.Contains(feature)))
+            {
+                var invalid = features.First(feature => !knownFeatures.Contains(feature));
+                throw new InvalidDataException(
+                    $"TRX test '{test.Name}' refers to unknown feature '{invalid}'.");
+            }
+            var requirementLinks = test.RequirementLinks ??
+                test.Requirements.Select(requirement => new EvidenceRequirementLink(test.Feature, requirement)).ToArray();
+            foreach (var link in requirementLinks)
+            {
+                if (!requirementInventory.TryGetValue(link.Requirement, out var definition))
+                {
+                    throw new InvalidDataException(
+                        $"TRX test '{test.Name}' refers to unknown requirement '{link.Requirement}'.");
+                }
+                if (definition.FeatureId != link.Feature)
+                {
+                    throw new InvalidDataException(
+                        $"TRX test '{test.Name}' links requirement '{link.Requirement}' to '{link.Feature}', " +
+                        $"but the requirement is owned by '{definition.FeatureId}'.");
+                }
+            }
         }
         if (report.Runs.SelectMany(run => run.Tests).SelectMany(test => test.ValidationTargets!)
             .Any(target => !targetIds.Contains(target)))

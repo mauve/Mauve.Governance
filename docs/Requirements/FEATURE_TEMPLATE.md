@@ -45,7 +45,11 @@
 
 ## Metrics Impact
 
-**Instruments:** none - <reason, or list backticked instrument names and the required labels below.>
+**Instruments:** none - <reason, or replace this line with a top-level list of backticked instrument names.>
+
+<!-- Keep tags and descriptions under their own labels, outside the instrument list. -->
+
+- `<instrument-name>`
 
 **Emission points:** <Where instruments are emitted, or none.>
 

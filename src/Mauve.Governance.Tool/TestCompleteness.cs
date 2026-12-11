@@ -30,7 +30,7 @@ internal static class TestCompletenessEvaluator
         IEnumerable<TraceabilityTest> source, string requirement, string target,
         IReadOnlyList<MatchedTestObservation> observations)
     {
-        var tests = source.Where(test => test.Requirements.Contains(requirement, StringComparer.Ordinal) &&
+        var tests = source.Where(test => SourceLinks(test).Any(link => link.Requirement == requirement) &&
                 (test.ValidationTargets.Count == 0 || test.ValidationTargets.Contains(target, StringComparer.Ordinal)))
             .OrderBy(test => test.Id, StringComparer.Ordinal).ToArray();
         if ((long)tests.Length * observations.Count > 10_000_000)
@@ -43,8 +43,9 @@ internal static class TestCompletenessEvaluator
         foreach (var test in tests)
         {
             var candidates = observations.Where(item =>
-                item.Test.Feature == test.Feature &&
-                item.Test.Requirements.SequenceEqual(test.Requirements, StringComparer.Ordinal) &&
+                EvidenceFeatures(item.Test).SequenceEqual(SourceFeatures(test), StringComparer.Ordinal) &&
+                EvidenceLinks(item.Test).Select(link => (link.Feature, link.Requirement))
+                    .SequenceEqual(SourceLinks(test).Select(link => (link.Feature, link.Requirement))) &&
                 item.Test.ValidationTargets is not null &&
                 item.Test.ValidationTargets.SequenceEqual(test.ValidationTargets, StringComparer.Ordinal) &&
                 MatchesMethod(test, item.Test.RunnerFullyQualifiedName)).ToArray();
@@ -103,8 +104,27 @@ internal static class TestCompletenessEvaluator
         {
             throw new InvalidDataException("Source test has an invalid identity.");
         }
+
         return test.Id[..index];
     }
+
+    private static string[] SourceFeatures(TraceabilityTest test) =>
+        test.Features.Count == 0
+            ? test.Feature is null ? [] : [test.Feature]
+            : test.Features.ToArray();
+
+    private static TraceabilityRequirementLink[] SourceLinks(TraceabilityTest test) =>
+        test.RequirementLinks.Count == 0
+            ? test.Feature is null ? [] : test.Requirements.Select(requirement =>
+                new TraceabilityRequirementLink(test.Feature, requirement)).ToArray()
+            : test.RequirementLinks.ToArray();
+
+    private static string[] EvidenceFeatures(TestObservation test) =>
+        test.Features ?? [test.Feature];
+
+    private static EvidenceRequirementLink[] EvidenceLinks(TestObservation test) =>
+        test.RequirementLinks ?? test.Requirements.Select(requirement =>
+            new EvidenceRequirementLink(test.Feature, requirement)).ToArray();
 
     private static bool MatchesMethod(TraceabilityTest test, string? runner)
     {

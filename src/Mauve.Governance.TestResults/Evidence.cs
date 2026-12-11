@@ -13,6 +13,12 @@ public sealed record TestObservation(
     string Outcome)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? Features { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EvidenceRequirementLink[]? RequirementLinks { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? ValidationTargets { get; init; }
 
     /// <summary>
@@ -30,6 +36,8 @@ public sealed record TestObservation(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? RunnerExecutorUri { get; init; }
 }
+
+public sealed record EvidenceRequirementLink(string Feature, string Requirement);
 
 public sealed record ImportedRun(string Sha256, string RunId, TestObservation[] Tests)
 {
@@ -225,7 +233,8 @@ public static class TrxEvidence
             MaxCharactersFromEntities = 0,
             IgnoreComments = true
         });
-        var definitions = new Dictionary<string, (string Name, string Feature, string[] Requirements, string[] Targets,
+        var definitions = new Dictionary<string, (string Name, string Feature, string[] Requirements,
+            string[] Features, EvidenceRequirementLink[] RequirementLinks, string[] Targets,
             string? Identity, string? Assembly, string? Executor)>(
             StringComparer.Ordinal);
         var results = new List<(string Id, string Name, string Outcome)>();
@@ -315,8 +324,9 @@ public static class TrxEvidence
                 var name = Required(reader.GetAttribute("name"), "TRX test name");
                 using var subtree = reader.ReadSubtree();
                 var metadata = ReadMetadata(subtree);
-                if (!definitions.TryAdd(id, (name, metadata.Feature, metadata.Requirements, metadata.Targets,
-                    metadata.Identity, metadata.Assembly, metadata.Executor)))
+                if (!definitions.TryAdd(id, (name, metadata.Feature, metadata.Requirements,
+                    metadata.Features, metadata.RequirementLinks, metadata.Targets, metadata.Identity,
+                    metadata.Assembly, metadata.Executor)))
                 {
                     throw new InvalidDataException("Duplicate TRX test definition.");
                 }
@@ -351,6 +361,8 @@ public static class TrxEvidence
             return new TestObservation(
                 result.Id, result.Name, definition.Feature, definition.Requirements, result.Outcome)
                 {
+                    Features = definition.Features,
+                    RequirementLinks = definition.RequirementLinks,
                     ValidationTargets = definition.Targets,
                     RunnerFullyQualifiedName = definition.Identity,
                     RunnerAssemblyName = definition.Assembly,
@@ -381,7 +393,8 @@ public static class TrxEvidence
             : throw new InvalidDataException("TRX run issue has missing or oversized details.");
     }
 
-    private static (string Feature, string[] Requirements, string[] Targets, string? Identity,
+    private static (string Feature, string[] Requirements, string[] Features,
+        EvidenceRequirementLink[] RequirementLinks, string[] Targets, string? Identity,
         string? Assembly, string? Executor) ReadMetadata(XmlReader subtree)
     {
         var properties = new List<(string? Name, string? Value)>();
@@ -475,18 +488,54 @@ public static class TrxEvidence
 
         var features = properties.Where(static item => item.Name == "Feature")
             .Select(static item => item.Value).ToArray();
-        if (features.Length != 1 || !IsFeature(features[0]))
+        if (features.Length == 0 || features.Any(static feature => !IsFeature(feature)) ||
+            features.Distinct(StringComparer.Ordinal).Count() != features.Length)
         {
-            throw new InvalidDataException("TRX test needs exactly one valid Feature property.");
+            throw new InvalidDataException("TRX test needs one or more distinct valid Feature properties.");
         }
 
+        var featureIds = features.Select(static feature => feature!).Order(StringComparer.Ordinal).ToArray();
         var requirements = properties.Where(static item => item.Name == "Requirement")
             .Select(static item => item.Value)
             .ToArray();
-        if (requirements.Any(item => item is null || !IsRequirement(item, features[0]!)) ||
-            requirements.Distinct(StringComparer.Ordinal).Count() != requirements.Length)
+        var links = new List<EvidenceRequirementLink>();
+        foreach (var value in requirements)
         {
-            throw new InvalidDataException("TRX test has invalid Requirement properties.");
+            if (value is null)
+            {
+                throw new InvalidDataException("TRX test has an invalid Requirement property.");
+            }
+
+            var separator = value.IndexOf('|');
+            string feature;
+            string requirement;
+            if (separator >= 0)
+            {
+                feature = value[..separator];
+                requirement = value[(separator + 1)..];
+                if (value.IndexOf('|', separator + 1) >= 0 ||
+                    !featureIds.Contains(feature, StringComparer.Ordinal) ||
+                    !IsIdentifier(requirement))
+                {
+                    throw new InvalidDataException($"TRX test has invalid Requirement link '{value}'.");
+                }
+            }
+            else
+            {
+                requirement = value;
+                var matchingFeatures = featureIds.Where(item => IsRequirement(value, item)).ToArray();
+                if (matchingFeatures.Length != 1)
+                {
+                    throw new InvalidDataException($"TRX test has ambiguous legacy Requirement '{value}'.");
+                }
+                feature = matchingFeatures[0];
+            }
+            links.Add(new(feature, requirement));
+        }
+
+        if (links.Select(static link => (link.Feature, link.Requirement)).Distinct().Count() != links.Count)
+        {
+            throw new InvalidDataException("TRX test has duplicate Requirement links.");
         }
 
         var targets = properties.Where(static item => item.Name == "ValidationTarget")
@@ -500,7 +549,11 @@ public static class TrxEvidence
         {
             throw new InvalidDataException("TRX test definition has no runner identity.");
         }
-        return (features[0]!, requirements.Select(static item => item!).Order(StringComparer.Ordinal).ToArray(),
+        var sortedLinks = links.OrderBy(static link => link.Feature, StringComparer.Ordinal)
+            .ThenBy(static link => link.Requirement, StringComparer.Ordinal).ToArray();
+        return (featureIds[0], sortedLinks.Select(static link => link.Requirement)
+                .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
+            featureIds, sortedLinks,
             targets.Select(static item => item!).Order(StringComparer.Ordinal).ToArray(), identity, assembly, executor);
     }
 
@@ -511,6 +564,9 @@ public static class TrxEvidence
     private static bool IsRequirement(string value, string feature) =>
         value.StartsWith(feature + "-", StringComparison.Ordinal) &&
         ValidIdSuffix(value.AsSpan(feature.Length + 1));
+
+    private static bool IsIdentifier(string value) =>
+        ValidIdSuffix(value.AsSpan());
 
     private static bool ValidIdSuffix(ReadOnlySpan<char> suffix)
     {
@@ -574,8 +630,16 @@ public static class TrxEvidence
             {
                 var validationTargets = test.ValidationTargets;
                 var runnerIdentity = test.RunnerFullyQualifiedName;
-                if (!IsFeature(test.Feature) ||
-                    test.Requirements.Any(requirement => !IsRequirement(requirement, test.Feature)) ||
+                var testFeatures = TestFeatures(test);
+                var requirementLinks = TestLinks(test);
+                if (!IsFeature(test.Feature) || testFeatures.Length == 0 ||
+                    testFeatures.Any(feature => !IsFeature(feature)) ||
+                    testFeatures.Distinct(StringComparer.Ordinal).Count() != testFeatures.Length ||
+                    !testFeatures.Contains(test.Feature, StringComparer.Ordinal) ||
+                    requirementLinks.Any(link => !testFeatures.Contains(link.Feature, StringComparer.Ordinal) ||
+                        !IsIdentifier(link.Requirement)) ||
+                    requirementLinks.Select(link => (link.Feature, link.Requirement)).Distinct().Count() !=
+                        requirementLinks.Length ||
                     test.Requirements.Distinct(StringComparer.Ordinal).Count() != test.Requirements.Length ||
                     string.IsNullOrWhiteSpace(test.Id) || test.Id.Length > 4096 ||
                     string.IsNullOrWhiteSpace(test.Name) || test.Name.Length > 4096 ||
@@ -597,10 +661,13 @@ public static class TrxEvidence
 
                 var creditsCoverage = validationTargets.Length == 0 ||
                     validationTargets.Contains(validationTarget, StringComparer.Ordinal);
-                Add(features, (validationTarget, test.Feature), test.Outcome, creditsCoverage);
-                foreach (var requirement in test.Requirements)
+                foreach (var feature in testFeatures)
                 {
-                    Add(requirements, (validationTarget, requirement), test.Outcome, creditsCoverage);
+                    Add(features, (validationTarget, feature), test.Outcome, creditsCoverage);
+                }
+                foreach (var link in requirementLinks)
+                {
+                    Add(requirements, (validationTarget, link.Requirement), test.Outcome, creditsCoverage);
                 }
 
                 Add(tests, (validationTarget, test.Feature + "/" + test.Id), test.Outcome, creditsCoverage);
@@ -608,12 +675,13 @@ public static class TrxEvidence
 
             foreach (var issue in run.Issues ?? [])
             {
-                foreach (var feature in run.Tests.Select(static test => test.Feature)
+                foreach (var feature in run.Tests.SelectMany(TestFeatures)
                     .Distinct(StringComparer.Ordinal))
                 {
                     AddIssue(features, (validationTarget, feature), issue.Outcome);
                 }
-                foreach (var requirement in run.Tests.SelectMany(static test => test.Requirements)
+                foreach (var requirement in run.Tests.SelectMany(TestLinks)
+                    .Select(static link => link.Requirement)
                     .Distinct(StringComparer.Ordinal))
                 {
                     AddIssue(requirements, (validationTarget, requirement), issue.Outcome);
@@ -624,6 +692,13 @@ public static class TrxEvidence
         return new EvidenceReport(3, sorted,
             Verdicts(features), Verdicts(requirements), Verdicts(tests));
     }
+
+    private static string[] TestFeatures(TestObservation test) =>
+        test.Features ?? [test.Feature];
+
+    private static EvidenceRequirementLink[] TestLinks(TestObservation test) =>
+        test.RequirementLinks ?? test.Requirements.Select(requirement =>
+            new EvidenceRequirementLink(test.Feature, requirement)).ToArray();
 
     private static void Add(Dictionary<(string? Target, string Id), Counter> counters,
         (string? Target, string Id) key, string outcome, bool creditsCoverage)

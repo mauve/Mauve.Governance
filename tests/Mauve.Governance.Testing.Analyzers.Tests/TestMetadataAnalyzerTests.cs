@@ -39,12 +39,14 @@ public sealed class TestMetadataAnalyzerTests
             }
         }
         namespace Mauve.Governance.Testing.XunitV2 {
+            [System.AttributeUsage(System.AttributeTargets.Method, AllowMultiple = true)]
             public class FeatureAttribute : System.Attribute {
                 public FeatureAttribute(string id) {}
             }
             [System.AttributeUsage(System.AttributeTargets.Method, AllowMultiple = true)]
             public class RequirementAttribute : System.Attribute {
                 public RequirementAttribute(string id) {}
+                public RequirementAttribute(string featureId, string id) {}
             }
             [System.AttributeUsage(System.AttributeTargets.Method, AllowMultiple = true)]
             public class ValidationTargetAttribute : System.Attribute {
@@ -52,12 +54,14 @@ public sealed class TestMetadataAnalyzerTests
             }
         }
         namespace Mauve.Governance.Testing.XunitV3 {
+            [System.AttributeUsage(System.AttributeTargets.Method, AllowMultiple = true)]
             public class FeatureAttribute : System.Attribute {
                 public FeatureAttribute(string id) {}
             }
             [System.AttributeUsage(System.AttributeTargets.Method, AllowMultiple = true)]
             public class RequirementAttribute : System.Attribute {
                 public RequirementAttribute(string id) {}
+                public RequirementAttribute(string featureId, string id) {}
             }
             [System.AttributeUsage(System.AttributeTargets.Method, AllowMultiple = true)]
             public class ValidationTargetAttribute : System.Attribute {
@@ -65,12 +69,14 @@ public sealed class TestMetadataAnalyzerTests
             }
         }
         namespace Mauve.Governance.Testing.NUnit {
+            [System.AttributeUsage(System.AttributeTargets.Method, AllowMultiple = true)]
             public class FeatureAttribute : System.Attribute {
                 public FeatureAttribute(string id) {}
             }
             [System.AttributeUsage(System.AttributeTargets.Method, AllowMultiple = true)]
             public class RequirementAttribute : System.Attribute {
                 public RequirementAttribute(string id) {}
+                public RequirementAttribute(string featureId, string id) {}
             }
             [System.AttributeUsage(System.AttributeTargets.Method, AllowMultiple = true)]
             public class ValidationTargetAttribute : System.Attribute {
@@ -139,6 +145,24 @@ public sealed class TestMetadataAnalyzerTests
     [Trait("Feature", "FEAT-03")]
     [Trait("Requirement", "FEAT-03-001")]
     [Fact]
+    public async Task Multiple_features_and_explicit_requirement_owners_are_accepted()
+    {
+        Assert.Empty(await Analyze("""
+            using Xunit;
+            class T {
+                [Fact]
+                [Mauve.Governance.Testing.XunitV2.Feature("FEAT-A")]
+                [Mauve.Governance.Testing.XunitV2.Feature("FEAT-B")]
+                [Mauve.Governance.Testing.XunitV2.Requirement("FEAT-A", "REQ-1")]
+                [Mauve.Governance.Testing.XunitV2.Requirement("FEAT-B", "REQ-2")]
+                void Valid() {}
+            }
+            """));
+    }
+
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-001")]
+    [Fact]
     public async Task ConvenienceCrossFeatureRequirementIsDiagnosed()
     {
         var results = await Analyze("""
@@ -161,7 +185,8 @@ public sealed class TestMetadataAnalyzerTests
     [InlineData("[Fact][Trait(\"Feature\", null)]", TestMetadataAnalyzer.InvalidFeatureId)]
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"Requirement\", \"FEAT-B-001\")]", TestMetadataAnalyzer.InvalidRequirementId)]
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"Requirement\", \"FEAT-A-\")]", TestMetadataAnalyzer.InvalidRequirementId)]
-    [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"Feature\", \"FEAT-B\")]", TestMetadataAnalyzer.ConflictingMetadataId)]
+    [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"Feature\", \"FEAT-A\")]", TestMetadataAnalyzer.ConflictingMetadataId)]
+    [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Mauve.Governance.Testing.XunitV2.Requirement(\"FEAT-B\", \"REQ-1\")]", TestMetadataAnalyzer.InvalidRequirementId)]
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"Requirement\", \"FEAT-A-001\")][Trait(\"Requirement\", \"FEAT-A-001\")]", TestMetadataAnalyzer.ConflictingMetadataId)]
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"ValidationTarget\", \"bad target\")]", TestMetadataAnalyzer.InvalidValidationTargetId)]
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"ValidationTarget\", \"portable\")][Trait(\"ValidationTarget\", \"portable\")]", TestMetadataAnalyzer.ConflictingMetadataId)]

@@ -121,13 +121,45 @@ public sealed class TraceabilityGeneratorTests
                 using Mauve.Governance.Testing.NUnit;
                 class N {
                     [Test] [Feature("FEAT-1")] [Requirement("FEAT-1-R")]
+                    [Requirement("FEAT-1", "FEAT-1-S")]
                     void Test() {}
                 }
                 """));
 
         Assert.True(report.IsValid, report.ToJson());
         Assert.Equal(3, report.Features[0].Cases);
+        Assert.Equal(2, report.Features[0].Requirements.Count);
+        Assert.Contains(report.Features[0].Requirements,
+            requirement => requirement.Id == "FEAT-1-S");
         Assert.Equal(3, report.Features[0].Requirements[0].Tests.Count);
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-002")]
+    public void One_test_can_link_requirements_to_multiple_features()
+    {
+        var report = Generate(("multi.cs", """
+            using Xunit;
+            class Tests {
+                [Fact]
+                [Trait("Feature", "FEAT-01")]
+                [Trait("Feature", "FEAT-02")]
+                [Trait("Requirement", "FEAT-01|REQ-101")]
+                [Trait("Requirement", "FEAT-02|REQ-202")]
+                public void Cross_feature_behavior() {}
+            }
+            """));
+
+        Assert.True(report.IsValid, report.ToJson());
+        var test = Assert.Single(report.Tests);
+        Assert.Equal(["FEAT-01", "FEAT-02"], test.Features);
+        Assert.Collection(test.RequirementLinks,
+            link => Assert.Equal(new TraceabilityRequirementLink("FEAT-01", "REQ-101"), link),
+            link => Assert.Equal(new TraceabilityRequirementLink("FEAT-02", "REQ-202"), link));
+        Assert.Equal(["FEAT-01", "FEAT-02"], report.Features.Select(feature => feature.Id));
+        Assert.Equal("REQ-101", report.Features[0].Requirements.Single().Id);
+        Assert.Equal("REQ-202", report.Features[1].Requirements.Single().Id);
     }
 
     [Fact]
@@ -430,6 +462,41 @@ public sealed class TraceabilityGeneratorTests
             Assert.Equal("FEAT-01", Assert.Single(report.Tests, t => t.Path.StartsWith("first/", StringComparison.Ordinal)).Feature);
             Assert.Contains(report.Diagnostics, d => d.Code == "TRACE010" && d.Path == "second/test.cs");
             Assert.DoesNotContain(report.Diagnostics, d => d.Code == "TRACE010" && d.Path == "first/nested/test.cs");
+        });
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-002")]
+    public void DirectoryScanRecognizesMSTestPackageGeneratedGlobalUsing()
+    {
+        InFixtureDirectory(root =>
+        {
+            File.WriteAllText(Path.Combine(root, "test.csproj"),
+                """<Project><ItemGroup><PackageReference Include="MSTest" /></ItemGroup></Project>""");
+            File.WriteAllText(Path.Combine(root, "test.cs"),
+                """
+                class C {
+                    [TestMethod]
+                    [TestProperty("Feature", "FEAT-01")]
+                    [TestProperty("Requirement", "FEAT-01-001")]
+                    void Included() {}
+                }
+                """);
+
+            var report = TraceabilityGenerator.GenerateFromDirectory(root);
+
+            Assert.True(report.IsValid, report.ToJson());
+            Assert.Equal("MSTest", Assert.Single(report.Tests).Framework);
+
+            File.WriteAllText(Path.Combine(root, "test.csproj"),
+                """<Project><ItemGroup><PackageReference Include="Not.MSTest" /></ItemGroup></Project>""");
+            report = TraceabilityGenerator.GenerateFromDirectory(root);
+            Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "TRACE010");
+
+            File.WriteAllText(Path.Combine(root, "test.csproj"),
+                """<Project><ItemGroup><PackageReference Include="MSTest" Condition="'$(UseMSTest)' == 'true'" /></ItemGroup></Project>""");
+            Assert.Throws<InvalidDataException>(() => TraceabilityGenerator.GenerateFromDirectory(root));
         });
     }
 

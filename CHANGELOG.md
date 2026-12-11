@@ -8,8 +8,24 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Refresh release and local-consumer guidance for Tool 0.19.0 and Templates
-  0.29.0, and align the Templates dependency lock.
+- Prepare package metadata and consumer guidance for Tool 0.20.0 and Templates
+  0.30.0.
+
+## [0.20.0] - 2026-12-11
+
+### Added
+
+- Support repeatable feature metadata and explicitly paired feature/requirement
+  links across source traceability and observed test evidence.
+- Recognize the MSTest global using supplied by supported package references.
+- Parse multiline Metrics Impact instrument lists and report duplicate names
+  with their source locations; retain planned requirement links without
+  counting them as active matrix coverage.
+
+### Changed
+
+- Refresh release and local-consumer guidance for Tool 0.20.0 and Templates
+  0.30.0, and align the Templates dependency lock.
 
 ## [0.19.0] - 2026-12-11
 
@@ -130,7 +146,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Improved doctor capability reports and consumer SDK provisioning in managed
   workflows.
 
-[Unreleased]: https://github.com/mauve/Mauve.Governance/compare/v0.19.0...main
+[Unreleased]: https://github.com/mauve/Mauve.Governance/compare/v0.20.0...main
+[0.20.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.20.0
 [0.19.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.19.0
 [0.18.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.18.0
 [0.17.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.17.0
