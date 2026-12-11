@@ -2,7 +2,7 @@
 
 > **Managed file: do not edit directly.** Governance updates replace this
 > document. Propose framework-wide changes to the
-> [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md);
+> [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md);
 > keep repository-specific guidance outside managed paths.
 
 Follow the installed [Mauve.Governance Policy](governance.md)

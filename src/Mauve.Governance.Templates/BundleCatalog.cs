@@ -3,10 +3,11 @@ using System.Text;
 
 namespace Mauve.Governance.Templates;
 
-internal enum TemplateCapability { Managed, Scaffold, Merge, MergeWithCompanion }
+internal enum TemplateCapability { Managed, FrameworkManaged, Scaffold, Merge, MergeWithCompanion }
 internal sealed record TemplateEntry(string Path, string Sha256, TemplateCapability Capability, bool UsesToolVersion)
 {
     internal bool IsScaffold => Capability == TemplateCapability.Scaffold;
+    internal bool IsFrameworkManaged => Capability == TemplateCapability.FrameworkManaged;
     internal bool IsCustomizable => Capability is TemplateCapability.Merge or TemplateCapability.MergeWithCompanion;
     internal string? CompanionPath => Capability == TemplateCapability.MergeWithCompanion ? ".globalconfig" : null;
     internal string? ExtensionStrategy => CompanionPath is not null ? "editorconfig-additive-globalconfig" : null;

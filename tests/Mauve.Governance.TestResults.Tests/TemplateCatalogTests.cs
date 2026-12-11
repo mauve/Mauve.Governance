@@ -111,7 +111,7 @@ public sealed class TemplateCatalogTests
         RepositoryInitializer.Run(repository.Path, new("core", RepositoryBundle.Version));
         var oldContent = BundleCatalog.Load("0.0.0");
         var manifest = new OwnershipManifest(3, RepositoryBundle.Version,
-            BundleCatalog.Entries.Where(entry => !entry.IsScaffold)
+            BundleCatalog.Entries.Where(entry => !entry.IsScaffold && !entry.IsFrameworkManaged)
                 .Select(entry => new OwnedFile(entry.Path, BundleCatalog.Hash(oldContent[entry.Path]),
                     entry.IsCustomizable ? CustomizationRules.BasePath(entry.Path) : null)).ToArray(),
             "core", "0.0.0");
@@ -235,6 +235,10 @@ public sealed class TemplateCatalogTests
             new("templates/new.md", "new.md", "scaffold", "new content")), "2.0.0");
         Assert.NotEqual(original, changed);
         Assert.Contains("\"new.md\"", changed);
+        var frameworkPolicy = TemplateCatalogGenerator.Generate(inputs.Append(
+            new("templates/docs/governance.md", "docs/governance.md", "framework-managed", "canonical policy")), "2.0.0");
+        Assert.Contains("TemplateCapability.FrameworkManaged", frameworkPolicy);
+        Assert.Contains("RetiredPaths = [\"docs/governance.md\"]", frameworkPolicy);
         var removed = TemplateCatalogGenerator.Generate(inputs.Where(input => input.TemplatePath != "old.md"), "2.0.0");
         Assert.DoesNotContain("new(\"old.md\"", removed);
         Assert.Contains("RetiredPaths = [\"old.md\"]", removed);

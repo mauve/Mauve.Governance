@@ -5,7 +5,7 @@ applyTo: "docs/Requirements/FEAT-*.md,docs/Requirements/Planned/FEAT-*.md"
 # Review feature-document changes
 
 > **Managed file: do not edit directly.** Propose generic changes to the
-> [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md);
+> [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md);
 > keep repository-specific guidance outside managed paths.
 
 Review additions, modifications, removals and promotions against the PR diff

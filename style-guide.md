@@ -3,7 +3,7 @@
 > **Customizable managed file.** Edit this guide inline for your repository.
 > Governance updates merge changes using the stored upstream base; do not edit
 > base snapshots or the ownership manifest. Propose framework-wide changes to the
-> [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md);
+> [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md);
 > keep local style consistent with the policy authority below.
 
 This guide describes human-facing source and documentation style, not product

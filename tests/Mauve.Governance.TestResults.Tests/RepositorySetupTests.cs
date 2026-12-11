@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Mauve.Governance.Tool;
+using Mauve.Governance.Templates;
 
 namespace Mauve.Governance.TestResults.Tests;
 
@@ -349,7 +350,7 @@ public sealed class RepositorySetupTests
         {
             var text = File.ReadAllText(System.IO.Path.Combine(directory.Path, document));
             Assert.Contains("do not edit directly", text);
-            Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md", text);
+            Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md", text);
         }
         var policy = System.IO.Path.Combine(directory.Path, "governance.md");
         Assert.Contains("tools: [\"read\", \"search\"]", File.ReadAllText(
@@ -382,7 +383,7 @@ public sealed class RepositorySetupTests
             directory.Path, "governance.md"));
 
         Assert.Contains("Managed file: do not edit directly", policy);
-        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md", policy);
+        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md", policy);
         Assert.Contains("catalog-authorized `BasePath`", policy);
         Assert.Equal(new[]
         {
@@ -477,7 +478,7 @@ public sealed class RepositorySetupTests
 
         var agents = File.ReadAllText(System.IO.Path.Combine(directory.Path, "AGENTS.md"));
         Assert.Contains("do not edit directly", agents);
-        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md", agents);
+        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md", agents);
         Assert.Contains("(governance.md)", agents);
         Assert.Contains("(style-guide.md)", agents);
         Assert.True(File.Exists(System.IO.Path.Combine(directory.Path, "docs/Requirements/README.md")));
@@ -488,7 +489,7 @@ public sealed class RepositorySetupTests
         var guide = File.ReadAllText(System.IO.Path.Combine(
             directory.Path, "style-guide.md"));
         Assert.Contains("Customizable managed file", guide);
-        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md", guide);
+        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md", guide);
         Assert.Contains("(governance.md)", guide);
         Assert.Equal(new[]
         {
@@ -504,6 +505,28 @@ public sealed class RepositorySetupTests
         Assert.DoesNotContain("FEAT-11", guide);
         Assert.DoesNotContain("BAM", guide);
         Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: true)));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-001")]
+    public void Checkout_tool_keeps_the_canonical_policy_copy_framework_only()
+    {
+        using var directory = new RepositoryDirectory();
+        Assert.Equal(0, Init(directory));
+        var toolProject = System.IO.Path.Combine(directory.Path, RepositoryBundle.ToolProjectPath);
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(toolProject)!);
+        File.WriteAllText(toolProject, "<Project />");
+
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(UseSourceTool: true)));
+
+        var policy = System.IO.Path.Combine(directory.Path, "docs/governance.md");
+        Assert.Equal(RepositoryBundle.AllTemplates["docs/governance.md"], File.ReadAllText(policy));
+        var manifest = File.ReadAllText(System.IO.Path.Combine(
+            directory.Path, OwnershipManifestStore.ManifestPath));
+        Assert.Contains("\"Path\": \"docs/governance.md\"", manifest);
+        Assert.DoesNotContain("\"Path\": \".config/dotnet-tools.json\"", manifest);
         Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 
@@ -900,31 +923,51 @@ public sealed class RepositorySetupTests
     [Fact]
     [Trait("Feature", "FEAT-02")]
     [Trait("Requirement", "FEAT-02-001")]
-    public void Previous_bundle_retires_duplicate_governance_policy_safely()
+    public void Retired_policy_copy_is_removed_only_when_unmodified()
     {
         using var directory = new RepositoryDirectory();
-        var historyPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(
-            AppContext.BaseDirectory, "../../../../../src/Mauve.Governance.Templates/history/0.14.0.json"));
-        using var history = JsonDocument.Parse(File.ReadAllText(historyPath));
-        var files = history.RootElement.GetProperty("Files").EnumerateArray()
-            .Select(file => new OwnedFile(
-                file.GetProperty("Path").GetString()!,
-                file.GetProperty("Sha256").GetString()!))
-            .ToArray();
-        var manifest = new OwnershipManifest(2, "0.14.0", files, "core", null, null);
+        const string retiredPath = "docs/governance.md";
+        const string previousVersion = "0.30.1";
+        var canonicalPolicy = RepositoryBundle.AllTemplates[retiredPath];
+        var previousPolicy = canonicalPolicy.Replace(
+            """
+            Consumer-distributed files, including this canonical policy, MUST have
+            one authored source under Mauve.Governance's
+            `src/Mauve.Governance.Templates/templates/`. The canonical policy MUST remain
+            authored at that source path. The framework repository MAY install a managed
+            copy at `docs/governance.md`, but consumer bundles MUST NOT install that
+            framework-only copy; consumers receive the root `governance.md` entry point.
+            The Templates package embeds distributed assets and the Tool installs the
+            framework-only copy when it runs from the framework checkout.
+            """,
+            """
+            Consumer-distributed files, including this canonical policy, MUST have
+            one authored source under Mauve.Governance's
+            `src/Mauve.Governance.Templates/templates/`; the Templates package embeds them
+            and the Tool installs the same assets into the framework repository.
+            """, StringComparison.Ordinal);
+        var previousBundle = BundleCatalog.History.Single(bundle => bundle.Version == previousVersion);
+        var previousHash = previousBundle.Hashes[retiredPath];
+        Assert.Equal(previousHash, BundleCatalog.Hash(previousPolicy));
+        var manifest = new OwnershipManifest(3, previousVersion,
+            [new OwnedFile(retiredPath, previousHash)], "core", previousBundle.ToolVersion, null);
         var manifestPath = System.IO.Path.Combine(directory.Path, OwnershipManifestStore.ManifestPath);
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(manifestPath)!);
-        File.WriteAllText(manifestPath, OwnershipManifestStore.Serialize(manifest));
+        var manifestText = OwnershipManifestStore.Serialize(manifest);
+        File.WriteAllText(manifestPath, manifestText);
+        var state = new RepositoryState(directory.Path, manifestPath, manifest) { ManifestText = manifestText };
 
-        var duplicate = System.IO.Path.Combine(directory.Path, "docs/governance.md");
+        var duplicate = System.IO.Path.Combine(directory.Path, retiredPath);
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(duplicate)!);
-        File.WriteAllText(duplicate, "consumer modification");
-        Assert.Throws<InvalidDataException>(() =>
-            RepositoryUpdater.Run(directory.Path, new(Check: false)));
-        Assert.Equal("consumer modification", File.ReadAllText(duplicate));
+        File.WriteAllText(duplicate, previousPolicy + "\nconsumer modification\n");
+        Assert.Throws<InvalidDataException>(() => RepositoryReconciliation.Plan(state, "core"));
+        Assert.EndsWith("consumer modification\n", File.ReadAllText(duplicate));
 
-        File.Delete(duplicate);
-        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
+        File.WriteAllText(duplicate, previousPolicy);
+        var plan = RepositoryReconciliation.Plan(state, "core");
+        Assert.Contains(duplicate, plan.RetiredFiles);
+        Assert.Equal(0, plan.Reconcile(
+            RepositoryReconciliation.PlanScaffolds(directory.Path), check: false));
         Assert.False(File.Exists(duplicate));
         Assert.DoesNotContain(File.ReadAllText(manifestPath), "docs/governance.md");
         Assert.Equal(0, RepositoryValidator.Run(directory.Path));

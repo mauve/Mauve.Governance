@@ -1,6 +1,6 @@
 {
   "SchemaVersion": 3,
-  "BundleVersion": "0.31.0",
+  "BundleVersion": "0.31.1",
   "ToolVersion": "0.20.0",
   "Profiles": [
     "core",
@@ -18,15 +18,15 @@
     },
     {
       "Path": ".github/agents/governance-evidence.agent.md",
-      "Sha256": "B8525ACAB51D82C8B9CB1854BC81DD9BE030B4CD30679B34B146C81A9FA1D022"
+      "Sha256": "2D76C6733125E14B4F61906AC3D84D35F1720E2F8480345E8E125761C2FCBF44"
     },
     {
       "Path": ".github/agents/governance-feature-author.agent.md",
-      "Sha256": "C41E282C18A0D1020E36EE24912812DA0070DD7EAC3FA429DD4644374DEF588B"
+      "Sha256": "BA5F47734464FD0E6C5E5589478536295E2458EF42D9F183546077AD45DC5888"
     },
     {
       "Path": ".github/agents/governance-maintainer.agent.md",
-      "Sha256": "72C776C37FD6B3967EAEABE8EF666D0399D2A5E9C6526A22C1DE42D0FD343982"
+      "Sha256": "819ACE5E13DD51FA87837CE0517E16FBD144762569FD4E125F2FADAAA2FA1E40"
     },
     {
       "Path": ".github/agents/governance-update-resolver.agent.md",
@@ -34,19 +34,19 @@
     },
     {
       "Path": ".github/instructions/governance-feature-documents.instructions.md",
-      "Sha256": "7F233AE98DC549FC09732CA8BB97BA70FFFC74D891411045DF43760A185066D8"
+      "Sha256": "505EB6D78DEEA35D55E6780B04312651F70BEB0C76C0D88F1620CBA458EC4ECC"
     },
     {
       "Path": ".github/skills/governance-analyzer-remediation/SKILL.md",
-      "Sha256": "117B1977C301DC236CECCBC40207BF25B7ED790056CAB5186F09DF78AB71F1AB"
+      "Sha256": "34FFF421DBC57E9E1D498F7AC808A073E0400CC17968623FD6B01CF99D4F0E2B"
     },
     {
       "Path": ".github/skills/governance-bootstrap/SKILL.md",
-      "Sha256": "E7336798A9B476CEBA50B9CA2D934718AF4A9ABEAF613665EE8E6C13EEB0802D"
+      "Sha256": "86A314A2E69622EBBB9A58D399325976C9B5D1E0C3B937E219EA909B1125908C"
     },
     {
       "Path": ".github/skills/governance-test-evidence/SKILL.md",
-      "Sha256": "AF0CC0127E4370F0FB85C2B3AE144FACAE3F98FC801A2D2E0E105EC6FE6F863B"
+      "Sha256": "E7CD3B0C81B8A160E47FEFB7637D77E76380320CA3BEC38B5335DA55229BA2B3"
     },
     {
       "Path": ".github/workflows/governance-policy.yml",

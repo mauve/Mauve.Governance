@@ -2,7 +2,7 @@
 
 > **Managed file: do not edit directly.** Mauve.Governance replaces this
 > document on a bundle update. Propose framework-wide changes to the
-> [canonical policy source](https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md);
+> [original policy source](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md);
 > put repository-specific additions outside `.mauve-governance/manifest.json`.
 
 This is the canonical repository-governance policy for the Mauve.Governance
@@ -35,7 +35,7 @@ represented as full policy validation.
 
 ### MG-POL-001 - Ownership and profiles
 
-Governance MUST have one canonical policy source in this repository and
+Governance MUST have one canonical policy source in the Mauve.Governance repository and
 versioned, explicit consumer profiles. A rule MUST NOT be reported as
 implemented until its validator/analyzer is required in the consumer's CI
 gate. Consumer-specific platform, diagnostic, SDK, feature-ID and performance
@@ -142,8 +142,12 @@ Bootstrap MUST require explicit enrollment. Skills and custom agents MAY
 be copied into a consumer's repository as reviewed, manifest-owned files.
 Consumer-distributed files, including this canonical policy, MUST have
 one authored source under Mauve.Governance's
-`src/Mauve.Governance.Templates/templates/`; the Templates package embeds them
-and the Tool installs the same assets into the framework repository.
+`src/Mauve.Governance.Templates/templates/`. The canonical policy MUST remain
+authored at that source path. The framework repository MAY install a managed
+copy at `docs/governance.md`, but consumer bundles MUST NOT install that
+framework-only copy; consumers receive the root `governance.md` entry point.
+The Templates package embeds distributed assets and the Tool installs the
+framework-only copy when it runs from the framework checkout.
 The framework repository MUST build its Tool from the checkout instead of
 pinning a packaged Tool. Its manifest MUST explicitly record this selection;
 updates MUST preserve it without installing a local tool manifest.

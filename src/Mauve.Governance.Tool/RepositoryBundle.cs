@@ -25,6 +25,9 @@ internal static class RepositoryBundle
     internal static IReadOnlyDictionary<string, string> ManagedTemplates { get; } =
         BundleCatalog.Entries.Where(entry => !entry.IsScaffold)
             .ToDictionary(entry => entry.Path, entry => AllTemplates[entry.Path], StringComparer.Ordinal);
+    internal static IReadOnlySet<string> FrameworkManagedPaths { get; } =
+        BundleCatalog.Entries.Where(entry => entry.IsFrameworkManaged).Select(entry => entry.Path)
+            .ToHashSet(StringComparer.Ordinal);
     internal static IReadOnlySet<string> CustomizablePaths { get; } =
         BundleCatalog.Entries.Where(entry => entry.IsCustomizable).Select(entry => entry.Path)
             .ToHashSet(StringComparer.Ordinal);
@@ -62,9 +65,12 @@ internal static class RepositoryBundle
         {
             throw new InvalidDataException("Downgrading a Governance Tool is not supported.");
         }
-        if (manifest.Files.Length != ManagedTemplates.Count - (sourceTool ? 1 : 0) || manifest.Files.Any(file =>
+        var expectedTemplates = sourceTool ? ManagedTemplates : ManagedTemplates
+            .Where(item => !FrameworkManagedPaths.Contains(item.Key))
+            .ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
+        if (manifest.Files.Length != expectedTemplates.Count - (sourceTool ? 1 : 0) || manifest.Files.Any(file =>
             sourceTool && file.Path == ToolManifestPath ||
-            !ManagedTemplates.ContainsKey(file.Path) || file.Sha256 != BundleCatalog.Hash(rendered[file.Path])))
+            !expectedTemplates.ContainsKey(file.Path) || file.Sha256 != BundleCatalog.Hash(rendered[file.Path])))
         {
             throw new InvalidDataException("Ownership manifest hashes do not match the installed bundle.");
         }

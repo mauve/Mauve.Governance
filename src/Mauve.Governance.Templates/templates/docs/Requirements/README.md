@@ -7,7 +7,7 @@ features. For setup and day-to-day use of Mauve.Governance, start with the
 This editable guide starts from a Mauve.Governance template. Adapt it to this
 repository without weakening the installed
 [policy](../../governance.md) or the
-[original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md).
+[original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md).
 It is not manifest-owned; updates do not replace it.
 
 ## Active features

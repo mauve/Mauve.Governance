@@ -88,7 +88,7 @@ public sealed class TemplateCatalogGenerator : IIncrementalGenerator
         foreach (var entry in entries)
         {
             RequirePath(entry.TemplatePath!);
-            if (entry.TemplateKind is not ("managed" or "scaffold" or "merge" or "merge-companion") ||
+            if (entry.TemplateKind is not ("managed" or "framework-managed" or "scaffold" or "merge" or "merge-companion") ||
                 entry.TemplateKind == "merge-companion" && entry.TemplatePath != ".editorconfig")
             {
                 throw new InvalidDataException($"Unknown ownership kind for '{entry.TemplatePath}'.");
@@ -104,6 +104,7 @@ public sealed class TemplateCatalogGenerator : IIncrementalGenerator
                 .Append(Literal(digest)).Append(", TemplateCapability.").Append(entry.TemplateKind switch
                 {
                     "scaffold" => "Scaffold",
+                    "framework-managed" => "FrameworkManaged",
                     "merge" => "Merge",
                     "merge-companion" => "MergeWithCompanion",
                     _ => "Managed"
@@ -115,6 +116,8 @@ public sealed class TemplateCatalogGenerator : IIncrementalGenerator
         var versions = new HashSet<string>(StringComparer.Ordinal);
         var retired = new SortedSet<string>(StringComparer.Ordinal);
         var currentPaths = new HashSet<string>(entries.Select(entry => entry.TemplatePath!), StringComparer.Ordinal);
+        retired.UnionWith(entries.Where(entry => entry.TemplateKind == "framework-managed")
+            .Select(entry => entry.TemplatePath!));
         foreach (var file in files.Where(input => string.IsNullOrEmpty(input.TemplatePath) &&
             input != configuration[0]))
         {
