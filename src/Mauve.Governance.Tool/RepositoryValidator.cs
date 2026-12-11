@@ -50,9 +50,9 @@ internal static class RepositoryValidator
                 $"{diagnostic.Code}: {diagnostic.Path}:{diagnostic.Line}: {diagnostic.Message}");
         }
         var targetIds = targets.Select(target => target.Id).ToHashSet(StringComparer.Ordinal);
-        if (requirementInventory.Count != 0)
-            ValidateTestLinks(traceability, requirementInventory);
-        ValidateTestTargets(traceability, applicability, targetIds, requirementInventory);
+        if (featureSummaries.Active.Count + featureSummaries.Planned.Count != 0)
+            ValidateTestLinks(traceability, requirementInventory, featureSummaries);
+        ValidateTestTargets(traceability, applicability, targetIds, requirementInventory, featureSummaries);
         var sourceLinks = SourceLinks(traceability, applicability, targetIds, requirementInventory);
         var gaps = ValidationGaps.Validate(state.Root, applicability, sourceLinks);
         WriteReport(state, featureSummaries, targets, applicability, gaps, options.StrictPlanned);
@@ -135,13 +135,16 @@ internal static class RepositoryValidator
 
     internal static void ValidateTestTargets(TraceabilityReport traceability, TargetApplicability applicability,
         IReadOnlySet<string> targetIds,
-        IReadOnlyDictionary<string, RequirementDefinition>? inventory = null)
+        IReadOnlyDictionary<string, RequirementDefinition>? inventory = null,
+        RequirementFeatureSummaries? featureSummaries = null)
     {
         foreach (var test in traceability.Tests.Where(test => test.ValidationTargets.Count != 0))
         {
             var activeFeatures = TestFeatures(test)
-                .Where(feature => inventory is null || inventory.Values.Any(definition =>
-                    definition.FeatureId == feature && !definition.IsPlanned))
+                .Where(feature => featureSummaries is not null
+                    ? featureSummaries.Active.Any(definition => definition.FeatureId == feature)
+                    : inventory is null || inventory.Values.Any(definition =>
+                        definition.FeatureId == feature && !definition.IsPlanned))
                 .ToArray();
             var inapplicable = activeFeatures.Any(feature =>
                 !applicability.Features.TryGetValue(feature, out var applicable) ||
@@ -171,10 +174,13 @@ internal static class RepositoryValidator
         }));
 
     internal static void ValidateTestLinks(TraceabilityReport traceability,
-        IReadOnlyDictionary<string, RequirementDefinition> inventory)
+        IReadOnlyDictionary<string, RequirementDefinition> inventory,
+        RequirementFeatureSummaries? featureSummaries = null)
     {
-        var knownFeatures = inventory.Values.Select(definition => definition.FeatureId)
-            .ToHashSet(StringComparer.Ordinal);
+        var knownFeatures = featureSummaries is null
+            ? inventory.Values.Select(definition => definition.FeatureId).ToHashSet(StringComparer.Ordinal)
+            : featureSummaries.Active.Concat(featureSummaries.Planned)
+                .Select(definition => definition.FeatureId).ToHashSet(StringComparer.Ordinal);
         foreach (var test in traceability.Tests)
         {
             foreach (var feature in TestFeatures(test))

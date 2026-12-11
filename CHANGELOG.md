@@ -9,8 +9,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Prepare package metadata and consumer guidance for Tool 0.20.0 and Templates
-  0.30.0.
+  0.30.1.
 - Match paired requirement metadata in the real-runner filter verification.
+- Tighten metrics, evidence ownership, feature inventory and source-diff
+  validation; align distributed guidance with multi-feature metadata.
 
 ## [0.20.0] - 2026-12-11
 
@@ -26,7 +28,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Refresh release and local-consumer guidance for Tool 0.20.0 and Templates
-  0.30.0, and align the Templates dependency lock.
+  0.30.1, and align the Templates dependency lock.
 
 ## [0.19.0] - 2026-12-11
 

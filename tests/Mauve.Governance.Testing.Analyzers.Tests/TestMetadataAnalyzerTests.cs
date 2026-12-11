@@ -185,6 +185,8 @@ public sealed class TestMetadataAnalyzerTests
     [InlineData("[Fact][Trait(\"Feature\", null)]", TestMetadataAnalyzer.InvalidFeatureId)]
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"Requirement\", \"FEAT-B-001\")]", TestMetadataAnalyzer.InvalidRequirementId)]
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"Requirement\", \"FEAT-A-\")]", TestMetadataAnalyzer.InvalidRequirementId)]
+    [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"Requirement\", \"FEAT-A--001\")]", TestMetadataAnalyzer.InvalidRequirementId)]
+    [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"Requirement\", \"FEAT-A-_001\")]", TestMetadataAnalyzer.InvalidRequirementId)]
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"Feature\", \"FEAT-A\")]", TestMetadataAnalyzer.ConflictingMetadataId)]
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Mauve.Governance.Testing.XunitV2.Requirement(\"FEAT-B\", \"REQ-1\")]", TestMetadataAnalyzer.InvalidRequirementId)]
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"Requirement\", \"FEAT-A-001\")][Trait(\"Requirement\", \"FEAT-A-001\")]", TestMetadataAnalyzer.ConflictingMetadataId)]

@@ -632,6 +632,8 @@ public static class TrxEvidence
                 var runnerIdentity = test.RunnerFullyQualifiedName;
                 var testFeatures = TestFeatures(test);
                 var requirementLinks = TestLinks(test);
+                var linkedRequirements = requirementLinks.Select(static link => link.Requirement)
+                    .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
                 if (!IsFeature(test.Feature) || testFeatures.Length == 0 ||
                     testFeatures.Any(feature => !IsFeature(feature)) ||
                     testFeatures.Distinct(StringComparer.Ordinal).Count() != testFeatures.Length ||
@@ -640,6 +642,11 @@ public static class TrxEvidence
                         !IsIdentifier(link.Requirement)) ||
                     requirementLinks.Select(link => (link.Feature, link.Requirement)).Distinct().Count() !=
                         requirementLinks.Length ||
+                    test.RequirementLinks is null &&
+                        test.Requirements.Any(requirement => !IsRequirement(requirement, test.Feature)) ||
+                    test.RequirementLinks is not null &&
+                        !test.Requirements.Order(StringComparer.Ordinal)
+                            .SequenceEqual(linkedRequirements, StringComparer.Ordinal) ||
                     test.Requirements.Distinct(StringComparer.Ordinal).Count() != test.Requirements.Length ||
                     string.IsNullOrWhiteSpace(test.Id) || test.Id.Length > 4096 ||
                     string.IsNullOrWhiteSpace(test.Name) || test.Name.Length > 4096 ||

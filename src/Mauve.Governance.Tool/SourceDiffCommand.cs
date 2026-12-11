@@ -83,15 +83,41 @@ internal sealed partial class SourceDiffCommand
     private static HashSet<(string Feature, string Requirement)> Memberships(SourceTest test)
     {
         var links = JsonSerializer.Deserialize<SourceRequirementLink[]>(test.RequirementLinks)!;
-        if (links.Length != 0)
-        {
-            return links.Select(link => (link.Feature, link.Requirement)).ToHashSet();
-        }
+        var memberships = links.Select(link => (link.Feature, link.Requirement)).ToHashSet();
         var requirements = JsonSerializer.Deserialize<string[]>(test.Requirements)!;
         var features = JsonSerializer.Deserialize<string[]>(test.Features)!;
-        return requirements.Length == 0
-            ? [(features.FirstOrDefault() ?? test.Feature ?? "", "")]
-            : requirements.Select(requirement => (test.Feature ?? "", requirement)).ToHashSet();
+        if (features.Length == 0 && test.Feature is not null)
+            features = [test.Feature];
+
+        if (links.Length != 0)
+        {
+            foreach (var feature in features)
+            {
+                if (!memberships.Any(membership => membership.Feature == feature))
+                    memberships.Add((feature, ""));
+            }
+        }
+        else if (requirements.Length != 0)
+        {
+            var owner = test.Feature ?? features.FirstOrDefault() ?? "";
+            foreach (var requirement in requirements)
+                memberships.Add((owner, requirement));
+            foreach (var feature in features)
+            {
+                if (!memberships.Any(membership => membership.Feature == feature))
+                    memberships.Add((feature, ""));
+            }
+        }
+        else if (features.Length != 0)
+        {
+            foreach (var feature in features)
+                memberships.Add((feature, ""));
+        }
+        else
+        {
+            memberships.Add((test.Feature ?? "", ""));
+        }
+        return memberships;
     }
 
     private static void WriteFeatures(StringBuilder output, List<Change> changes,

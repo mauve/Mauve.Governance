@@ -13,10 +13,12 @@ and the owning active feature under `docs/Requirements/`. Copied policy
 documents are managed; do not edit them directly. Use repository-specific
 documents outside the managed manifest for local decisions.
 
-Fix `MGTEST001` by adding one Feature metadata value to each test method.
-Fix `MGTEST002` with a valid `FEAT-` owner. Fix `MGTEST003` by using distinct
-requirement IDs that belong to that owner. Fix `MGTEST004` by removing
-duplicate or conflicting metadata rather than suppressing the diagnostic.
+Fix `MGTEST001` by adding one or more distinct Feature metadata values to each
+test method. Fix `MGTEST002` with a valid `FEAT-` owner. Fix `MGTEST003` by
+using distinct requirement links whose owners are declared features; use an
+explicit feature/requirement pair when the requirement ID does not carry its
+owner prefix. Fix `MGTEST004` by removing duplicate or conflicting metadata
+rather than suppressing the diagnostic.
 Choose framework-native `[TestProperty]`, `[Trait]` or `[Property]` forms,
 or a verified convenience attribute for the actual test framework. Do not
 edit generated output, disable warnings, or claim source metadata proves a

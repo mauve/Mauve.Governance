@@ -128,8 +128,10 @@ public sealed class TestMetadataAnalyzer : DiagnosticAnalyzer
                 id = requirement;
             }
 
-            if (!ValidId(owner, "FEAT-") || !ValidId(id, "") ||
-                separator < 0 && !id.StartsWith(owner + "-", StringComparison.Ordinal))
+            var validRequirement = separator < 0
+                ? ValidId(id, owner + "-")
+                : ValidId(id, "");
+            if (!ValidId(owner, "FEAT-") || !validRequirement)
             {
                 context.ReportDiagnostic(Diagnostic.Create(InvalidRequirement, location, requirement));
             }

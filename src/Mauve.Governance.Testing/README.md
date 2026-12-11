@@ -11,7 +11,7 @@ Choose one adapter for each test project:
 - `Mauve.Governance.Testing.XunitV3`
 - `Mauve.Governance.Testing.NUnit`
 
-Mark each test method with one owning feature and any matching requirements.
+Mark each test method with one or more owning features and matching requirements.
 Install `Mauve.Governance.Testing.Analyzers` separately to check declarations
 at compile time. See the
 [test metadata guide](https://github.com/mauve/Mauve.Governance/blob/main/docs/testing-adapters.md).

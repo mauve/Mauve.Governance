@@ -515,17 +515,31 @@ public static class RequirementDocuments
 
     private static List<MetricValue> ReadMetricValues(string source, Block[] blocks)
     {
-        var heading = blocks.OfType<HeadingBlock>()
-            .FirstOrDefault(block => block.Level == 2 && HeadingText(source, block) == "Metrics Impact");
-        if (heading is null)
+        var headingIndex = Array.FindIndex(blocks,
+            block => block is HeadingBlock { Level: 2 } heading &&
+                HeadingText(source, heading) == "Metrics Impact");
+        if (headingIndex < 0)
             return [];
+        var heading = (HeadingBlock)blocks[headingIndex];
         var start = source.IndexOf('\n', heading.Span.Start);
         start = start < 0 ? source.Length : start + 1;
-        var end = blocks.OfType<HeadingBlock>()
-            .Where(block => block.Level == 2 && block.Span.Start > heading.Span.Start)
-            .Select(block => block.Span.Start).DefaultIfEmpty(source.Length).Min();
-        var text = source[start..end];
-        var lines = text.Split('\n');
+        var nextHeading = blocks.Skip(headingIndex + 1).OfType<HeadingBlock>()
+            .FirstOrDefault(block => block.Level == 2);
+        var end = nextHeading?.Span.Start ?? source.Length;
+        var sectionBlocks = blocks.Skip(headingIndex + 1)
+            .TakeWhile(block => block is not HeadingBlock { Level: 2 }).ToArray();
+        var text = source[start..end].ToCharArray();
+        foreach (var block in sectionBlocks.SelectMany(Descendants).OfType<CodeBlock>())
+        {
+            var codeStart = Math.Max(block.Span.Start, start);
+            var codeEnd = Math.Min(block.Span.End + 1, end);
+            for (var offset = codeStart; offset < codeEnd; offset++)
+            {
+                if (text[offset - start] is not ('\r' or '\n'))
+                    text[offset - start] = ' ';
+            }
+        }
+        var lines = new string(text).Split('\n');
         var firstLine = LineNumber(source, start);
         var values = new List<MetricValue>();
         for (var index = 0; index < lines.Length; index++)
@@ -545,6 +559,18 @@ public static class RequirementDocuments
             values.Add(new MetricValue(label, content.ToString().Trim(), valueLine));
         }
         return values;
+    }
+
+    private static IEnumerable<Block> Descendants(Block block)
+    {
+        yield return block;
+        if (block is not ContainerBlock container)
+            yield break;
+        foreach (var child in container)
+        {
+            foreach (var descendant in Descendants(child))
+                yield return descendant;
+        }
     }
 
     private static string? MetricLabel(string line)
@@ -573,28 +599,26 @@ public static class RequirementDocuments
             {
                 if (indent != 0)
                     continue;
-                var match = Regex.Match(line[2..], @"^`(?<name>[^`]+)`", RegexOptions.CultureInvariant);
-                if (match.Success)
-                    names.Add(match.Groups["name"].Value.Trim());
+                line = line[2..];
+            }
+
+            if (!line.StartsWith('`') && !line.StartsWith(", `", StringComparison.Ordinal))
+            {
+                if (indent == 0 && line.Contains('`'))
+                    throw new InvalidDataException("Instrument declarations must use backticked names or a top-level list of backticked names.");
                 continue;
             }
 
-            if (names.Count != 0)
-                continue;
             var inline = Regex.Match(line,
-                @"^\s*`(?<first>[^`]+)`(?:\s*,\s*`(?<next>[^`]+)`)*\s*$",
+                @"\A(?:,\s*)?`(?<first>[^`]+)`(?:\s*,\s*`(?<next>[^`]+)`)*\s*,?\z",
                 RegexOptions.CultureInvariant);
-            if (inline.Success)
+            if (!inline.Success)
             {
-                names.Add(inline.Groups["first"].Value.Trim());
-                names.AddRange(inline.Groups["next"].Captures.Select(capture => capture.Value.Trim()));
+                throw new InvalidDataException(
+                    "Instrument declarations must use backticked names separated by commas or a top-level list of backticked names.");
             }
-            else if (line.StartsWith('`'))
-            {
-                var end = line.IndexOf('`', 1);
-                if (end > 1)
-                    names.Add(line[1..end].Trim());
-            }
+            names.Add(inline.Groups["first"].Value.Trim());
+            names.AddRange(inline.Groups["next"].Captures.Select(capture => capture.Value.Trim()));
         }
         return names.Where(name => name.Length != 0).ToList();
     }

@@ -375,6 +375,63 @@ public sealed class ValidationMatrixTests
 
     [Fact]
     [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-001")]
+    public void Feature_inventory_accepts_planned_feature_only_links_and_rejects_unknown_features()
+    {
+        using var fixture = new Fixture();
+        var features = new RequirementFeatureSummaries(
+            [new("FEAT-1", 1)],
+            [new("FEAT-5", 0)]);
+        var requirements = new Dictionary<string, RequirementDefinition>(StringComparer.Ordinal)
+        {
+            ["FEAT-1-001"] = new("FEAT-1-001", "FEAT-1", false)
+        };
+        var sourceTest = new TraceabilityTest("App.Tests.Works()", "xUnit v2/v3", "test.cs", 1,
+            "FEAT-5", [], [])
+        {
+            Features = ["FEAT-5"],
+            RequirementLinks = []
+        };
+        var plannedSource = new TraceabilityReport(2, "source only", [sourceTest], [], []);
+        RepositoryValidator.ValidateTestLinks(plannedSource, requirements, features);
+
+        var unknownSource = plannedSource with
+        {
+            Tests = [sourceTest with { Feature = "FEAT-99", Features = ["FEAT-99"] }]
+        };
+        Assert.Throws<InvalidDataException>(() =>
+            RepositoryValidator.ValidateTestLinks(unknownSource, requirements, features));
+
+        var observation = new TestObservation("test", "App.Tests.Works()", "FEAT-5", [], "Passed")
+        {
+            Features = ["FEAT-5"],
+            RequirementLinks = [],
+            ValidationTargets = [],
+            RunnerFullyQualifiedName = "App.Tests.Works"
+        };
+        var report = new EvidenceReport(3,
+            [new ImportedRun(new string('A', 64), "run", [observation]) { ValidationTarget = "portable" }],
+            [], [], []);
+        var source = new TraceabilityReport(2, "source only", [], [], []);
+        var matrix = ValidationMatrix.Build(fixture.Applicability, fixture.Targets, fixture.Gaps,
+            [report], [], source, requirementInventory: requirements, featureSummaries: features);
+        Assert.DoesNotContain(matrix.Features, item => item.Feature == "FEAT-5");
+        Assert.DoesNotContain(matrix.Cells, item => item.Feature == "FEAT-5");
+
+        var unknownObservation = observation with { Feature = "FEAT-99", Features = ["FEAT-99"] };
+        var unknownReport = report with
+        {
+            Runs = [new ImportedRun(new string('B', 64), "unknown-run", [unknownObservation])
+                { ValidationTarget = "portable" }]
+        };
+        var error = Assert.Throws<InvalidDataException>(() => ValidationMatrix.Build(
+            fixture.Applicability, fixture.Targets, fixture.Gaps, [unknownReport], [], source,
+            requirementInventory: requirements, featureSummaries: features));
+        Assert.Contains("unknown feature", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-01")]
     [Trait("Requirement", "FEAT-01-003")]
     public void Rejects_issue_only_run_even_when_other_evidence_passes()
     {

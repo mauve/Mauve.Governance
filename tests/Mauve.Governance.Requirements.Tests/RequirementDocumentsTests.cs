@@ -263,6 +263,12 @@ public sealed class RequirementDocumentsTests
         Assert.Throws<InvalidDataException>(() => RequirementDocuments.Validate(fixture.Root));
         fixture.WriteActive(Active.Replace("**Instruments:** none - fixture", "**Instruments:** `mb.jobs`", StringComparison.Ordinal));
         Assert.Throws<InvalidDataException>(() => RequirementDocuments.Validate(fixture.Root));
+        fixture.WriteActive(Active.Replace("**Instruments:** none - fixture", """
+            ```
+            **Instruments:** `example.instrument`
+            ```
+            """, StringComparison.Ordinal));
+        Assert.Throws<InvalidDataException>(() => RequirementDocuments.Validate(fixture.Root));
         fixture.WriteActive(Active.Replace("**Instruments:** none - fixture",
             "**Instruments:** `mb.jobs`\n**Emission points:** a\n**Tags:** b\n**Privacy:** c\n**Dashboards:** d\n**Tests:** e",
             StringComparison.Ordinal));
@@ -305,8 +311,12 @@ public sealed class RequirementDocumentsTests
             ## Status
             **PLANNED**
             ## Metrics Impact
+              ```markdown
+              **Instruments:** `feature.one`
+              ```
             **Instruments:**
             - `feature.two`
+                `feature.three`
               - tag: `kind`
             """);
         RequirementDocuments.Validate(fixture.Root);
@@ -317,7 +327,8 @@ public sealed class RequirementDocumentsTests
             **PLANNED**
             ## Metrics Impact
             **Instruments:**
-            - `feature.one`
+              - `feature.two`,
+                `feature.one`
               - tag: `kind`
             """);
         var exception = Assert.Throws<InvalidDataException>(() => RequirementDocuments.Validate(fixture.Root));

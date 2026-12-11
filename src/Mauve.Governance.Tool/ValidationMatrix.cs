@@ -81,14 +81,16 @@ internal static class ValidationMatrix
         IReadOnlyList<ValidationGap> gaps, IEnumerable<EvidenceReport> automated,
         IEnumerable<string> manualPaths, TraceabilityReport traceability,
         IEnumerable<string>? procedurePaths = null,
-        IReadOnlyDictionary<string, RequirementDefinition>? requirementInventory = null)
+        IReadOnlyDictionary<string, RequirementDefinition>? requirementInventory = null,
+        RequirementFeatureSummaries? featureSummaries = null)
         => BuildCore(applicability, targetIds, gaps, automated, manualPaths, traceability, procedurePaths ?? [],
-            requirementInventory);
+            requirementInventory, featureSummaries);
 
     private static ValidationMatrixReport BuildCore(TargetApplicability applicability, IReadOnlySet<string> targetIds,
         IReadOnlyList<ValidationGap> gaps, IEnumerable<EvidenceReport> automated,
         IEnumerable<string> manualPaths, TraceabilityReport? traceability, IEnumerable<string> procedurePaths,
-        IReadOnlyDictionary<string, RequirementDefinition>? requirementInventory = null)
+        IReadOnlyDictionary<string, RequirementDefinition>? requirementInventory = null,
+        RequirementFeatureSummaries? featureSummaries = null)
     {
         var observations = new Dictionary<(string Requirement, string Target), List<MatrixObservation>>();
         var testObservations = new Dictionary<(string Requirement, string Target), List<MatchedTestObservation>>();
@@ -101,6 +103,14 @@ internal static class ValidationMatrix
         var runs = new Dictionary<string, ImportedRun>(StringComparer.Ordinal);
         var runIds = new HashSet<string>(StringComparer.Ordinal);
         var observationCount = 0;
+        var knownFeatures = featureSummaries is null
+            ? null
+            : featureSummaries.Active.Concat(featureSummaries.Planned)
+                .Select(static feature => feature.FeatureId).ToHashSet(StringComparer.Ordinal);
+        var activeFeatures = featureSummaries is null
+            ? requirementInventory?.Values.Where(static definition => !definition.IsPlanned)
+                .Select(static definition => definition.FeatureId).ToHashSet(StringComparer.Ordinal)
+            : featureSummaries.Active.Select(static feature => feature.FeatureId).ToHashSet(StringComparer.Ordinal);
         foreach (var report in automated)
         {
             if (report.SchemaVersion != 3)
@@ -146,15 +156,18 @@ internal static class ValidationMatrix
                     {
                         throw new InvalidDataException("Automated evidence contains an unknown feature or test target.");
                     }
-                    if (requirementInventory is null && testFeatures.Any(feature =>
+                    if (knownFeatures is not null && testFeatures.Any(feature => !knownFeatures.Contains(feature)))
+                    {
+                        throw new InvalidDataException("Automated evidence contains an unknown feature or test target.");
+                    }
+                    if (activeFeatures is null && testFeatures.Any(feature =>
                             !applicability.Features.TryGetValue(feature, out var targets) ||
                             test.ValidationTargets.Any(target => !targets.Contains(target))))
                     {
                         throw new InvalidDataException("Automated evidence contains an unknown feature or test target.");
                     }
-                    if (requirementInventory is not null && testFeatures.Any(feature =>
-                            requirementInventory.Values.Any(definition => definition.FeatureId == feature &&
-                                !definition.IsPlanned) &&
+                    if (activeFeatures is not null && testFeatures.Any(feature =>
+                            activeFeatures.Contains(feature) &&
                             (!applicability.Features.TryGetValue(feature, out var targets) ||
                                  test.ValidationTargets.Any(target => !targets.Contains(target)))))
                     {
@@ -209,9 +222,7 @@ internal static class ValidationMatrix
                     foreach (var feature in run.Tests.SelectMany(EvidenceFeatures)
                         .Distinct(StringComparer.Ordinal))
                     {
-                        if (requirementInventory is not null &&
-                            !requirementInventory.Values.Any(definition => definition.FeatureId == feature &&
-                                !definition.IsPlanned))
+                        if (activeFeatures is not null && !activeFeatures.Contains(feature))
                         {
                             continue;
                         }

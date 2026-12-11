@@ -50,6 +50,8 @@ internal sealed partial class ImportTestEvidenceCommand
             .ToHashSet(StringComparer.Ordinal);
         var requirementInventory =
             Mauve.Governance.Requirements.RequirementDocuments.GetRequirementInventory(state.Root);
+        var featureSummaries =
+            Mauve.Governance.Requirements.RequirementDocuments.SummarizeFeatures(state.Root);
         if (!targetIds.Contains(validationTarget))
         {
             throw new InvalidDataException($"Unknown validation target '{validationTarget}'.");
@@ -63,9 +65,10 @@ internal sealed partial class ImportTestEvidenceCommand
         {
             report = TrxEvidence.AddIdentifiedTrx(report, file, validationTarget);
         }
-        var knownFeatures = requirementInventory.Values.Select(definition => definition.FeatureId)
+        var knownFeatures = featureSummaries.Active.Concat(featureSummaries.Planned)
+            .Select(definition => definition.FeatureId)
             .ToHashSet(StringComparer.Ordinal);
-        foreach (var test in requirementInventory.Count == 0
+        foreach (var test in featureSummaries.Active.Count + featureSummaries.Planned.Count == 0
                      ? []
                      : report.Runs.SelectMany(run => run.Tests))
         {

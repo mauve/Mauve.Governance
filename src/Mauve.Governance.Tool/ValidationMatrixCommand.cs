@@ -45,6 +45,8 @@ internal sealed partial class ValidationMatrixCommand(CSharpParseOptions parseOp
             state.Root, targetIds);
         var requirementInventory =
             Mauve.Governance.Requirements.RequirementDocuments.GetRequirementInventory(state.Root);
+        var featureSummaries =
+            Mauve.Governance.Requirements.RequirementDocuments.SummarizeFeatures(state.Root);
         var traceability = TraceabilityGenerator.GenerateFromDirectory(state.Root,
             parseConfiguration: parseOptions.ToTraceabilityParseOptions());
         if (!traceability.IsValid)
@@ -53,9 +55,10 @@ internal sealed partial class ValidationMatrixCommand(CSharpParseOptions parseOp
             throw new InvalidDataException(
                 $"{diagnostic.Code}: {diagnostic.Path}:{diagnostic.Line}: {diagnostic.Message}");
         }
-        if (requirementInventory.Count != 0)
-            RepositoryValidator.ValidateTestLinks(traceability, requirementInventory);
-        RepositoryValidator.ValidateTestTargets(traceability, applicability, targetIds, requirementInventory);
+        if (featureSummaries.Active.Count + featureSummaries.Planned.Count != 0)
+            RepositoryValidator.ValidateTestLinks(traceability, requirementInventory, featureSummaries);
+        RepositoryValidator.ValidateTestTargets(traceability, applicability, targetIds, requirementInventory,
+            featureSummaries);
         var links = RepositoryValidator.SourceLinks(traceability, applicability, targetIds, requirementInventory);
         var gaps = ValidationGaps.ReadForReport(state.Root, applicability, links);
         var automated = Automated ?? [];
@@ -101,7 +104,7 @@ internal sealed partial class ValidationMatrixCommand(CSharpParseOptions parseOp
         }
         var report = ValidationMatrix.Build(applicability, targetIds, gaps,
             automated.Select(TrxEvidence.LoadReport), manual, traceability, procedures,
-            requirementInventory.Count == 0 ? null : requirementInventory);
+            requirementInventory.Count == 0 ? null : requirementInventory, featureSummaries);
         ValidationMatrix.Save(report, output);
         Console.WriteLine($"Generated {report.Cells.Length} target-scoped requirement cells " +
             $"(passed={report.Cells.Count(cell => cell.Status == "Passed")}, " +
