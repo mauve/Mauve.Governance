@@ -24,7 +24,8 @@ pack_dir="$work/feed"
 consumer="$work/consumer"
 mkdir -p "$pack_dir" "$consumer"
 dotnet pack src/Mauve.Governance.Build/Mauve.Governance.Build.csproj -c Release -o "$pack_dir" --nologo
-dotnet test tests/Mauve.Governance.TestResults.Tests/Mauve.Governance.TestResults.Tests.csproj --nologo --filter ChangelogReleaseNotesTests
+dotnet test tests/Mauve.Governance.TestResults.Tests/Mauve.Governance.TestResults.Tests.csproj --nologo \
+    --filter 'FullyQualifiedName~ChangelogReleaseNotesTests|FullyQualifiedName~VersionValueTests'
 
 # Stop repository-wide MSBuild imports and preserve the repository's SDK pin.
 printf '<Project />\n' > "$consumer/Directory.Build.props"

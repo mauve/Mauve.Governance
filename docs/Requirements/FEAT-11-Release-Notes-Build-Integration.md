@@ -65,9 +65,12 @@ The implementation is exercised by `tests/Mauve.Governance.TestResults.Tests/Cha
 - duplicate-version heading rejection
 - build-metadata acceptance and prerelease ordering
 
+`tests/Mauve.Governance.TestResults.Tests/VersionValueTests.cs` covers version
+parsing, ordering, equality and malformed input directly.
+
 The direct focused verification command was:
 
-`dotnet test tests/Mauve.Governance.TestResults.Tests/Mauve.Governance.TestResults.Tests.csproj --nologo --filter ChangelogReleaseNotesTests`
+`dotnet test tests/Mauve.Governance.TestResults.Tests/Mauve.Governance.TestResults.Tests.csproj --nologo --filter 'FullyQualifiedName~ChangelogReleaseNotesTests|FullyQualifiedName~VersionValueTests'`
 
 `tests/verify-feat-11.sh` packs an isolated consumer, verifies configuration
 overrides and checks that missing and empty changelogs fail the pack.
