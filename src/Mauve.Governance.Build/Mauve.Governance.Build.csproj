@@ -3,7 +3,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <PackageId>Mauve.Governance.Build</PackageId>
     <Description>Reusable MSBuild asset that derives PackageReleaseNotes from the current changelog section.</Description>
     <PackageTags>governance;msbuild;release-notes;changelog</PackageTags>

@@ -9,6 +9,14 @@
              AssemblyFile="$(MSBuildThisFileDirectory)src/Mauve.Governance.Build/bin/$(Configuration)/net11.0/Mauve.Governance.Build.dll"
              Condition="Exists('$(MSBuildThisFileDirectory)src/Mauve.Governance.Build/bin/$(Configuration)/net11.0/Mauve.Governance.Build.dll') and '$(IsPackable)' == 'true' and '$(MSBuildProjectName)' != 'Mauve.Governance.Build' and '$(PackageReleaseNotes)' == ''" />
 
+  <Target Name="BuildMauveGovernanceBuildTask"
+          Condition="'$(IsPackable)' == 'true' and '$(MSBuildProjectName)' != 'Mauve.Governance.Build' and '$(PackageReleaseNotes)' == '' and !Exists('$(MSBuildThisFileDirectory)src/Mauve.Governance.Build/bin/$(Configuration)/net11.0/Mauve.Governance.Build.dll')"
+          BeforeTargets="SetPackageReleaseNotes">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)src/Mauve.Governance.Build/Mauve.Governance.Build.csproj"
+             Targets="Build"
+             Properties="Configuration=$(Configuration);TargetFramework=net11.0" />
+  </Target>
+
   <Target Name="SetPackageReleaseNotes"
           BeforeTargets="GenerateNuspec;GeneratePackageOnBuild"
           Condition="'$(IsPackable)' == 'true' and '$(MSBuildProjectName)' != 'Mauve.Governance.Build' and '$(MauveGovernanceReleaseNotesEnabled)' == 'true' and '$(PackageReleaseNotes)' == ''">

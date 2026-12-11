@@ -60,6 +60,10 @@ The implementation is exercised by `tests/Mauve.Governance.TestResults.Tests/Cha
 - explicit release-window configuration
 - zero-window validation failure
 - missing-version validation failure
+- missing changelog file failure
+- empty current-version section failure
+- duplicate-version heading rejection
+- build-metadata acceptance and prerelease ordering
 
 The direct focused verification command was:
 

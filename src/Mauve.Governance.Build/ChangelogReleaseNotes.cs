@@ -44,6 +44,12 @@ public static partial class ChangelogReleaseNotes
             .OrderByDescending(entry => entry.Version)
             .ToList();
 
+        if (matching.Count > 1)
+        {
+            throw new InvalidOperationException(
+                $"Multiple changelog headings match the package version '{packageVersion}'.");
+        }
+
         if (matching.Count == 0)
         {
             throw new InvalidOperationException(
