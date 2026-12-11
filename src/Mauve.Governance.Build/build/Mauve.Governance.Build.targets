@@ -6,7 +6,7 @@
           BeforeTargets="GenerateNuspec;GeneratePackageOnBuild"
           Condition="'$(MauveGovernanceReleaseNotesEnabled)' == 'true' and '$(PackageReleaseNotes)' == ''">
     <ChangelogReleaseNotesTask ChangelogFile="$(MauveGovernanceChangelogPath)"
-                               PackageVersion="$(Version)"
+                               PackageVersion="$(PackageVersion)"
                                ReleaseCount="$(MauveGovernanceReleaseNotesCount)">
       <Output TaskParameter="ReleaseNotes" PropertyName="PackageReleaseNotes" />
     </ChangelogReleaseNotesTask>

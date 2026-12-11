@@ -12,9 +12,9 @@ public static partial class ChangelogReleaseNotes
         ArgumentException.ThrowIfNullOrWhiteSpace(changelogPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(packageVersion);
 
-        if (releaseCount == 0)
+        if (releaseCount < -1 || releaseCount == 0)
         {
-            throw new InvalidOperationException("ReleaseCount must be positive or -1 to use the default same-minor window.");
+            throw new InvalidOperationException("ReleaseCount must be -1 or a positive integer.");
         }
 
         var fullPath = Path.GetFullPath(changelogPath);
@@ -32,7 +32,7 @@ public static partial class ChangelogReleaseNotes
 
         var currentVersion = ParseVersion(packageVersion);
         var matching = entries
-            .Where(entry => entry.Version == currentVersion)
+            .Where(entry => entry.Version.Equals(currentVersion))
             .OrderByDescending(entry => entry.Version)
             .ToList();
 
@@ -52,8 +52,25 @@ public static partial class ChangelogReleaseNotes
                 $"No release notes were available for '{packageVersion}' in '{fullPath}'.");
         }
 
-        return string.Join(Environment.NewLine + Environment.NewLine,
-            selected.Select(entry => entry.Body.Trim()))
+        var currentSection = matching[0];
+        if (string.IsNullOrWhiteSpace(currentSection.Body))
+        {
+            throw new InvalidOperationException(
+                $"The changelog section for '{packageVersion}' is empty in '{fullPath}'.");
+        }
+
+        var selectedBodies = selected
+            .Select(entry => entry.Body.Trim())
+            .Where(body => !string.IsNullOrWhiteSpace(body))
+            .ToList();
+
+        if (selectedBodies.Count == 0)
+        {
+            throw new InvalidOperationException(
+                $"No release notes were available for '{packageVersion}' in '{fullPath}'.");
+        }
+
+        return string.Join(Environment.NewLine + Environment.NewLine, selectedBodies)
             .Trim();
     }
 
@@ -81,13 +98,15 @@ public static partial class ChangelogReleaseNotes
     private static List<VersionEntry> SelectSameMinorEntries(List<VersionEntry> entries, VersionValue version)
     {
         var sameMinor = entries
-            .Where(entry => entry.Version.Major == version.Major && entry.Version.Minor == version.Minor)
+            .Where(entry => entry.Version.Major == version.Major &&
+                entry.Version.Minor == version.Minor &&
+                entry.Version.CompareTo(version) <= 0)
             .OrderByDescending(entry => entry.Version)
             .ToList();
 
         if (sameMinor.Count == 0)
         {
-            return []; 
+            return [];
         }
 
         return sameMinor;
@@ -96,7 +115,9 @@ public static partial class ChangelogReleaseNotes
     private static List<VersionEntry> SelectWindow(List<VersionEntry> entries, VersionValue version, int releaseCount)
     {
         var versionsInWindow = entries
-            .Where(entry => entry.Version.Major == version.Major && entry.Version.Minor == version.Minor)
+            .Where(entry => entry.Version.Major == version.Major &&
+                entry.Version.Minor == version.Minor &&
+                entry.Version.CompareTo(version) <= 0)
             .OrderByDescending(entry => entry.Version)
             .Take(releaseCount)
             .ToList();
@@ -107,7 +128,7 @@ public static partial class ChangelogReleaseNotes
     private static VersionValue ParseVersion(string packageVersion)
     {
         var versionText = packageVersion.Trim();
-        if (versionText.StartsWith('v', StringComparison.OrdinalIgnoreCase))
+        if (versionText.StartsWith("v", StringComparison.OrdinalIgnoreCase))
         {
             versionText = versionText[1..];
         }
@@ -128,14 +149,21 @@ public static partial class ChangelogReleaseNotes
             return false;
         }
 
-        var index = value.IndexOf('-');
-        if (index >= 0)
+        var prerelease = string.Empty;
+        var separator = value.IndexOf('-');
+        if (separator >= 0)
         {
-            value = value[..index];
+            prerelease = value[(separator + 1)..];
+            value = value[..separator];
         }
 
-        var parts = value.Split('.', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length != 3)
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        var parts = value.Split('.', StringSplitOptions.None);
+        if (parts.Length != 3 || parts.Any(part => string.IsNullOrWhiteSpace(part)))
         {
             return false;
         }
@@ -147,11 +175,11 @@ public static partial class ChangelogReleaseNotes
             return false;
         }
 
-        version = new VersionValue(major, minor, patch);
+        version = new VersionValue(major, minor, patch, prerelease);
         return true;
     }
 
-    private readonly record struct VersionValue(int Major, int Minor, int Patch) : IComparable<VersionValue>
+    private readonly record struct VersionValue(int Major, int Minor, int Patch, string Prerelease = "") : IComparable<VersionValue>
     {
         public int CompareTo(VersionValue other)
         {
@@ -161,10 +189,18 @@ public static partial class ChangelogReleaseNotes
             var minor = Minor.CompareTo(other.Minor);
             if (minor != 0) return minor;
 
-            return Patch.CompareTo(other.Patch);
+            var patch = Patch.CompareTo(other.Patch);
+            if (patch != 0) return patch;
+
+            if (string.IsNullOrEmpty(Prerelease) && string.IsNullOrEmpty(other.Prerelease)) return 0;
+            if (string.IsNullOrEmpty(Prerelease)) return 1;
+            if (string.IsNullOrEmpty(other.Prerelease)) return -1;
+
+            return StringComparer.OrdinalIgnoreCase.Compare(Prerelease, other.Prerelease);
         }
 
-        public override string ToString() => $"{Major}.{Minor}.{Patch}";
+        public override string ToString() =>
+            string.IsNullOrEmpty(Prerelease) ? $"{Major}.{Minor}.{Patch}" : $"{Major}.{Minor}.{Patch}-{Prerelease}";
     }
 
     private readonly record struct VersionEntry(VersionValue Version, string VersionText, string Body);
