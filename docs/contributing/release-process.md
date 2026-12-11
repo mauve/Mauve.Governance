@@ -59,8 +59,8 @@ SDK/runtime `10.0.404` for .NET 10 builds and test execution.
 
 ## Independent package reproducibility check
 
-Run `bash tests/verify-package-reproducibility.sh` to build all 13 packages
-and 13 symbol packages from two clean clones of the current commit at
+Run `bash tests/verify-package-reproducibility.sh` to build all 14 packages
+and 14 symbol packages from two clean clones of the current commit at
 different absolute paths, each with separate package, HTTP and CLI-home
 caches. Optional Tool and Templates version arguments supply release versions,
 in that order. The Templates version defaults to the `GovernanceTemplatesVersion`
@@ -105,8 +105,9 @@ never substitutes for executed test metadata and outcomes.
 ## Tagged publication and staging
 
 The tag-triggered `.github/workflows/release.yml` builds and verifies the
-complete 13-package set, including the separately versioned
-`Mauve.Governance.Templates` library, records dependency and vulnerability
+complete 14-package set, including the separately versioned
+`Mauve.Governance.Templates` library and the new `Mauve.Governance.Build`
+package, records dependency and vulnerability
 inventories, checksums and build-provenance attestations, then publishes
 package archives to GitHub Packages and stages them on NuGet.org in the
 `mauve-governance-VERSION` group. It does not publish directly to the public
@@ -157,7 +158,7 @@ otherwise the `GovernanceTemplatesVersion` project property. It passes both
 versions through restore, build and pack, and verifies each package against
 its own manifest version. The Tool package version remains the tag version.
 The workflow fails closed if the package manifest does not describe exactly
-13 packages.
+14 packages.
 It fixes package repository-branch metadata to `refs/heads/main` after
 checking that the tagged commit is on main, so packaging the same source
 from a detached checkout does not change archive hashes.
