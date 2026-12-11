@@ -8,6 +8,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Stop shipping `docs/governance.md` as a second managed policy file in consumer
+  repositories; retain `governance.md` as the single consumer entry point and
+  safely retire unchanged legacy copies during updates.
 - Add a reusable MSBuild build asset that derives package release notes from the
   current `CHANGELOG.md` section with a same-minor default and a configurable
   release-window count.
@@ -26,7 +29,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Prepare package metadata, release and local-consumer guidance for Tool 0.20.0
-  and Templates 0.30.1; align the Templates dependency lock.
+  and Templates 0.31.1; align the Templates dependency lock.
 - Match paired requirement metadata in the real-runner filter verification.
 - Tighten metrics, evidence ownership, feature inventory and source-diff
   validation; align distributed guidance with multi-feature metadata.

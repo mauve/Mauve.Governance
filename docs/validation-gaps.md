@@ -5,7 +5,7 @@ The generic editable starter for this ledger is
 and updates must not overwrite its evidence. Include
 a row for **every active requirement** in `docs/Requirements/`, even when
 all tests pass. See the
-[original Mauve.Governance Policy](../src/Mauve.Governance.Templates/templates/docs/governance.md) and the installed
+[original Mauve.Governance Policy](governance.md) and the installed
 [policy](../governance.md). These entries identify declared
 methods, not proof that a protected or hosted check passed.
 

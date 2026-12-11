@@ -5,7 +5,7 @@ description: Examine test-run evidence from TRX and review feature/requirement v
 
 > **Managed file: do not edit directly.** This skill is copied
 > from Mauve.Governance. See the
-> [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md)
+> [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md)
 > and keep consumer-specific guidance outside managed paths.
 
 Read the repository's governance documentation and run the pinned

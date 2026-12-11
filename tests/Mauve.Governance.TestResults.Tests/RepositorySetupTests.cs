@@ -212,7 +212,7 @@ public sealed class RepositorySetupTests
         Assert.Equal(0, RepositoryInitializer.Run(directory.Path, new("core", RepositoryBundle.Version)));
 
         const string instructionPath = ".github/instructions/governance-feature-documents.instructions.md";
-        const string policyPath = "docs/governance.md";
+        const string policyPath = "governance.md";
         File.AppendAllText(System.IO.Path.Combine(directory.Path, instructionPath), "\nlocal change\n");
         File.AppendAllText(System.IO.Path.Combine(directory.Path, policyPath), "\nlocal change\n");
         var manifestPath = System.IO.Path.Combine(directory.Path, OwnershipManifestStore.ManifestPath);
@@ -339,7 +339,6 @@ public sealed class RepositorySetupTests
         foreach (var document in new[]
         {
             "governance.md",
-            "docs/governance.md",
             ".github/agents/governance-evidence.agent.md",
             ".github/agents/governance-feature-author.agent.md",
             ".github/agents/governance-maintainer.agent.md",
@@ -350,7 +349,7 @@ public sealed class RepositorySetupTests
         {
             var text = File.ReadAllText(System.IO.Path.Combine(directory.Path, document));
             Assert.Contains("do not edit directly", text);
-            Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md", text);
+            Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md", text);
         }
         var policy = System.IO.Path.Combine(directory.Path, "governance.md");
         Assert.Contains("tools: [\"read\", \"search\"]", File.ReadAllText(
@@ -359,8 +358,6 @@ public sealed class RepositorySetupTests
         var managed = System.IO.Path.Combine(directory.Path, ".github/agents/governance-evidence.agent.md");
         File.AppendAllText(managed, "\nconsumer edit\n");
         File.AppendAllText(policy, "\nconsumer policy edit\n");
-        var canonical = System.IO.Path.Combine(directory.Path, "docs/governance.md");
-        File.AppendAllText(canonical, "\nconsumer canonical edit\n");
         Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
         Assert.Throws<InvalidDataException>(() =>
             RepositoryValidator.Run(directory.Path));
@@ -370,7 +367,6 @@ public sealed class RepositorySetupTests
         Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.DoesNotContain("consumer edit", File.ReadAllText(managed));
         Assert.DoesNotContain("consumer policy edit", File.ReadAllText(policy));
-        Assert.DoesNotContain("consumer canonical edit", File.ReadAllText(canonical));
         Assert.Equal("consumer-owned", File.ReadAllText(unmanaged));
         Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
@@ -386,7 +382,7 @@ public sealed class RepositorySetupTests
             directory.Path, "governance.md"));
 
         Assert.Contains("Managed file: do not edit directly", policy);
-        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md", policy);
+        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md", policy);
         Assert.Contains("catalog-authorized `BasePath`", policy);
         Assert.Equal(new[]
         {
@@ -458,11 +454,13 @@ public sealed class RepositorySetupTests
             file => file.GetProperty("Path").GetString()!,
             file => file.GetProperty("Sha256").GetString()!,
             StringComparer.Ordinal);
+        Assert.DoesNotContain("docs/governance.md", owned.Keys);
+        Assert.False(File.Exists(System.IO.Path.Combine(directory.Path, "docs/governance.md")));
         var templateRoot = System.IO.Path.GetFullPath(System.IO.Path.Combine(
             AppContext.BaseDirectory, "../../../../../src/Mauve.Governance.Templates/templates"));
 
         foreach (var path in new[] { ".editorconfig", "AGENTS.md", "style-guide.md",
-                     "docs/governance.md", "docs/Policies/README.md" })
+                     "docs/Policies/README.md" })
         {
             var source = File.ReadAllBytes(System.IO.Path.Combine(templateRoot, path));
             var installed = File.ReadAllBytes(System.IO.Path.Combine(directory.Path, path));
@@ -479,7 +477,7 @@ public sealed class RepositorySetupTests
 
         var agents = File.ReadAllText(System.IO.Path.Combine(directory.Path, "AGENTS.md"));
         Assert.Contains("do not edit directly", agents);
-        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md", agents);
+        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md", agents);
         Assert.Contains("(governance.md)", agents);
         Assert.Contains("(style-guide.md)", agents);
         Assert.True(File.Exists(System.IO.Path.Combine(directory.Path, "docs/Requirements/README.md")));
@@ -490,12 +488,8 @@ public sealed class RepositorySetupTests
         var guide = File.ReadAllText(System.IO.Path.Combine(
             directory.Path, "style-guide.md"));
         Assert.Contains("Customizable managed file", guide);
-        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md", guide);
+        Assert.Contains("https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md", guide);
         Assert.Contains("(governance.md)", guide);
-        var canonical = File.ReadAllText(System.IO.Path.Combine(directory.Path, "docs/governance.md"));
-        Assert.Contains("## Framework requirements", canonical);
-        Assert.Contains("MG-POL-001 - Ownership and profiles", canonical);
-        Assert.Contains("do not edit directly", canonical);
         Assert.Equal(new[]
         {
             "## MSTY-POL-001 - General style",
@@ -517,7 +511,6 @@ public sealed class RepositorySetupTests
     [InlineData(".editorconfig")]
     [InlineData("AGENTS.md")]
     [InlineData("style-guide.md")]
-    [InlineData("docs/governance.md")]
     [InlineData("docs/Policies/README.md")]
     [Trait("Feature", "FEAT-02")]
     [Trait("Requirement", "FEAT-02-001")]
@@ -834,8 +827,8 @@ public sealed class RepositorySetupTests
             [".github/workflows/governance-policy.yml"] = "FA9111382EBCA876253CB9DC35305806CBAB102BAF299C2BF0D10794C83D4D4F",
             [".github/workflows/governance-update.yml"] = "4A16589DD5FE21586114E7F0D5C02F5A4780CC2E38A34DC281FE84420270B010",
             ["AGENTS.md"] = "A1DD828DBFB1348678DE9DDF955BEBD9C888C566EC47DE9A6625F837BB9F9407",
-            ["docs/governance.md"] = "6FF3E37B23E21595E69281A18E046B42FFFDCBAFE128E81AB0896C89C0C5663E",
             ["docs/Policies/README.md"] = "165F92963F74FBD79610F7AB587F63166D75683F5A8AC35385E79A624E10178B",
+            ["docs/governance.md"] = "6FF3E37B23E21595E69281A18E046B42FFFDCBAFE128E81AB0896C89C0C5663E",
             ["governance.md"] = "D9357E011A5FB3CF0C8989D818E4D6C636CD9ADED7D71EE9F4A9F23E045A4052",
             ["style-guide.md"] = "15838FAE1FF360435C952299EFB8DC5AA742B763EF9F04F650932F6F6A4EA0A2"
         };
@@ -901,6 +894,39 @@ public sealed class RepositorySetupTests
         Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
         Assert.DoesNotContain(".mauve-governance/update.sh", File.ReadAllText(manifest));
         Assert.False(File.Exists(System.IO.Path.Combine(directory.Path, ".mauve-governance/update.sh")));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-001")]
+    public void Previous_bundle_retires_duplicate_governance_policy_safely()
+    {
+        using var directory = new RepositoryDirectory();
+        var historyPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(
+            AppContext.BaseDirectory, "../../../../../src/Mauve.Governance.Templates/history/0.14.0.json"));
+        using var history = JsonDocument.Parse(File.ReadAllText(historyPath));
+        var files = history.RootElement.GetProperty("Files").EnumerateArray()
+            .Select(file => new OwnedFile(
+                file.GetProperty("Path").GetString()!,
+                file.GetProperty("Sha256").GetString()!))
+            .ToArray();
+        var manifest = new OwnershipManifest(2, "0.14.0", files, "core", null, null);
+        var manifestPath = System.IO.Path.Combine(directory.Path, OwnershipManifestStore.ManifestPath);
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(manifestPath)!);
+        File.WriteAllText(manifestPath, OwnershipManifestStore.Serialize(manifest));
+
+        var duplicate = System.IO.Path.Combine(directory.Path, "docs/governance.md");
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(duplicate)!);
+        File.WriteAllText(duplicate, "consumer modification");
+        Assert.Throws<InvalidDataException>(() =>
+            RepositoryUpdater.Run(directory.Path, new(Check: false)));
+        Assert.Equal("consumer modification", File.ReadAllText(duplicate));
+
+        File.Delete(duplicate);
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: false)));
+        Assert.False(File.Exists(duplicate));
+        Assert.DoesNotContain(File.ReadAllText(manifestPath), "docs/governance.md");
         Assert.Equal(0, RepositoryValidator.Run(directory.Path));
     }
 

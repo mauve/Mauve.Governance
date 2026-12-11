@@ -2,7 +2,7 @@
 
 > **Managed file: do not edit directly.** Mauve.Governance replaces this
 > document on a bundle update. Propose framework-wide changes to the
-> [canonical Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md).
+> [canonical Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md).
 > Put repository-specific additions in documents outside
 > `.mauve-governance/manifest.json`.
 
@@ -12,7 +12,7 @@ This repository is enrolled in the Mauve.Governance profile recorded by
 `.mauve-governance/manifest.json`. That manifest specifies the selected profile
 (`core` or `core-requirements`), bundle version, managed paths and
 content hashes; it does not make this copy the original policy. The
-[canonical policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md)
+[canonical policy](https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md)
 owns framework-wide rules, while this document describes how a consumer
 applies them. Review proposed managed-file updates.
 Only entries with a catalog-authorized `BasePath` permit inline edits:

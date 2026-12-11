@@ -2,7 +2,7 @@
 
 > **Managed file: do not edit directly.** Mauve.Governance replaces this
 > document on a bundle update. Propose framework-wide changes to the
-> [original policy source](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md);
+> [canonical policy source](https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md);
 > put repository-specific additions outside `.mauve-governance/manifest.json`.
 
 This is the canonical repository-governance policy for the Mauve.Governance
@@ -35,7 +35,7 @@ represented as full policy validation.
 
 ### MG-POL-001 - Ownership and profiles
 
-Governance MUST have one canonical policy source in the Mauve.Governance repository and
+Governance MUST have one canonical policy source in this repository and
 versioned, explicit consumer profiles. A rule MUST NOT be reported as
 implemented until its validator/analyzer is required in the consumer's CI
 gate. Consumer-specific platform, diagnostic, SDK, feature-ID and performance

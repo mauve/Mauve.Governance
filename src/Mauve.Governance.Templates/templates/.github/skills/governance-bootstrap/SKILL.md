@@ -5,11 +5,11 @@ description: Enroll a repository in a supported Mauve.Governance bundle and revi
 
 > **Managed file: do not edit directly.** This skill is copied from
 > Mauve.Governance. See the
-> [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md)
+> [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md)
 > and put consumer-specific guidance outside managed paths.
 
 Read `governance.md` and the
-[original policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md)
+[original policy](https://github.com/mauve/Mauve.Governance/blob/main/docs/governance.md)
 before proposing enrollment. The copied policy and exact-managed documents
 must not be edited directly. Catalog-customizable `.editorconfig` and
 `style-guide.md` allow inline edits after enrollment; their manifest entries

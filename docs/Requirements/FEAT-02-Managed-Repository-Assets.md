@@ -43,9 +43,12 @@ every relative path that requires reconciliation.
 Distributed assets MUST originate from one `src/Mauve.Governance.Templates/templates/`
 source tree embedded by Templates and consumed by the Tool. Independent
 package versions and generated catalog contracts are owned by FEAT-08.
-The canonical policy MUST be authored there and
-installed as a managed copy; feature specifications MUST remain authored
-rather than copied. Manifests MUST be stable, two-space-indented JSON.
+The canonical framework policy MUST have one maintained source.
+Consumer bundles MUST install `governance.md` as the single policy entry point,
+not a second policy copy under `docs/governance.md`. Migration MUST retire an
+unchanged previously managed copy and reject modified or ambiguous content
+without deleting it. Feature specifications MUST remain authored rather than
+copied. Manifests MUST be stable, two-space-indented JSON.
 
 **Acceptance:** fixture tests cover clean init, no-op update, edited owned
 files, unmanaged collisions, pinned tool/workflow assets, a linked managed

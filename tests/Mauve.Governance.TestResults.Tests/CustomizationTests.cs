@@ -52,7 +52,7 @@ public sealed class CustomizationTests
         var manifest = OwnershipManifestStore.Load(repo.File(OwnershipManifestStore.ManifestPath));
         Assert.DoesNotContain(manifest.Files, entry => entry.Path == ".globalconfig");
         Assert.Equal("is_global = true\n# existing\n", File.ReadAllText(repo.File(".globalconfig")));
-        File.AppendAllText(repo.File("docs/governance.md"), "\nlocal\n");
+        File.AppendAllText(repo.File("AGENTS.md"), "\nlocal\n");
         Assert.Throws<InvalidDataException>(() => RepositoryValidator.Run(repo.Root));
     }
 
@@ -282,7 +282,7 @@ public sealed class CustomizationTests
         var baseline = upstream.Replace("Prefer direct, literal code", "Prefer clear code", StringComparison.Ordinal);
         var local = baseline.Replace("Prefer clear code", "Prefer consumer code", StringComparison.Ordinal);
         var state = repo.PreviousBase("style-guide.md", baseline, local);
-        File.AppendAllText(repo.File("docs/governance.md"), "\nexact drift awaiting update\n");
+        File.AppendAllText(repo.File("AGENTS.md"), "\nexact drift awaiting update\n");
         var before = repo.Snapshot();
         var export = Path.Combine(output.Root, "conflicts");
         Assert.Throws<InvalidDataException>(() => RepositoryReconciliation.Plan(state, "core", conflictOutput: export));
@@ -364,7 +364,7 @@ public sealed class CustomizationTests
         using var repo = new CustomizationRepository();
         repo.Init();
         var state = RepositoryState.OpenEnrolled(repo.Root);
-        File.AppendAllText(repo.File("docs/governance.md"), "\nexact drift\n");
+        File.AppendAllText(repo.File("AGENTS.md"), "\nexact drift\n");
         var plan = RepositoryReconciliation.Plan(state, "core");
         File.AppendAllText(repo.File("style-guide.md"), "\nconcurrent change\n");
         var before = repo.Snapshot();
