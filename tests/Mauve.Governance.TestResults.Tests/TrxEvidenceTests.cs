@@ -1,5 +1,6 @@
 using System.Security;
 using System.Text;
+using System.Text.Json.Nodes;
 
 namespace Mauve.Governance.TestResults.Tests;
 
@@ -375,6 +376,46 @@ public sealed class TrxEvidenceTests
         var path = Path.Combine(fixtures.Root, "report.json");
         TrxEvidence.Save(Import(TrxEvidence.EmptyIdentified, trx), path);
         File.WriteAllText(path, File.ReadAllText(path).Replace("\"Passed\"", "\"Failed\"", StringComparison.Ordinal));
+        Assert.Throws<InvalidDataException>(() => TrxEvidence.LoadReport(path));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-001")]
+    public void Rejects_legacy_report_requirement_owned_by_another_feature()
+    {
+        using var fixtures = new Fixtures();
+        var trx = fixtures.Write("legacy.trx", Trx("run", ("a", "FEAT-01", "Passed", "FEAT-01-001")));
+        var path = Path.Combine(fixtures.Root, "report.json");
+        TrxEvidence.Save(Import(TrxEvidence.EmptyIdentified, trx), path);
+
+        var report = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        var test = report["Runs"]![0]!["Tests"]![0]!.AsObject();
+        test.Remove("RequirementLinks");
+        test["Requirements"] = new JsonArray(JsonValue.Create("FEAT-02-001"));
+        report["Requirements"]![0]!.AsObject()["Id"] = "FEAT-02-001";
+        File.WriteAllText(path, report.ToJsonString());
+
+        Assert.Throws<InvalidDataException>(() => TrxEvidence.LoadReport(path));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-001")]
+    public void Rejects_report_requirements_that_disagree_with_requirement_links()
+    {
+        using var fixtures = new Fixtures();
+        var trx = fixtures.Write("paired.trx",
+            Trx("run", ("a", "FEAT-01", "Passed", "FEAT-01-001"))
+                .Replace("Value=\"FEAT-01-001\"", "Value=\"FEAT-01|CUSTOM-001\"", StringComparison.Ordinal));
+        var path = Path.Combine(fixtures.Root, "report.json");
+        TrxEvidence.Save(Import(TrxEvidence.EmptyIdentified, trx), path);
+
+        var report = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        report["Runs"]![0]!["Tests"]![0]!.AsObject()["Requirements"] =
+            new JsonArray(JsonValue.Create("OTHER-001"));
+        File.WriteAllText(path, report.ToJsonString());
+
         Assert.Throws<InvalidDataException>(() => TrxEvidence.LoadReport(path));
     }
 

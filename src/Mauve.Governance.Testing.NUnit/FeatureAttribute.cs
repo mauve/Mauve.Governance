@@ -11,7 +11,7 @@ namespace Mauve.Governance.Testing.NUnit;
 /// public void Checkout() { }
 /// </code></example>
 /// <param name="id">The feature identifier, for example <c>FEAT-Checkout</c>.</param>
-[AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
+[AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
 public sealed class FeatureAttribute(string id) : PropertyAttribute(Metadata.Feature, id)
 {
 }

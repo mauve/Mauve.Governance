@@ -12,12 +12,16 @@ public sealed record TraceabilitySource(string Path, string Text);
 public sealed record TraceabilityParseOptions(string? LanguageVersion = null, IReadOnlyList<string>? PreprocessorSymbols = null);
 public sealed record TraceabilityDiagnostic(string Code, string Path, int Line, string Message);
 public sealed record TraceabilityCase(string Id, string Kind, string Attribute, IReadOnlyList<string> Arguments);
+public sealed record TraceabilityRequirementLink(string Feature, string Requirement);
 public sealed record TraceabilityTest(
     string Id, string Framework, string Path,
     [property: System.Text.Json.Serialization.JsonIgnore] int Line, string? Feature,
     IReadOnlyList<string> Requirements, IReadOnlyList<TraceabilityCase> Cases)
 {
     public IReadOnlyList<string> ValidationTargets { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> Features { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<TraceabilityRequirementLink> RequirementLinks { get; init; } =
+        Array.Empty<TraceabilityRequirementLink>();
 }
 public sealed record TraceabilityRequirement(string Id, IReadOnlyList<string> Tests, int Cases);
 public sealed record TraceabilityFeature(
@@ -123,16 +127,19 @@ public static class TraceabilityGenerator
 
         var sortedTests = tests.OrderBy(t => t.Id, Order).ThenBy(t => t.Path, Order)
             .ThenBy(t => t.Line).ToArray();
-        var features = sortedTests.Where(t => t.Feature != null)
-            .GroupBy(t => t.Feature!, Order)
-            .OrderBy(g => g.Key, Order)
-            .Select(g => new TraceabilityFeature(g.Key, g.Select(t => t.Id).Distinct(Order).ToArray(),
-                g.Sum(t => t.Cases.Count),
-                g.SelectMany(t => t.Requirements.Select(r => (Requirement: r, Test: t)))
-                    .GroupBy(x => x.Requirement, Order).OrderBy(r => r.Key, Order)
-                    .Select(r => new TraceabilityRequirement(r.Key,
-                        r.Select(x => x.Test.Id).Distinct(Order).OrderBy(id => id, Order).ToArray(),
-                        r.Sum(x => x.Test.Cases.Count))).ToArray()))
+        var features = sortedTests.SelectMany(test => TestFeatures(test).Select(feature => (Feature: feature, Test: test)))
+            .GroupBy(item => item.Feature, Order)
+            .OrderBy(group => group.Key, Order)
+            .Select(group => new TraceabilityFeature(group.Key,
+                group.Select(item => item.Test.Id).Distinct(Order).ToArray(),
+                group.Sum(item => item.Test.Cases.Count),
+                group.SelectMany(item => TestLinks(item.Test)
+                        .Where(link => link.Feature == group.Key)
+                        .Select(link => (Requirement: link.Requirement, Test: item.Test)))
+                    .GroupBy(item => item.Requirement, Order).OrderBy(requirement => requirement.Key, Order)
+                    .Select(requirement => new TraceabilityRequirement(requirement.Key,
+                        requirement.Select(item => item.Test.Id).Distinct(Order).OrderBy(id => id, Order).ToArray(),
+                        requirement.Sum(item => item.Test.Cases.Count))).ToArray()))
             .ToArray();
         return new(2, Disclaimer, sortedTests, features,
             diagnostics.OrderBy(d => d.Path, Order).ThenBy(d => d.Line).ThenBy(d => d.Code, Order)
@@ -330,6 +337,36 @@ public static class TraceabilityGenerator
                 }
             }
 
+            foreach (var package in projectDocuments.SelectMany(document =>
+                         document.Descendants().Where(element =>
+                             element.Name.LocalName == "PackageReference")))
+            {
+                var include = (string?)package.Attribute("Include");
+                var update = (string?)package.Attribute("Update");
+                var remove = (string?)package.Attribute("Remove");
+                var referencesMSTest = new[] { include, update, remove }
+                    .Any(value => value is not null &&
+                        (value.Equals("MSTest", StringComparison.OrdinalIgnoreCase) ||
+                         value.Equals("MSTest.TestFramework", StringComparison.OrdinalIgnoreCase)));
+                if (!referencesMSTest)
+                {
+                    continue;
+                }
+
+                if (package.Attributes().Any(attribute => attribute.Name.LocalName == "Condition") ||
+                    package.Ancestors().Any(element => element.Attribute("Condition") is not null) ||
+                    update is not null || remove is not null)
+                {
+                    throw new InvalidDataException(
+                        $"Conditional or modified MSTest package reference cannot be resolved safely: {projectPath}");
+                }
+
+                if (include is not null)
+                {
+                    usings.Add("Microsoft.VisualStudio.TestTools.UnitTesting");
+                }
+            }
+
             foreach (var element in document.Descendants().Where(e => e.Name.LocalName == "Using"))
             {
                 if (element.Attributes().Any(a => a.Name.LocalName is "Condition" or "Alias" or "Static" or "Remove" or "Update") ||
@@ -496,6 +533,12 @@ public static class TraceabilityGenerator
                 kind = key;
                 expression = args[1];
             }
+            else if (kind == "Requirement" && args.Length == 2 &&
+                     TryString(args[0], out var featureId) && TryString(args[1], out var requirementId))
+            {
+                requirements.Add(featureId + "|" + requirementId);
+                continue;
+            }
             else
             {
                 expression = args.Length == 1 ? args[0] : null;
@@ -517,34 +560,63 @@ public static class TraceabilityGenerator
         {
             diagnostics.Add(new("TRACE002", path, line, $"Test '{id}' has no method-level Feature."));
         }
-        else if (features.Count > 1)
+        if (features.Count != features.Distinct(Order).Count())
         {
-            diagnostics.Add(new("TRACE003", path, line, $"Test '{id}' has duplicate or conflicting Feature annotations."));
+            diagnostics.Add(new("TRACE003", path, line, $"Test '{id}' has duplicate Feature annotations."));
         }
 
-        var feature = features.Count == 1 ? features[0] : null;
-        if (feature != null && !ValidId(feature, "FEAT-"))
+        var distinctFeatures = features.Distinct(Order).Order(Order).ToArray();
+        foreach (var featureId in distinctFeatures)
         {
-            diagnostics.Add(new("TRACE004", path, line, $"Invalid Feature identifier '{feature}'."));
-        }
-
-        var seen = new HashSet<string>(Order);
-        foreach (var requirement in requirements)
-        {
-            if (!seen.Add(requirement))
+            if (!ValidId(featureId, "FEAT-"))
             {
-                diagnostics.Add(new("TRACE003", path, line, $"Duplicate Requirement '{requirement}' on '{id}'."));
+                diagnostics.Add(new("TRACE004", path, line, $"Invalid Feature identifier '{featureId}'."));
+            }
+        }
+
+        var seenLinks = new HashSet<(string Feature, string Requirement)>();
+        var links = new List<TraceabilityRequirementLink>();
+        foreach (var rawRequirement in requirements)
+        {
+            var separator = rawRequirement.IndexOf('|');
+            string requirement;
+            string requirementFeature;
+            if (separator >= 0)
+            {
+                requirementFeature = rawRequirement[..separator];
+                requirement = rawRequirement[(separator + 1)..];
+                if (rawRequirement.IndexOf('|', separator + 1) >= 0 ||
+                    !distinctFeatures.Contains(requirementFeature, Order))
+                {
+                    diagnostics.Add(new("TRACE005", path, line,
+                        $"Requirement '{requirement}' names undeclared or malformed feature '{requirementFeature}' on '{id}'."));
+                    continue;
+                }
+            }
+            else
+            {
+                var matchingFeatures = distinctFeatures.Where(featureId =>
+                    rawRequirement.StartsWith(featureId + "-", StringComparison.Ordinal)).ToArray();
+                if (matchingFeatures.Length != 1)
+                {
+                    diagnostics.Add(new("TRACE005", path, line,
+                        $"Legacy Requirement '{rawRequirement}' must match exactly one declared Feature on '{id}'."));
+                    continue;
+                }
+                requirementFeature = matchingFeatures[0];
+                requirement = rawRequirement;
             }
 
-            if (!ValidId(requirement, "FEAT-") || requirement.IndexOf('-', 5) < 6)
+            if (!ValidId(requirement, ""))
             {
                 diagnostics.Add(new("TRACE004", path, line, $"Invalid Requirement identifier '{requirement}'."));
             }
-            else if (feature != null && !requirement.StartsWith(feature + "-", StringComparison.Ordinal))
+            if (!seenLinks.Add((requirementFeature, requirement)))
             {
-                diagnostics.Add(new("TRACE005", path, line,
-                    $"Requirement '{requirement}' does not belong to Feature '{feature}'."));
+                diagnostics.Add(new("TRACE003", path, line,
+                    $"Duplicate Requirement '{requirement}' for Feature '{requirementFeature}' on '{id}'."));
             }
+            links.Add(new(requirementFeature, requirement));
         }
 
         var targetIds = new HashSet<string>(Order);
@@ -563,8 +635,31 @@ public static class TraceabilityGenerator
         var cases = BuildCases(attributes, imports, injectedImports, id, path, line,
             method.ParameterList.Parameters.Count > 0,
             method.ParameterList.Parameters.Any(parameter => parameter.AttributeLists.Count > 0), diagnostics);
-        tests.Add(new(id, framework, path, line, feature,
-            seen.Order(Order).ToArray(), cases) { ValidationTargets = targetIds.Order(Order).ToArray() });
+        tests.Add(new(id, framework, path, line, distinctFeatures.FirstOrDefault(),
+            links.Select(link => link.Requirement).Distinct(Order).Order(Order).ToArray(), cases)
+        {
+            ValidationTargets = targetIds.Order(Order).ToArray(),
+            Features = distinctFeatures,
+            RequirementLinks = links.OrderBy(link => link.Feature, Order)
+                .ThenBy(link => link.Requirement, Order).ToArray()
+        });
+    }
+
+    private static IEnumerable<string> TestFeatures(TraceabilityTest test) =>
+        test.Features.Count == 0
+            ? test.Feature is null ? [] : [test.Feature]
+            : test.Features;
+
+    private static IEnumerable<TraceabilityRequirementLink> TestLinks(TraceabilityTest test)
+    {
+        if (test.RequirementLinks.Count != 0)
+        {
+            return test.RequirementLinks;
+        }
+
+        return test.Feature is null
+            ? []
+            : test.Requirements.Select(requirement => new TraceabilityRequirementLink(test.Feature, requirement));
     }
 
     private static IReadOnlyList<TraceabilityCase> BuildCases(

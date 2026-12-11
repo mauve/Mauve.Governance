@@ -389,6 +389,46 @@ public sealed class CliProcessTests
     [Fact]
     [Trait("Feature", "FEAT-03")]
     [Trait("Requirement", "FEAT-03-002")]
+    public void Source_diff_reports_each_declared_feature_without_requirement_links()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-source-diff-features-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var source = Path.Combine(directory, "test.cs");
+            var before = Path.Combine(directory, "before.json");
+            var after = Path.Combine(directory, "after.json");
+            File.WriteAllText(source, """
+                using Xunit;
+                class C {
+                    [Fact] [Trait("Feature", "FEAT-1")] [Trait("Feature", "FEAT-2")]
+                    void MultiFeature() {}
+                }
+                """);
+            Assert.Equal(0, Run("evidence", "source", "generate", directory, before).ExitCode);
+            File.WriteAllText(source, """
+                using Xunit;
+                class C {
+                    [Fact] [Trait("Feature", "FEAT-1")]
+                    void MultiFeature() {}
+                }
+                """);
+            Assert.Equal(0, Run("evidence", "source", "generate", directory, after).ExitCode);
+
+            var result = Run("evidence", "source", "diff", before, after);
+            Assert.True(result.ExitCode == 0, result.Error);
+            Assert.Contains("### Feature: FEAT-2 (title unavailable)", result.Output);
+            Assert.Contains("| No requirement |  | 0 | 1 | 0 |", result.Output);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-002")]
     public void Source_diff_includes_target_changes_and_rejects_invalid_indexes()
     {
         var directory = Path.Combine(Path.GetTempPath(), $"governance-source-diff-invalid-{Guid.NewGuid():N}");
@@ -807,6 +847,94 @@ public sealed class CliProcessTests
                 "--validation-target", "portable", "--output", first);
             Assert.Equal(2, collision.ExitCode);
             Assert.Contains("MG-GOV-0001", collision.Error);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-10")]
+    [Trait("Requirement", "FEAT-10-004")]
+    public void Planned_requirement_links_are_imported_but_excluded_from_active_matrix()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"governance-planned-links-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            WriteValidationReportRepository(directory);
+            File.WriteAllText(Path.Combine(directory, "docs/Requirements/Planned/FEAT-06-No-Requirements.md"), """
+                # FEAT-06: Future feature without requirements
+                ## Status
+                **PLANNED**
+                """);
+            var trx = Path.Combine(directory, "mixed.trx");
+            var report = Path.Combine(directory, "evidence.json");
+            var output = Path.Combine(directory, "matrix.json");
+            var content = Trx("mixed").Replace(
+                    "<Property Name=\"Requirement\" Value=\"FEAT-01-002\"/>",
+                    "<Property Name=\"Requirement\" Value=\"FEAT-01-002\"/>" +
+                    "<Property Name=\"Feature\" Value=\"FEAT-05\"/>" +
+                    "<Property Name=\"Requirement\" Value=\"FEAT-05|FEAT-05-001\"/>",
+                    StringComparison.Ordinal);
+            File.WriteAllText(trx, content);
+
+            var imported = Run("evidence", "test", "import", trx, "--root", directory,
+                "--validation-target", "portable", "--output", report);
+            Assert.True(imported.ExitCode == 0, imported.Error);
+            using (var json = JsonDocument.Parse(File.ReadAllText(report)))
+            {
+                Assert.True(json.RootElement.TryGetProperty("Runs", out var runs),
+                    File.ReadAllText(report));
+                Assert.True(runs[0].TryGetProperty("Tests", out var tests),
+                    File.ReadAllText(report));
+                var test = tests[0];
+                Assert.True(test.TryGetProperty("Features", out var features),
+                    File.ReadAllText(report));
+                Assert.Equal(2, features.GetArrayLength());
+                Assert.True(test.TryGetProperty("RequirementLinks", out var requirementLinks),
+                    File.ReadAllText(report));
+                Assert.Contains(requirementLinks.EnumerateArray(),
+                    link => link.GetProperty("Requirement").GetString() == "FEAT-05-001");
+            }
+
+            var matrix = Run("evidence", "matrix", directory, "--automated", report, "--output", output);
+            Assert.True(matrix.ExitCode == 0, matrix.Error);
+            using (var json = JsonDocument.Parse(File.ReadAllText(output)))
+            {
+                var cells = json.RootElement.GetProperty("cells").EnumerateArray().ToArray();
+                Assert.DoesNotContain(cells, cell =>
+                    cell.GetProperty("requirement").GetString() == "FEAT-05-001");
+                Assert.Contains(cells, cell =>
+                    cell.GetProperty("requirement").GetString() == "FEAT-01-002");
+            }
+
+            File.WriteAllText(trx, content.Replace("FEAT-05-001", "FEAT-99-001", StringComparison.Ordinal));
+            var unknown = Run("evidence", "test", "import", trx, "--root", directory,
+                "--validation-target", "portable", "--output", Path.Combine(directory, "unknown.json"));
+            Assert.Equal(1, unknown.ExitCode);
+            Assert.Contains("unknown requirement 'FEAT-99-001'", unknown.Error);
+
+            var featureOnlyTrx = Path.Combine(directory, "planned-feature-only.trx");
+            var featureOnlyContent = Trx("planned-feature-only")
+                .Replace("<Property Name=\"Feature\" Value=\"FEAT-01\"/>",
+                    "<Property Name=\"Feature\" Value=\"FEAT-06\"/>", StringComparison.Ordinal)
+                .Replace("<Property Name=\"Requirement\" Value=\"FEAT-01-002\"/>", "", StringComparison.Ordinal);
+            File.WriteAllText(featureOnlyTrx, featureOnlyContent);
+            var featureOnlyReport = Path.Combine(directory, "planned-feature-only.json");
+            var featureOnlyImport = Run("evidence", "test", "import", featureOnlyTrx, "--root", directory,
+                "--validation-target", "portable", "--output", featureOnlyReport);
+            Assert.True(featureOnlyImport.ExitCode == 0, featureOnlyImport.Error);
+            var featureOnlyMatrix = Run("evidence", "matrix", directory, "--automated", featureOnlyReport,
+                "--output", Path.Combine(directory, "planned-feature-only-matrix.json"));
+            Assert.True(featureOnlyMatrix.ExitCode == 0, featureOnlyMatrix.Error);
+
+            File.WriteAllText(featureOnlyTrx, featureOnlyContent.Replace("FEAT-06", "FEAT-99", StringComparison.Ordinal));
+            var unknownFeature = Run("evidence", "test", "import", featureOnlyTrx, "--root", directory,
+                "--validation-target", "portable", "--output", Path.Combine(directory, "unknown-feature.json"));
+            Assert.Equal(1, unknownFeature.ExitCode);
+            Assert.Contains("unknown feature 'FEAT-99'", unknownFeature.Error);
         }
         finally
         {

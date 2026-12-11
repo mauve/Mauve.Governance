@@ -263,6 +263,12 @@ public sealed class RequirementDocumentsTests
         Assert.Throws<InvalidDataException>(() => RequirementDocuments.Validate(fixture.Root));
         fixture.WriteActive(Active.Replace("**Instruments:** none - fixture", "**Instruments:** `mb.jobs`", StringComparison.Ordinal));
         Assert.Throws<InvalidDataException>(() => RequirementDocuments.Validate(fixture.Root));
+        fixture.WriteActive(Active.Replace("**Instruments:** none - fixture", """
+            ```
+            **Instruments:** `example.instrument`
+            ```
+            """, StringComparison.Ordinal));
+        Assert.Throws<InvalidDataException>(() => RequirementDocuments.Validate(fixture.Root));
         fixture.WriteActive(Active.Replace("**Instruments:** none - fixture",
             "**Instruments:** `mb.jobs`\n**Emission points:** a\n**Tags:** b\n**Privacy:** c\n**Dashboards:** d\n**Tests:** e",
             StringComparison.Ordinal));
@@ -283,6 +289,52 @@ public sealed class RequirementDocumentsTests
         Assert.Throws<InvalidDataException>(() => RequirementDocuments.Validate(fixture.Root));
         fixture.WritePlanned("# FEAT-1: Future\n## Status\n**PLANNED**\n## Metrics Impact\n**Instruments:** `a`, `a`\n### FEAT-1-002 - Later\n");
         Assert.Throws<InvalidDataException>(() => RequirementDocuments.Validate(fixture.Root));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-002")]
+    public void Metrics_instrument_lists_ignore_nested_tags_and_report_duplicate_locations()
+    {
+        using var fixture = new FeatureDirectory();
+        fixture.WritePlanned("""
+            # FEAT-1: Future
+            ## Status
+            **PLANNED**
+            ## Metrics Impact
+            **Instruments:**
+            - `feature.one`
+              - tag: `kind`
+            """);
+        File.WriteAllText(Path.Combine(fixture.Requirements, "Planned", "FEAT-2-Future.md"), """
+            # FEAT-2: Future
+            ## Status
+            **PLANNED**
+            ## Metrics Impact
+              ```markdown
+              **Instruments:** `feature.one`
+              ```
+            **Instruments:**
+            - `feature.two`
+                `feature.three`
+              - tag: `kind`
+            """);
+        RequirementDocuments.Validate(fixture.Root);
+
+        File.WriteAllText(Path.Combine(fixture.Requirements, "Planned", "FEAT-2-Future.md"), """
+            # FEAT-2: Future
+            ## Status
+            **PLANNED**
+            ## Metrics Impact
+            **Instruments:**
+              - `feature.two`,
+                `feature.one`
+              - tag: `kind`
+            """);
+        var exception = Assert.Throws<InvalidDataException>(() => RequirementDocuments.Validate(fixture.Root));
+        Assert.Contains("Duplicate instrument declaration 'feature.one'", exception.Message);
+        Assert.Contains("FEAT-1-Future.md:", exception.Message);
+        Assert.Contains("FEAT-2-Future.md:", exception.Message);
     }
 
     private sealed class FeatureDirectory : IDisposable

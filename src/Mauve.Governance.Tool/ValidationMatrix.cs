@@ -80,12 +80,17 @@ internal static class ValidationMatrix
     internal static ValidationMatrixReport Build(TargetApplicability applicability, IReadOnlySet<string> targetIds,
         IReadOnlyList<ValidationGap> gaps, IEnumerable<EvidenceReport> automated,
         IEnumerable<string> manualPaths, TraceabilityReport traceability,
-        IEnumerable<string>? procedurePaths = null)
-        => BuildCore(applicability, targetIds, gaps, automated, manualPaths, traceability, procedurePaths ?? []);
+        IEnumerable<string>? procedurePaths = null,
+        IReadOnlyDictionary<string, RequirementDefinition>? requirementInventory = null,
+        RequirementFeatureSummaries? featureSummaries = null)
+        => BuildCore(applicability, targetIds, gaps, automated, manualPaths, traceability, procedurePaths ?? [],
+            requirementInventory, featureSummaries);
 
     private static ValidationMatrixReport BuildCore(TargetApplicability applicability, IReadOnlySet<string> targetIds,
         IReadOnlyList<ValidationGap> gaps, IEnumerable<EvidenceReport> automated,
-        IEnumerable<string> manualPaths, TraceabilityReport? traceability, IEnumerable<string> procedurePaths)
+        IEnumerable<string> manualPaths, TraceabilityReport? traceability, IEnumerable<string> procedurePaths,
+        IReadOnlyDictionary<string, RequirementDefinition>? requirementInventory = null,
+        RequirementFeatureSummaries? featureSummaries = null)
     {
         var observations = new Dictionary<(string Requirement, string Target), List<MatrixObservation>>();
         var testObservations = new Dictionary<(string Requirement, string Target), List<MatchedTestObservation>>();
@@ -98,6 +103,14 @@ internal static class ValidationMatrix
         var runs = new Dictionary<string, ImportedRun>(StringComparer.Ordinal);
         var runIds = new HashSet<string>(StringComparer.Ordinal);
         var observationCount = 0;
+        var knownFeatures = featureSummaries is null
+            ? null
+            : featureSummaries.Active.Concat(featureSummaries.Planned)
+                .Select(static feature => feature.FeatureId).ToHashSet(StringComparer.Ordinal);
+        var activeFeatures = featureSummaries is null
+            ? requirementInventory?.Values.Where(static definition => !definition.IsPlanned)
+                .Select(static definition => definition.FeatureId).ToHashSet(StringComparer.Ordinal)
+            : featureSummaries.Active.Select(static feature => feature.FeatureId).ToHashSet(StringComparer.Ordinal);
         foreach (var report in automated)
         {
             if (report.SchemaVersion != 3)
@@ -137,29 +150,63 @@ internal static class ValidationMatrix
                 runs.Add(run.Sha256, run);
                 foreach (var test in run.Tests)
                 {
+                    var testFeatures = EvidenceFeatures(test);
                     if (test.ValidationTargets is null ||
-                        test.ValidationTargets.Any(target => !targetIds.Contains(target)) ||
-                        !applicability.Features.TryGetValue(test.Feature, out var featureTargets) ||
-                        test.ValidationTargets.Any(target => !featureTargets.Contains(target)))
+                        test.ValidationTargets.Any(target => !targetIds.Contains(target)))
                     {
                         throw new InvalidDataException("Automated evidence contains an unknown feature or test target.");
                     }
-                    foreach (var requirement in test.Requirements)
+                    if (knownFeatures is not null && testFeatures.Any(feature => !knownFeatures.Contains(feature)))
                     {
-                        if (!applicability.Requirements.TryGetValue(requirement, out var applicable) ||
-                            applicability.RequirementFeatures[requirement] != test.Feature)
+                        throw new InvalidDataException("Automated evidence contains an unknown feature or test target.");
+                    }
+                    if (activeFeatures is null && testFeatures.Any(feature =>
+                            !applicability.Features.TryGetValue(feature, out var targets) ||
+                            test.ValidationTargets.Any(target => !targets.Contains(target))))
+                    {
+                        throw new InvalidDataException("Automated evidence contains an unknown feature or test target.");
+                    }
+                    if (activeFeatures is not null && testFeatures.Any(feature =>
+                            activeFeatures.Contains(feature) &&
+                            (!applicability.Features.TryGetValue(feature, out var targets) ||
+                                 test.ValidationTargets.Any(target => !targets.Contains(target)))))
+                    {
+                        throw new InvalidDataException("Automated evidence contains an unknown feature or test target.");
+                    }
+
+                    foreach (var link in EvidenceLinks(test))
+                    {
+                        RequirementDefinition? definition = null;
+                        if (requirementInventory is not null &&
+                            !requirementInventory.TryGetValue(link.Requirement, out definition))
+                        {
+                            throw new InvalidDataException(
+                                $"Automated evidence refers to unknown requirement '{link.Requirement}' in test '{test.Name}'.");
+                        }
+                        if (definition is not null && definition.FeatureId != link.Feature)
+                        {
+                            throw new InvalidDataException(
+                                $"Automated evidence links '{link.Requirement}' to '{link.Feature}', " +
+                                $"but its documented owner is '{definition.FeatureId}'.");
+                        }
+                        if (definition is not null && definition.IsPlanned)
+                        {
+                            continue;
+                        }
+                        if (!applicability.Requirements.TryGetValue(link.Requirement, out var applicable) ||
+                            applicability.RequirementFeatures[link.Requirement] != link.Feature)
                         {
                             throw new InvalidDataException("Automated evidence refers to an unknown or inapplicable requirement.");
                         }
                         if (!applicable.Contains(run.ValidationTarget)) continue;
-                        Add(observations, (requirement, run.ValidationTarget),
+                        Add(observations, (link.Requirement, run.ValidationTarget),
                             new("automated", test.Id, test.Outcome, run.RunId + "/" + run.Sha256,
                                 test.ValidationTargets.Length == 0 ||
                                 test.ValidationTargets.Contains(run.ValidationTarget, StringComparer.Ordinal)),
                             ref observationCount);
                         if (traceability is not null)
                         {
-                            var key = (requirement, run.ValidationTarget);
+                            var key = (link.Requirement, run.ValidationTarget);
                             if (!testObservations.TryGetValue(key, out var list))
                             {
                                 list = [];
@@ -172,9 +219,13 @@ internal static class ValidationMatrix
                 foreach (var issue in run.Issues ?? [])
                 {
                     var provenance = run.RunId + "/" + run.Sha256;
-                    foreach (var feature in run.Tests.Select(static test => test.Feature)
+                    foreach (var feature in run.Tests.SelectMany(EvidenceFeatures)
                         .Distinct(StringComparer.Ordinal))
                     {
+                        if (activeFeatures is not null && !activeFeatures.Contains(feature))
+                        {
+                            continue;
+                        }
                         if (!applicability.Features[feature].Contains(run.ValidationTarget))
                         {
                             continue;
@@ -186,7 +237,11 @@ internal static class ValidationMatrix
                                 Issue = issue
                             }, ref observationCount);
                     }
-                    foreach (var requirement in run.Tests.SelectMany(static test => test.Requirements)
+                    foreach (var requirement in run.Tests.SelectMany(EvidenceLinks)
+                        .Where(link => requirementInventory is null ||
+                            requirementInventory.TryGetValue(link.Requirement, out var definition) &&
+                            !definition.IsPlanned && definition.FeatureId == link.Feature)
+                        .Select(static link => link.Requirement)
                         .Distinct(StringComparer.Ordinal))
                     {
                         if (!applicability.Requirements.TryGetValue(requirement, out var targets) ||
@@ -301,6 +356,13 @@ internal static class ValidationMatrix
         return new(traceability is null ? 1 : 2, cells, features)
             { ValidationTargets = traceability is null ? null : targetIds.Order(StringComparer.Ordinal).ToArray() };
     }
+
+    private static string[] EvidenceFeatures(TestObservation test) =>
+        test.Features ?? [test.Feature];
+
+    private static EvidenceRequirementLink[] EvidenceLinks(TestObservation test) =>
+        test.RequirementLinks ?? test.Requirements.Select(requirement =>
+            new EvidenceRequirementLink(test.Feature, requirement)).ToArray();
 
     internal static void Save(ValidationMatrixReport report, string path)
     {

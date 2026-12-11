@@ -93,8 +93,8 @@ This is a disposable integration fixture.
 ### FEAT-Payments-03 - Convenience metadata
 **Acceptance:** Convenience metadata is observed.
 **Security:** Metadata does not imply execution.
-### FEAT-Payments-04 - Multiple requirements
-**Acceptance:** Multiple requirements are observed.
+### FEAT-Payments-04 - Multiple requirement links
+**Acceptance:** Multiple requirements retain their feature owner.
 **Security:** Observations retain their identity.
 ## Metrics Impact
 **Instruments:** none - fixture.

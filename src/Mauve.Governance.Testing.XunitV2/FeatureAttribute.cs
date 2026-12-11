@@ -13,7 +13,7 @@ namespace Mauve.Governance.Testing.XunitV2;
 /// <remarks>Creates the owning feature trait.</remarks>
 /// <param name="id">The feature identifier, for example <c>FEAT-Checkout</c>.</param>
 [TraitDiscoverer("Mauve.Governance.Testing.XunitV2.FeatureDiscoverer", "Mauve.Governance.Testing.XunitV2")]
-[AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
+[AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
 public sealed class FeatureAttribute(string id) : Attribute, ITraitAttribute
 {
     /// <summary>

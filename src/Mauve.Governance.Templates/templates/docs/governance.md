@@ -77,12 +77,14 @@ supply-chain and release-evidence enforcement: PLANNED.**
 
 Test adapters MUST support separate MSTest, xUnit v2, xUnit v3 and NUnit
 packages without replacing their native test runners. A method-level test
-MUST identify one owning feature, MAY identify multiple distinct matching
-requirements, and MAY use either native or verified convenience metadata
-attributes. Repositories MUST define validation targets in an editable
+MUST identify one or more distinct owning features and MAY identify multiple
+distinct requirement links, each owned by one of those features. A link MAY
+use an explicit feature/requirement pair or the legacy requirement prefix,
+and MAY use native or verified convenience metadata attributes. Repositories
+MUST define validation targets in an editable
 catalog containing `portable`. Features MAY restrict their applicable
 targets; omission means all configured targets. Tests MAY restrict targets;
-omission means all targets applicable to the owning feature. Invalid,
+omission means all targets applicable to each owning feature. Invalid,
 absent or cross-feature metadata MUST fail enabled
 gates. Consumer feature documents SHOULD follow the
 [`docs/Requirements/` lifecycle](Requirements/README.md): designs in

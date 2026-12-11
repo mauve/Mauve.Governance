@@ -30,9 +30,11 @@ implemented or partial feature. Use these sections in order:
    boundary; otherwise give a concrete reason for omission.
 
 Every active `Metrics Impact` section MUST contain a bold `**Instruments:**`
-line: either `none - <reason>` or backticked instrument names plus
-`**Emission points:**`, `**Tags:**`, `**Privacy:**`, `**Dashboards:**` and
-`**Tests:**` lines. Optional `**Diagnostics:**` lines list backticked
+line: either `none - <reason>` or a top-level list of backticked instrument
+names plus `**Emission points:**`, `**Tags:**`, `**Privacy:**`,
+`**Dashboards:**` and `**Tests:**` values. Metric values may span paragraphs
+or lists until the next metric label; keep tags and descriptions outside the
+instrument list. Optional `**Diagnostics:**` lines list backticked
 diagnostic codes anywhere in a document. Instrument names and diagnostic
 codes MUST be unique across all active and planned documents; the feature
 documents are the source of truth, so there is no separate catalog.

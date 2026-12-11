@@ -50,13 +50,14 @@ their convenience fixture result.
 
 **Security:** a convenience wrapper may not invent metadata after a run.
 
-### FEAT-Payments-04 - Repeatable convenience requirements
+### FEAT-Payments-04 - Repeatable requirement links
 
-A convenience fixture MAY associate a second distinct matching requirement
-ID with the same test without breaking runner selection.
+A fixture MAY associate a second distinct requirement ID with the same test
+using either native metadata or a convenience attribute, without breaking
+runner selection.
 
 **Acceptance:** runner filter and real TRX import preserve this second ID
-for xUnit v2/v3 and NUnit.
+and its feature owner for all four frameworks.
 
 **Security:** duplicate or cross-feature IDs remain invalid test metadata.
 
