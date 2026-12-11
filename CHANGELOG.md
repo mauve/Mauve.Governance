@@ -6,6 +6,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Refresh release and local-consumer guidance for Tool 0.19.0 and Templates
+  0.29.0, and align the Templates dependency lock.
+
+## [0.19.0] - 2026-12-11
+
 ### Added
 
 - Add inline customization of `.editorconfig` and `style-guide.md`, authenticated
@@ -41,7 +48,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Report source-declared test counts per feature and requirement as Markdown.
 - Consolidate policy workflow setup and report source-only traceability and
   Markdown declaration diffs from the Tool in CI; prepare Tool 0.19.0 and
-  Templates bundle 0.27.0 together.
+  Templates bundle 0.29.0 together.
 - Fail source-report workflow steps when generation or diff commands fail.
 - Reject unsupported local Tool versions before running the consumer policy
   workflow, while continuing to build the Tool from source in this repository.
@@ -64,7 +71,6 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Record completed TRX outcome verification as procedure evidence for FEAT-03-003.
 - Include accepted validation-method names and configured validation-target
   IDs in ledger diagnostics.
-- Prepared the 0.18.0 release; its changes are listed below.
 
 ## [0.18.0] - 2026-12-07
 
@@ -124,7 +130,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Improved doctor capability reports and consumer SDK provisioning in managed
   workflows.
 
-[Unreleased]: https://github.com/mauve/Mauve.Governance/compare/v0.18.0...main
+[Unreleased]: https://github.com/mauve/Mauve.Governance/compare/v0.19.0...main
+[0.19.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.19.0
 [0.18.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.18.0
 [0.17.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.17.0
 [0.15.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.15.0

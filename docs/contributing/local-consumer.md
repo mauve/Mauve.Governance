@@ -79,12 +79,13 @@ packages without applying source mapping, so also point `NUGET_PACKAGES` (or
 ```
 
 `Directory.Build.props` defines Tool/package-set version `0.19.0` and separate
-Templates version `0.28.0`. The ownership manifest records the Templates
+Templates version `0.29.0`. The ownership manifest records the Templates
 `BundleVersion` and rendering `ToolVersion`; the local tool manifest pins the
 Tool, not the bundle. Override `GovernanceVersion` and
 `GovernanceTemplatesVersion` consistently during restore/build/pack.
-The 0.15.0 package is the latest published version and does not provide the
-new command tree. After Governance 0.19.0 is published, use:
+The latest published Tool/package-set version is 0.18.0, paired with Templates
+0.20.0; Governance 0.19.0 and Templates 0.29.0 are the versions prepared by
+this checkout. After Governance 0.19.0 is published, use:
 
 ```sh
 export NUGET_PACKAGES="$PWD/artifacts/local-governance-cache-$$"
@@ -93,7 +94,7 @@ dotnet tool install Mauve.Governance.Tool --version 0.19.0 \
   --tool-path "$HOME/.dotnet/tools/governance-local" \
   --configfile /path/to/NuGet.Config
 "$HOME/.dotnet/tools/governance-local/governance" repo init \
-  /path/to/your/repository --profile core --bundle-version 0.28.0
+  /path/to/your/repository --profile core --bundle-version 0.29.0
 "$HOME/.dotnet/tools/governance-local/governance" repo validate \
   /path/to/your/repository
 ```
@@ -164,15 +165,15 @@ wanted. The `.editorconfig`
 only configures diagnostics: the consumer must require its own project build
 to enforce them.
 
-The package-reference pattern used by the local MSTest consumer is:
+For a local feed built from this checkout, use this package-reference pattern:
 
 ```xml
 <ItemGroup>
   <PackageReference Include="MSTest" Version="4.5.1" />
-  <PackageReference Include="Mauve.Governance.Testing.MSTest" Version="0.15.0" />
-  <PackageReference Include="Mauve.Governance.Testing.Analyzers" Version="0.15.0" />
-  <PackageReference Include="Mauve.Governance.Logging.Analyzers" Version="0.15.0" />
-  <PackageReference Include="Mauve.Governance.Testing.TrxLogger" Version="0.15.0" />
+  <PackageReference Include="Mauve.Governance.Testing.MSTest" Version="0.19.0" />
+  <PackageReference Include="Mauve.Governance.Testing.Analyzers" Version="0.19.0" />
+  <PackageReference Include="Mauve.Governance.Logging.Analyzers" Version="0.19.0" />
+  <PackageReference Include="Mauve.Governance.Testing.TrxLogger" Version="0.19.0" />
 </ItemGroup>
 ```
 
@@ -198,12 +199,12 @@ gates separately before claiming product readiness.
 
 ## Published/hosted bootstrap
 
-GitHub Packages hosts the public 0.15.0 packages at
+GitHub Packages hosts the public 0.18.0 packages at
 `https://nuget.pkg.github.com/mauve/index.json`. Configure an authenticated
 source and install the exact `Mauve.Governance.Tool` version using the same
 `init --check`, review and `validate` sequence described above. NuGet.org
 staging is not a restore feed; its staged packages must be promoted before a
-NuGet.org restore can use them. Version 0.15.0 is available on NuGet.org; a
+NuGet.org restore can use them. Version 0.18.0 is available on NuGet.org; a
 hosted consumer restore remains unverified.
 
 Hosted NuGet-dependent policy checks are disabled unless the Actions variable
@@ -217,8 +218,8 @@ verified.
 ## Existing Governance installation
 
 Use a trusted newer tool to run `governance repo update <repository>
---check`, then `--apply` in a review branch. Known 0.2.0-0.15.0
-ownership manifests migrate to the current bundle; edited *owned* files
+--check`, then `--apply` in a review branch. Known bundle-history manifests
+from 0.2.0 through 0.28.0 migrate to the current bundle; edited *owned* files
 are replaced in the proposed diff, while any file absent from the old
 manifest remains outside Governance ownership. An unknown schema, an
 unsupported version, unexpected owned hashes or an unmanaged path
