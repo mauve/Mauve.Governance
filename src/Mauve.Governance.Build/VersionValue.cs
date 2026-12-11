@@ -3,12 +3,12 @@ namespace Mauve.Governance.Build;
 /// <summary>
 /// Represents a semantic version extracted from a changelog heading.
 /// </summary>
-public readonly record struct VersionValue(int Major, int Minor, int Patch, string Prerelease = "") : IComparable<VersionValue>
+public readonly record struct VersionValue(int Major, int Minor, int Patch, string Prerelease = "", string BuildMetadata = "") : IComparable<VersionValue>
 {
     /// <summary>
     /// Parses a semantic version value from a changelog heading.
     /// </summary>
-    /// <param name="value">A version such as <c>1.2.3</c> or <c>1.2.3-beta.1</c>.</param>
+    /// <param name="value">A version such as <c>1.2.3</c>, <c>1.2.3-beta.1</c>, or <c>1.2.3+sha</c>.</param>
     /// <param name="version">The parsed version.</param>
     /// <returns><see langword="true"/> when the version is valid; otherwise <see langword="false"/>.</returns>
     public static bool TryParse(string value, out VersionValue version)
@@ -20,7 +20,7 @@ public readonly record struct VersionValue(int Major, int Minor, int Patch, stri
         }
 
         var normalized = value.Trim();
-        if (normalized.StartsWith('v', StringComparison.OrdinalIgnoreCase))
+        if (normalized.StartsWith("v", StringComparison.OrdinalIgnoreCase))
         {
             normalized = normalized[1..];
         }
@@ -30,13 +30,25 @@ public readonly record struct VersionValue(int Major, int Minor, int Patch, stri
             return false;
         }
 
-        var prerelease = string.Empty;
-        var separator = normalized.IndexOf('-');
-        if (separator >= 0)
+        var buildMetadata = string.Empty;
+        var buildIndex = normalized.IndexOf('+');
+        if (buildIndex >= 0)
         {
-            prerelease = normalized[(separator + 1)..];
-            normalized = normalized[..separator];
-            if (string.IsNullOrWhiteSpace(prerelease))
+            buildMetadata = normalized[(buildIndex + 1)..];
+            normalized = normalized[..buildIndex];
+            if (string.IsNullOrWhiteSpace(buildMetadata) || buildMetadata.Split('.', StringSplitOptions.None).Any(string.IsNullOrWhiteSpace))
+            {
+                return false;
+            }
+        }
+
+        var prerelease = string.Empty;
+        var prereleaseIndex = normalized.IndexOf('-');
+        if (prereleaseIndex >= 0)
+        {
+            prerelease = normalized[(prereleaseIndex + 1)..];
+            normalized = normalized[..prereleaseIndex];
+            if (string.IsNullOrWhiteSpace(prerelease) || prerelease.Split('.', StringSplitOptions.None).Any(string.IsNullOrWhiteSpace))
             {
                 return false;
             }
@@ -60,7 +72,7 @@ public readonly record struct VersionValue(int Major, int Minor, int Patch, stri
             return false;
         }
 
-        version = new VersionValue(major, minor, patch, prerelease);
+        version = new VersionValue(major, minor, patch, prerelease, buildMetadata);
         return true;
     }
 
@@ -93,13 +105,67 @@ public readonly record struct VersionValue(int Major, int Minor, int Patch, stri
         var patch = Patch.CompareTo(other.Patch);
         if (patch != 0) return patch;
 
-        if (string.IsNullOrEmpty(Prerelease) && string.IsNullOrEmpty(other.Prerelease)) return 0;
-        if (string.IsNullOrEmpty(Prerelease)) return 1;
-        if (string.IsNullOrEmpty(other.Prerelease)) return -1;
-
-        return StringComparer.OrdinalIgnoreCase.Compare(Prerelease, other.Prerelease);
+        return ComparePrerelease(Prerelease, other.Prerelease);
     }
 
-    public override string ToString() =>
-        string.IsNullOrEmpty(Prerelease) ? $"{Major}.{Minor}.{Patch}" : $"{Major}.{Minor}.{Patch}-{Prerelease}";
+    public bool Equals(VersionValue other) =>
+        Major == other.Major &&
+        Minor == other.Minor &&
+        Patch == other.Patch &&
+        string.Equals(Prerelease, other.Prerelease, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(BuildMetadata, other.BuildMetadata, StringComparison.OrdinalIgnoreCase);
+
+    public override int GetHashCode() =>
+        HashCode.Combine(Major, Minor, Patch,
+            StringComparer.OrdinalIgnoreCase.GetHashCode(Prerelease ?? string.Empty),
+            StringComparer.OrdinalIgnoreCase.GetHashCode(BuildMetadata ?? string.Empty));
+
+    public override string ToString()
+    {
+        var version = string.IsNullOrEmpty(Prerelease)
+            ? $"{Major}.{Minor}.{Patch}"
+            : $"{Major}.{Minor}.{Patch}-{Prerelease}";
+
+        return string.IsNullOrEmpty(BuildMetadata)
+            ? version
+            : $"{version}+{BuildMetadata}";
+    }
+
+    private static int ComparePrerelease(string left, string right)
+    {
+        if (string.IsNullOrEmpty(left) && string.IsNullOrEmpty(right))
+        {
+            return 0;
+        }
+
+        if (string.IsNullOrEmpty(left)) return 1;
+        if (string.IsNullOrEmpty(right)) return -1;
+
+        var leftParts = left.Split('.', StringSplitOptions.None);
+        var rightParts = right.Split('.', StringSplitOptions.None);
+        var length = Math.Max(leftParts.Length, rightParts.Length);
+
+        for (var index = 0; index < length; index++)
+        {
+            var leftPart = index < leftParts.Length ? leftParts[index] : string.Empty;
+            var rightPart = index < rightParts.Length ? rightParts[index] : string.Empty;
+
+            if (leftPart == rightPart)
+            {
+                continue;
+            }
+
+            var leftNumeric = int.TryParse(leftPart, out var leftNumber);
+            var rightNumeric = int.TryParse(rightPart, out var rightNumber);
+
+            if (leftNumeric && rightNumeric) return leftNumber.CompareTo(rightNumber);
+            if (leftNumeric) return -1;
+            if (rightNumeric) return 1;
+
+            var comparison = StringComparer.OrdinalIgnoreCase.Compare(leftPart, rightPart);
+            if (comparison != 0) return comparison;
+        }
+
+        return leftParts.Length.CompareTo(rightParts.Length);
+    }
 }

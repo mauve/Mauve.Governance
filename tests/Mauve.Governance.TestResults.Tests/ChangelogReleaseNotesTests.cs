@@ -50,6 +50,32 @@ public sealed class ChangelogReleaseNotesTests
     [Fact]
     [Trait("Feature", "FEAT-11")]
     [Trait("Requirement", "FEAT-11-004")]
+    public void ExtractReleaseNotes_rejects_invalid_negative_window_size()
+    {
+        using var stream = CreateChangelogStream("## [9.9.9] - 2026-12-12\n\n### Fixed\n\n- Fix negative window.\n");
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            ChangelogReleaseNotes.ExtractReleaseNotes(stream, "9.9.9", -2));
+
+        Assert.Contains("ReleaseCount", error.Message);
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-11")]
+    [Trait("Requirement", "FEAT-11-004")]
+    public void VersionValue_orders_prerelease_identifiers_semver()
+    {
+        var earlier = VersionValue.Parse("1.2.3-rc.9");
+        var later = VersionValue.Parse("1.2.3-rc.10");
+        var stable = VersionValue.Parse("1.2.3");
+
+        Assert.True(earlier.CompareTo(later) < 0);
+        Assert.True(stable.CompareTo(earlier) > 0);
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-11")]
+    [Trait("Requirement", "FEAT-11-004")]
     public void ExtractReleaseNotes_rejects_missing_version_entry()
     {
         using var stream = CreateChangelogStream("## [1.4.0] - 2026-12-12\n\n### Added\n\n- Keep this for a different version.\n");
@@ -67,8 +93,48 @@ public sealed class ChangelogReleaseNotesTests
     {
         Assert.False(VersionValue.TryParse("1..2.3", out _));
         Assert.False(VersionValue.TryParse("1.2", out _));
+        Assert.False(VersionValue.TryParse("1.2.3+", out _));
+        Assert.False(VersionValue.TryParse("1.2.3-beta.", out _));
         Assert.Equal("1.2.3", VersionValue.Parse("1.2.3").ToString());
         Assert.Equal("1.2.3-beta.1", VersionValue.Parse("1.2.3-beta.1").ToString());
+        Assert.Equal("1.2.3+sha", VersionValue.Parse("1.2.3+sha").ToString());
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-11")]
+    [Trait("Requirement", "FEAT-11-004")]
+    public void ExtractReleaseNotes_rejects_missing_changelog_file()
+    {
+        var missingPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.md");
+        Assert.Throws<FileNotFoundException>(() =>
+            ChangelogReleaseNotes.ExtractReleaseNotes(missingPath, "1.2.3"));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-11")]
+    [Trait("Requirement", "FEAT-11-004")]
+    public void ExtractReleaseNotes_rejects_empty_version_section()
+    {
+        using var stream = CreateChangelogStream("## [1.2.3] - 2026-12-12\n");
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            ChangelogReleaseNotes.ExtractReleaseNotes(stream, "1.2.3"));
+
+        Assert.Contains("empty", error.Message);
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-11")]
+    [Trait("Requirement", "FEAT-11-004")]
+    public void ExtractReleaseNotes_rejects_duplicate_heading_matches()
+    {
+        using var stream = CreateChangelogStream(
+            "## [1.2.3] - 2026-12-12\n\n### Fixed\n\n- One.\n\n## [1.2.3] - 2026-12-13\n\n### Fixed\n\n- Two.\n");
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            ChangelogReleaseNotes.ExtractReleaseNotes(stream, "1.2.3"));
+
+        Assert.Contains("Multiple changelog headings", error.Message);
     }
 
     private static MemoryStream CreateChangelogStream(string content)
