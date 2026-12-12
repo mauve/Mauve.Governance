@@ -85,7 +85,7 @@ public sealed class CustomizationTests
     public void Previous_editorconfig_customization_becomes_a_consumer_scaffold()
     {
         using var repo = new CustomizationRepository();
-        var previous = BundleCatalog.History.Single(bundle => bundle.Version == "0.30.0");
+        var previous = BundleCatalog.History.Single(bundle => bundle.Version == RepositoryBundle.Version);
         var oldEditorConfig = """
             root = true
 
@@ -118,7 +118,8 @@ public sealed class CustomizationTests
             "[installed policy]",
             StringComparison.Ordinal);
         Assert.Equal(previous.Hashes["style-guide.md"], BundleCatalog.Hash(oldStyleGuide));
-        var files = previous.Hashes.Select(pair => new OwnedFile(pair.Key, pair.Value,
+        var files = previous.Hashes.Where(pair => !previous.FrameworkManagedPaths.Contains(pair.Key, StringComparer.Ordinal))
+            .Select(pair => new OwnedFile(pair.Key, pair.Value,
             previous.MergePaths.Contains(pair.Key, StringComparer.Ordinal)
                 ? CustomizationRules.BasePath(pair.Key) : null)).ToArray();
         var manifestPath = repo.File(OwnershipManifestStore.ManifestPath);
@@ -135,6 +136,18 @@ public sealed class CustomizationTests
         File.WriteAllText(styleBase, oldStyleGuide);
         var consumerEditorConfig = File.ReadAllText(repo.File(".editorconfig"));
 
+        var trustedManifest = File.ReadAllText(manifestPath);
+        var forgedFiles = files.ToArray();
+        forgedFiles[0] = forgedFiles[0] with { Sha256 = new string('A', 64) };
+        File.WriteAllText(manifestPath, OwnershipManifestStore.Serialize(new(previous.SchemaVersion,
+            previous.Version, forgedFiles, "core", previous.ToolVersion)));
+        Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(repo.Root, new()));
+        File.WriteAllText(manifestPath, trustedManifest);
+        var before = repo.Snapshot();
+        var error = Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(repo.Root, new()));
+        Assert.Contains("Unmanaged file at '.globalconfig'", error.Message);
+        Assert.Equal(before, repo.Snapshot());
+        File.Delete(repo.File(".globalconfig"));
         Assert.Equal(0, RepositoryUpdater.Run(repo.Root, new()));
         var updated = OwnershipManifestStore.Load(manifestPath);
         Assert.DoesNotContain(updated.Files, file => file.Path == ".editorconfig");

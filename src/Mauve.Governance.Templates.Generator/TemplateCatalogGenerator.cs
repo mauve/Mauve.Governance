@@ -155,7 +155,7 @@ public sealed class TemplateCatalogGenerator : IIncrementalGenerator
                 frameworkManagedPathsElement is not null &&
                     (schema != 3 || toolVersionElement is null || mergePathsElement is null) ||
                 !versions.Add(historicalVersion) ||
-                System.Version.Parse(historicalVersion).CompareTo(System.Version.Parse(version)) >= 0)
+                System.Version.Parse(historicalVersion).CompareTo(System.Version.Parse(version)) > 0)
             {
                 throw new InvalidDataException($"Invalid or duplicate historical bundle '{historicalVersion}'.");
             }

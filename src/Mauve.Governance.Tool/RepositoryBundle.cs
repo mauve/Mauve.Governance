@@ -35,10 +35,10 @@ internal static class RepositoryBundle
     internal static void ValidateOwnership(OwnershipManifest manifest)
     {
         var sourceTool = manifest.ToolSource == "checkout";
-        if (manifest.BundleVersion != Version)
+        var historical = BundleCatalog.History.SingleOrDefault(bundle =>
+            bundle.SchemaVersion == manifest.SchemaVersion && bundle.Version == manifest.BundleVersion);
+        if (manifest.BundleVersion != Version || historical is not null && !MatchesCurrent(manifest, sourceTool))
         {
-            var historical = BundleCatalog.History.SingleOrDefault(bundle =>
-                bundle.SchemaVersion == manifest.SchemaVersion && bundle.Version == manifest.BundleVersion);
             if (historical is null)
             {
                 throw new InvalidDataException("Governance bundle version is unknown or its ownership manifest was modified.");
@@ -69,21 +69,30 @@ internal static class RepositoryBundle
         {
             throw new InvalidDataException("Current Governance bundle must identify the Tool used to render it.");
         }
-        var rendered = BundleCatalog.Load(manifest.ToolVersion);
         if (System.Version.Parse(manifest.ToolVersion) > System.Version.Parse(ToolVersion))
         {
             throw new InvalidDataException("Downgrading a Governance Tool is not supported.");
         }
-        var expectedTemplates = sourceTool ? ManagedTemplates : ManagedTemplates
-            .Where(item => !FrameworkManagedPaths.Contains(item.Key))
-            .ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
-        if (manifest.Files.Length != expectedTemplates.Count - (sourceTool ? 1 : 0) || manifest.Files.Any(file =>
-            sourceTool && file.Path == ToolManifestPath ||
-            !expectedTemplates.ContainsKey(file.Path) || file.Sha256 != BundleCatalog.Hash(rendered[file.Path])))
+        if (!MatchesCurrent(manifest, sourceTool))
         {
             throw new InvalidDataException("Ownership manifest hashes do not match the installed bundle.");
         }
         ValidateBases(manifest, CustomizablePaths);
+    }
+
+    private static bool MatchesCurrent(OwnershipManifest manifest, bool sourceTool)
+    {
+        if (manifest.SchemaVersion != 3 || manifest.ToolVersion is null)
+        {
+            return false;
+        }
+        var rendered = BundleCatalog.Load(manifest.ToolVersion);
+        var expectedTemplates = sourceTool ? ManagedTemplates : ManagedTemplates
+            .Where(item => !FrameworkManagedPaths.Contains(item.Key))
+            .ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
+        return manifest.Files.Length == expectedTemplates.Count - (sourceTool ? 1 : 0) && !manifest.Files.Any(file =>
+            sourceTool && file.Path == ToolManifestPath ||
+            !expectedTemplates.ContainsKey(file.Path) || file.Sha256 != BundleCatalog.Hash(rendered[file.Path]));
     }
 
     private static void ValidateBases(OwnershipManifest manifest, IEnumerable<string> mergePaths)

@@ -13,6 +13,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Explain in both config files where edits belong and how Governance updates
   preserve or replace them.
 - Document that the Templates version changes only when preparing a release.
+- Authenticate a reviewed same-version development snapshot for local updates
+  and reject unmanaged `.globalconfig` collisions during migration.
+- Avoid duplicate global analyzer keys in the nested MSTest example.
 - Keep the canonical policy authored in Templates and the framework-only
   `docs/governance.md` copy out of consumer bundles; safely retire unchanged
   legacy copies while retaining `governance.md` as the consumer entry point.

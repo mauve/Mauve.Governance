@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <GovernanceVersion Condition="'$(GovernanceVersion)' == ''">0.20.0</GovernanceVersion>
-    <GovernanceTemplatesVersion Condition="'$(GovernanceTemplatesVersion)' == ''">0.32.0</GovernanceTemplatesVersion>
+    <GovernanceTemplatesVersion Condition="'$(GovernanceTemplatesVersion)' == ''">0.31.3</GovernanceTemplatesVersion>
     <Version>$(GovernanceVersion)</Version>
     <Authors>mauve</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

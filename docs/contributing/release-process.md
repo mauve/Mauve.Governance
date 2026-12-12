@@ -4,9 +4,9 @@
 framework adapters together. The current Tool/package-set version is `0.20.0`;
 the Templates library overrides that default through its own
 `GovernanceTemplatesVersion`, currently
-`0.32.0`. The release tag follows the Tool version; the Templates package may
+`0.31.3`. The release tag follows the Tool version; the Templates package may
 use a different version. The latest published Tool/package-set version is
-`0.18.0`, with Templates `0.20.0`; Governance 0.20.0 and Templates 0.32.0 are
+`0.18.0`, with Templates `0.20.0`; Governance 0.20.0 and Templates 0.31.3 are
 the versions prepared by this checkout. Mauve.Cli 1.1.0 is available on NuGet.org;
 the committed locks identify the published package hashes. Version 0.18.0 and
 its Templates 0.20.0 package are available on public GitHub Packages and
@@ -17,6 +17,25 @@ it can run.
 Do not bump `GovernanceTemplatesVersion` for ordinary template changes. Change
 the template version only when preparing a release; keep related package
 metadata and bundle history aligned as part of that release.
+
+When developing template changes at the current version:
+
+1. Validate the existing framework and example enrollments with the
+   checkout-built Tool. Confirm their manifests use the same bundle and Tool
+   versions. Before editing templates, generate and review a
+   `src/Mauve.Governance.Templates/history/<version>.json` snapshot from those
+   trusted manifests. Include the framework manifest's file paths and hashes,
+   the example's `.config/dotnet-tools.json` entry, both supported profiles,
+   the merge paths and `docs/governance.md` as a framework-managed path.
+   The existing history files show the format. Never alter a published snapshot.
+2. Edit the templates and build the Tool. Its updater authenticates the
+   snapshot as well as the current catalog, allowing the enrolled checkout
+   and example to update without changing the version. Run `repo update
+   --apply` and `repo validate` for both. Never edit ownership manifests or
+   customization bases by hand. Resolve unmanaged collisions explicitly.
+3. If another development change follows before release, replace the
+   unpublished current-version snapshot with the last validated bundle before
+   editing again. Published historical snapshots remain immutable.
 
 ## Local package consumer check
 

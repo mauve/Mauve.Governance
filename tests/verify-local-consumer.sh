@@ -167,6 +167,12 @@ fi
 grep -q 'FAILED' "$work/rejected-bootstrap.log"
 test -z "$(git -C "$legacy" status --porcelain)"
 test ! -e "$work/rejected-output"
+if "$tool" repo update "$legacy" --apply > "$work/collision.log" 2>&1; then
+    echo 'Update accepted an unmanaged .globalconfig.' >&2
+    exit 1
+fi
+grep -q "Unmanaged file at '.globalconfig'" "$work/collision.log"
+rm "$legacy/.globalconfig"
 (
     cd "$legacy"
     PATH="$work/bin:$PATH" GITHUB_OUTPUT="$work/bootstrap-output" bash "$work/bootstrap.sh"
@@ -442,13 +448,13 @@ EOF
         --packages "$NUGET_PACKAGES" --verbosity quiet
 )
 if output="$(cd "$negative" && dotnet build "$negative/Negative.Tests.csproj" --no-restore \
-    -warnaserror:MGTEST001,MGLOG001,MGLOG002 --verbosity quiet 2>&1)"; then
+    --verbosity quiet 2>&1)"; then
     echo "Expected missing metadata and invalid logging diagnostics to fail the negative build." >&2
     exit 1
 fi
 printf '%s\n' "$output"
 for diagnostic in MGTEST001 MGLOG001 MGLOG002; do
-    if ! grep -q "$diagnostic" <<<"$output"; then
+    if ! grep -q "error $diagnostic:" <<<"$output"; then
         echo "Expected negative smoke diagnostic not found: $diagnostic" >&2
         exit 1
     fi

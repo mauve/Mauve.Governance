@@ -340,7 +340,7 @@ public sealed class TemplateCatalogTests
     [Theory]
     [InlineData("\"FileCount\":1", "\"FileCount\":2")]
     [InlineData("\"SchemaVersion\":2", "\"SchemaVersion\":3")]
-    [InlineData("\"BundleVersion\":\"1.0.0\"", "\"BundleVersion\":\"2.0.0\"")]
+    [InlineData("\"BundleVersion\":\"1.0.0\"", "\"BundleVersion\":\"3.0.0\"")]
     [InlineData("\"Profiles\":[\"core\"]", "\"Profiles\":[\"unknown\"]")]
     [InlineData("\"Path\":\"old.md\"", "\"Path\":\"../unsafe\"")]
     [InlineData("\"Sha256\":\"", "\"Sha256\":\"invalid-")]

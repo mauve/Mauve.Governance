@@ -25,9 +25,6 @@ internal sealed record RepositoryChangePlan(string ManifestFile, string Manifest
 
 internal static class RepositoryReconciliation
 {
-    private const string PreviousGlobalConfigHash =
-        "4112720DF5DD909B4311A2369BA343791CCFF0EF94A7CAE4D1B44171E3A1447F";
-
     internal static RepositoryChangePlan Plan(RepositoryState state, string profile, bool useSourceTool = false,
         string? conflictOutput = null, IReadOnlyDictionary<string, string>? resolutions = null)
     {
@@ -116,8 +113,7 @@ internal static class RepositoryReconciliation
             {
                 throw new InvalidDataException($"Managed path '{path}' is a directory.");
             }
-            if (File.Exists(destination) && !owned.ContainsKey(path) &&
-                !IsPreviousGlobalConfigScaffold(state, owned, path, destination))
+            if (File.Exists(destination) && !owned.ContainsKey(path))
             {
                 throw new InvalidDataException($"Unmanaged file at '{path}'; explicit adoption is required.");
             }
@@ -235,14 +231,6 @@ internal static class RepositoryReconciliation
             changes, retiredFiles)
         { Inputs = inputs };
     }
-
-    private static bool IsPreviousGlobalConfigScaffold(RepositoryState state,
-        IReadOnlyDictionary<string, OwnedFile> owned, string path, string destination) =>
-        path == ".globalconfig" &&
-        state.Manifest is { } manifest &&
-        manifest.BundleVersion != RepositoryBundle.Version &&
-        owned.ContainsKey(".editorconfig") &&
-        BundleCatalog.Hash(CustomizationRules.ReadText(destination)) == PreviousGlobalConfigHash;
 
     internal static IReadOnlyList<RepositoryChange> PlanScaffolds(string root)
     {
