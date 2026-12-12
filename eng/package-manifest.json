@@ -139,6 +139,18 @@
       ]
     },
     {
+      "id": "Mauve.Governance.Build",
+      "requireSymbols": true,
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
+      "licenseExpression": "MIT",
+      "requiredFiles": [
+        "lib/net11.0/Mauve.Governance.Build.dll",
+        "build/Mauve.Governance.Build.props",
+        "build/Mauve.Governance.Build.targets"
+      ]
+    },
+    {
       "id": "Mauve.Governance.Traceability",
       "requireSymbols": true,
       "requireRepositoryCommit": true,

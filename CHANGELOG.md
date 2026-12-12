@@ -13,6 +13,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Explain in both config files where edits belong and how Governance updates
   preserve or replace them.
 - Document that the Templates version changes only when preparing a release.
+- Add a reusable MSBuild build asset that derives package release notes from the
+  current `CHANGELOG.md` section with a same-minor default and a configurable
+  release-window count.
 
 ## [0.20.0] - 2026-12-11
 

@@ -6,6 +6,7 @@
     <PackageTags>governance;templates;internal</PackageTags>
     <Version>$(GovernanceTemplatesVersion)</Version>
     <PackageVersion>$(GovernanceTemplatesVersion)</PackageVersion>
+    <MauveGovernanceReleaseNotesEnabled>false</MauveGovernanceReleaseNotesEnabled>
     <DefaultItemExcludes>$(DefaultItemExcludes);templates/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>

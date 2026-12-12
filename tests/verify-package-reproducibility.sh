@@ -55,12 +55,12 @@ for checkout in first second; do
             -p:DeterministicTimestamp=2000-01-01T00:00:00Z \
             "${package_version_args[@]}"
         cd "$work/$checkout/output"
-        test "$(find . -maxdepth 1 -name '*.nupkg' ! -name '*.snupkg' | wc -l)" -eq 13
-        test "$(find . -maxdepth 1 -name '*.snupkg' | wc -l)" -eq 13
+        test "$(find . -maxdepth 1 -name '*.nupkg' ! -name '*.snupkg' | wc -l)" -eq 14
+        test "$(find . -maxdepth 1 -name '*.snupkg' | wc -l)" -eq 14
         sha256sum ./*.nupkg ./*.snupkg | LC_ALL=C sort -k2 > "$evidence/$checkout.sha256"
     )
 done
 
 diff -u "$evidence/first.sha256" "$evidence/second.sha256"
-printf 'Verified 13 packages and 13 symbol packages from independent checkouts and caches at %s.\n' "$commit"
+printf 'Verified 14 packages and 14 symbol packages from independent checkouts and caches at %s.\n' "$commit"
 printf 'Comparison evidence: %s\n' "$evidence"

@@ -152,8 +152,8 @@ jobs:
              (.packages[] | select(.id == "Mauve.Governance.Tool").depsJsonDependencies[]? |
               select(.id == "Mauve.Governance.Templates").version) = $version' \
             eng/package-manifest.json > artifacts/release/package-manifest.json
-          test "$(find artifacts/package-output -maxdepth 1 -name '*.nupkg' ! -name '*.snupkg' | wc -l)" -eq 13
-          test "$(find artifacts/package-output -maxdepth 1 -name '*.snupkg' | wc -l)" -eq 13
+          test "$(find artifacts/package-output -maxdepth 1 -name '*.nupkg' ! -name '*.snupkg' | wc -l)" -eq 14
+          test "$(find artifacts/package-output -maxdepth 1 -name '*.snupkg' | wc -l)" -eq 14
           dotnet run --project src/Mauve.Governance.Tool -f net11.0 -c Release --no-build -- \
             maintainer packages verify artifacts/package-output "$VERSION" artifacts/release/package-manifest.json
           repack="$RUNNER_TEMP/governance-package-repack"
@@ -227,7 +227,7 @@ jobs:
           jq -n --arg version "$VERSION" --arg commit "$GITHUB_SHA" \
             --arg templatesVersion "$TEMPLATES_VERSION" \
             --arg repository "$GITHUB_REPOSITORY" \
-            '{version:$version,templatesVersion:$templatesVersion,commit:$commit,repository:$repository,packageCount:13,nugetFeed:"https://api.nuget.org/v3/index.json",githubFeed:"https://nuget.pkg.github.com/mauve/index.json"}' \
+            '{version:$version,templatesVersion:$templatesVersion,commit:$commit,repository:$repository,packageCount:14,nugetFeed:"https://api.nuget.org/v3/index.json",githubFeed:"https://nuget.pkg.github.com/mauve/index.json"}' \
             > artifacts/release/release-manifest.json
           cd artifacts/release
           sha256sum ./*.nupkg ./*.snupkg ./*.json ./*.trx ./validation-gaps.md ./validation-targets.md ./release-notes.md > SHA256SUMS

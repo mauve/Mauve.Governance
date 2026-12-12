@@ -86,6 +86,8 @@ bash tests/verify-release-updater.sh
 record tests/verify-release-updater.sh FEAT-02-001
 bash tests/verify-local-consumer.sh
 record tests/verify-local-consumer.sh FEAT-01-003 FEAT-02-001 FEAT-02-004 FEAT-03-001 FEAT-04-001 FEAT-08-004 FEAT-09-001 FEAT-10-001
+bash tests/verify-feat-11.sh "$output/feat-11"
+record tests/verify-feat-11.sh FEAT-11-002
 
 jq -s '{schemaVersion:1,observations:.}' "$output/procedures.ndjson" > "$output/procedures.json"
 "${tool[@]}" evidence test import "${trx_files[@]}" --validation-target portable --output "$output/evidence.json"
