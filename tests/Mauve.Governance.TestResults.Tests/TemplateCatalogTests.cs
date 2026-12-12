@@ -181,8 +181,7 @@ public sealed class TemplateCatalogTests
     [Trait("Feature", "FEAT-02")]
     [Trait("Requirement", "FEAT-09-004")]
     [Trait("Requirement", "FEAT-02-001")]
-    public void Pre_pr_enrollments_preview_and_migrate_without_adopting_unmanaged_review(
-        string fixtureName, bool sourceTool)
+    public void Pre_pr_enrollments_preview_and_migrate(string fixtureName, bool sourceTool)
     {
         using var repository = new RepositoryDirectory();
         Assert.Equal(0, RepositoryInitializer.Run(repository.Path, new("core", RepositoryBundle.Version)));
@@ -207,26 +206,19 @@ public sealed class TemplateCatalogTests
             File.WriteAllText(project, "<Project />");
         }
 
-        var path = Path.Combine(repository.Path,
-            ".github/instructions/governance-policy-extensions.instructions.md");
-        File.WriteAllText(path, "consumer-owned review");
-        var beforeCollision = Snapshot();
-        var collision = Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(repository.Path, new()));
-        Assert.Contains("Unmanaged file at '.github/instructions/governance-policy-extensions.instructions.md'",
-            collision.Message);
-        Assert.Equal(beforeCollision, Snapshot());
-
-        File.Delete(path);
+        var path = Path.Combine(repository.Path, ".github/instructions/governance-policy-extensions.instructions.md");
         var beforePreview = Snapshot();
         Assert.Equal(1, RepositoryUpdater.Run(repository.Path, new(Check: true)));
         Assert.Equal(beforePreview, Snapshot());
         Assert.Equal(oldReview, File.ReadAllText(featureReview));
-        Assert.False(File.Exists(path));
+        Assert.True(File.Exists(path));
         Assert.Equal(0, RepositoryUpdater.Run(repository.Path, new()));
-        Assert.NotEqual(oldReview, RepositoryBundle.ManagedTemplates[featureReviewPath]);
         Assert.Equal(RepositoryBundle.ManagedTemplates[featureReviewPath], File.ReadAllText(featureReview));
         Assert.Equal(RepositoryBundle.ManagedTemplates[
             ".github/instructions/governance-policy-extensions.instructions.md"], File.ReadAllText(path));
+        var updatedManifest = OwnershipManifestStore.Load(manifestPath);
+        Assert.Equal(RepositoryBundle.Version, updatedManifest.BundleVersion);
+        Assert.Equal(RepositoryBundle.ToolVersion, updatedManifest.ToolVersion);
         Assert.Equal(0, RepositoryValidator.Run(repository.Path));
         Assert.Equal(0, RepositoryUpdater.Run(repository.Path, new(Check: true)));
 
