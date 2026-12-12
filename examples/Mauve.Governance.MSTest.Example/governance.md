@@ -19,11 +19,13 @@ The create-once `docs/AGENT_INSTRUCTIONS.md` scaffold is not rewritten by
 updates; existing repositories must manually change its policy link to
 `../governance.md`.
 Only entries with a catalog-authorized `BasePath` permit inline edits:
-`.editorconfig` and `style-guide.md`. Updates merge these edits with new upstream
-text. Never edit snapshots or manifest hashes. Other managed files remain exact
-copies. Use the consumer-owned `.globalconfig` for additive analyzer settings;
-matching `.editorconfig` settings take precedence. Customization cannot weaken
-required diagnostic severities or policy.
+`style-guide.md`. Updates merge these edits with new upstream text. The
+`.editorconfig` is a consumer-owned scaffold, created when missing and
+preserved by updates; edit it directly for formatting and IDE quick-fixes.
+`.globalconfig` is an exact-managed Governance analyzer baseline and must not
+be edited. Matching `.editorconfig` settings take precedence, but required
+Governance diagnostic severities must not be lowered. Never edit snapshots or
+manifest hashes; other managed files remain exact copies.
 
 The installed `core` gate checks managed-file integrity and the structure
 of feature documents *when present*. `core-requirements` additionally

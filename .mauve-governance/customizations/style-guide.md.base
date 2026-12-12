@@ -8,8 +8,9 @@
 
 This guide describes human-facing source and documentation style, not product
 behavior, repository policy, analyzer severities, or validation evidence.
-The root `.editorconfig` owns formatting and diagnostic severities; the
-[installed policy](governance.md) owns governance obligations. Follow
+The root `.editorconfig` controls formatting and IDE-specific settings; the
+managed `.globalconfig` supplies required Governance analyzer severities.
+The [installed policy](governance.md) owns governance obligations. Follow
 the applicable repository requirements, architecture decisions, and
 contribution instructions if they exist. When this guide conflicts with an
 enforced setting or owning requirement, follow the owner and correct the guide.

@@ -22,11 +22,11 @@
     <AdditionalFiles Update="templates/.config/dotnet-tools.json;templates/.github/agents/governance-evidence.agent.md;templates/.github/agents/governance-feature-author.agent.md;templates/.github/agents/governance-maintainer.agent.md;templates/.github/agents/governance-update-resolver.agent.md;templates/.github/instructions/governance-feature-documents.instructions.md;templates/.github/skills/governance-analyzer-remediation/SKILL.md;templates/.github/skills/governance-bootstrap/SKILL.md;templates/.github/skills/governance-test-evidence/SKILL.md;templates/.github/workflows/governance-policy.yml;templates/.github/workflows/governance-update.yml;templates/AGENTS.md;templates/governance.md;templates/docs/Policies/README.md"
                      TemplateKind="managed" />
     <AdditionalFiles Update="templates/docs/governance.md" TemplateKind="framework-managed" />
-    <AdditionalFiles Update="templates/.editorconfig" TemplateKind="merge-companion" />
+    <AdditionalFiles Update="templates/.editorconfig" TemplateKind="scaffold" />
     <AdditionalFiles Update="templates/style-guide.md" TemplateKind="merge" />
+    <AdditionalFiles Update="templates/.globalconfig" TemplateKind="managed" />
     <AdditionalFiles Update="templates/docs/Requirements/README.md;templates/docs/Requirements/Planned/README.md;templates/docs/Requirements/FEATURE_TEMPLATE.md;templates/docs/validation-gaps.md;templates/docs/validation-targets.md;templates/docs/AGENT_INSTRUCTIONS.md"
                      TemplateKind="scaffold" />
-    <AdditionalFiles Update="templates/.globalconfig" TemplateKind="scaffold" />
     <AdditionalFiles Update="templates/.config/dotnet-tools.json" RequiresToolVersion="true" />
     <AdditionalFiles Include="history/*.json;bundle.json" />
     <EmbeddedResource Include="templates/**/*" LogicalName="GovernanceTemplate/%(RecursiveDir)%(Filename)%(Extension)" />

@@ -14,6 +14,29 @@ NuGet.org. The release workflow is opt-in and requires the configured release
 variable, protected environment, feed identity and staging permissions before
 it can run.
 
+Do not bump `GovernanceTemplatesVersion` for ordinary template changes. Change
+the template version only when preparing a release; keep related package
+metadata and bundle history aligned as part of that release.
+
+When developing template changes at the current version:
+
+1. Validate the existing framework and example enrollments with the
+   checkout-built Tool. Confirm their manifests use the same bundle and Tool
+   versions. Before editing templates, generate and review a
+   `src/Mauve.Governance.Templates/history/<version>.json` snapshot from those
+   trusted manifests. Include the framework manifest's file paths and hashes,
+   the example's `.config/dotnet-tools.json` entry, both supported profiles,
+   the merge paths and `docs/governance.md` as a framework-managed path.
+   The existing history files show the format. Never alter a published snapshot.
+2. Edit the templates and build the Tool. Its updater authenticates the
+   snapshot as well as the current catalog, allowing the enrolled checkout
+   and example to update without changing the version. Run `repo update
+   --apply` and `repo validate` for both. Never edit ownership manifests or
+   customization bases by hand. Resolve unmanaged collisions explicitly.
+3. If another development change follows before release, replace the
+   unpublished current-version snapshot with the last validated bundle before
+   editing again. Published historical snapshots remain immutable.
+
 ## Local package consumer check
 
 Run the end-to-end fixture from the repository root:

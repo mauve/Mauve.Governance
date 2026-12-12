@@ -460,7 +460,7 @@ public sealed class RepositorySetupTests
         var templateRoot = System.IO.Path.GetFullPath(System.IO.Path.Combine(
             AppContext.BaseDirectory, "../../../../../src/Mauve.Governance.Templates/templates"));
 
-        foreach (var path in new[] { ".editorconfig", "AGENTS.md", "style-guide.md",
+        foreach (var path in new[] { ".globalconfig", "AGENTS.md", "style-guide.md",
                      "docs/Policies/README.md" })
         {
             var source = File.ReadAllBytes(System.IO.Path.Combine(templateRoot, path));
@@ -470,10 +470,13 @@ public sealed class RepositorySetupTests
         }
 
         var editorconfig = File.ReadAllText(System.IO.Path.Combine(directory.Path, ".editorconfig"));
+        Assert.Equal(File.ReadAllText(System.IO.Path.Combine(templateRoot, ".editorconfig")), editorconfig);
+        Assert.DoesNotContain(".editorconfig", owned.Keys);
+        var globalconfig = File.ReadAllText(System.IO.Path.Combine(directory.Path, ".globalconfig"));
         foreach (var diagnostic in new[] { "MGTEST001", "MGTEST002", "MGTEST003", "MGTEST004",
                      "MGLOG001", "MGLOG002" })
         {
-            Assert.Contains($"dotnet_diagnostic.{diagnostic}.severity = error", editorconfig);
+            Assert.Contains($"dotnet_diagnostic.{diagnostic}.severity = error", globalconfig);
         }
 
         var agents = File.ReadAllText(System.IO.Path.Combine(directory.Path, "AGENTS.md"));
@@ -531,7 +534,7 @@ public sealed class RepositorySetupTests
     }
 
     [Theory]
-    [InlineData(".editorconfig")]
+    [InlineData(".globalconfig")]
     [InlineData("AGENTS.md")]
     [InlineData("style-guide.md")]
     [InlineData("docs/Policies/README.md")]
@@ -557,10 +560,13 @@ public sealed class RepositorySetupTests
         var requirements = System.IO.Path.Combine(directory.Path, "docs/Requirements");
         Directory.CreateDirectory(requirements);
         File.WriteAllText(System.IO.Path.Combine(requirements, "README.md"), "Local lifecycle");
+        var editorConfig = System.IO.Path.Combine(directory.Path, ".editorconfig");
+        File.WriteAllText(editorConfig, "root = true\n# local configuration\n");
         var ledger = System.IO.Path.Combine(directory.Path, "docs/validation-gaps.md");
         File.WriteAllText(ledger, "Existing requirement evidence");
 
         Assert.Equal(0, Init(directory));
+        Assert.Equal("root = true\n# local configuration\n", File.ReadAllText(editorConfig));
         Assert.Equal("Local lifecycle", File.ReadAllText(
             System.IO.Path.Combine(requirements, "README.md")));
         Assert.Equal("Existing requirement evidence", File.ReadAllText(ledger));
@@ -706,7 +712,7 @@ public sealed class RepositorySetupTests
 
     [Theory]
     [InlineData(".config/dotnet-tools.json")]
-    [InlineData(".editorconfig")]
+    [InlineData(".globalconfig")]
     [InlineData("AGENTS.md")]
     [InlineData("style-guide.md")]
     [Trait("Feature", "FEAT-02")]
@@ -963,12 +969,33 @@ public sealed class RepositorySetupTests
             """, StringComparison.Ordinal)
             .Replace(
                 """
-            The canonical policy source MUST remain maintainer-authored in Templates.
-            Its framework-checkout copy, consumer `governance.md`, workflows, agents,
-            skills and tool manifests MUST remain exact-managed unless a later catalog
-            explicitly changes their capability.
+            catalog-customizable `style-guide.md` inline without a record command.
+            `.editorconfig` MUST be a consumer-owned scaffold, created when missing and
+            preserved by updates. `.globalconfig` MUST be an exact-managed analyzer
+            baseline containing required Governance diagnostic severities. Updates MUST
+            use the authenticated stored upstream base, current consumer text and new
+            upstream text. A merge conflict MUST block all repository writes; reviewed
+            resolutions MUST match the current merge inputs. Snapshots and manifest
+            metadata MUST NOT be edited by consumers.
             """,
                 """
+            catalog-customizable `.editorconfig` and `style-guide.md` inline without a
+            record command. Updates MUST use the authenticated stored upstream base,
+            current consumer text and new upstream text. A merge conflict MUST block all
+            repository writes; reviewed resolutions MUST match the current merge inputs.
+            Snapshots and manifest metadata MUST NOT be edited by consumers.
+            """, StringComparison.Ordinal)
+            .Replace(
+                """
+            The canonical policy source MUST remain maintainer-authored in Templates.
+            Its framework-checkout copy, consumer `governance.md`, `.globalconfig`,
+            workflows, agents, skills and tool manifests MUST remain exact-managed unless
+            a later catalog explicitly changes their capability. Configuration scanning
+            MUST reject explicit reductions of required MGTEST/MGLOG severities in
+            consumer-owned `.editorconfig` inputs.
+            """,
+                """
+            The `.globalconfig` companion MUST remain consumer-owned and create-once.
             Canonical policies, workflows, agents, skills and tool manifests MUST remain
             exact-managed unless a later catalog explicitly changes their capability.
             """, StringComparison.Ordinal);
@@ -976,6 +1003,32 @@ public sealed class RepositorySetupTests
         var previousHash = previousBundle.Hashes[retiredPath];
         Assert.Equal(previousHash, BundleCatalog.Hash(previousPolicy));
         Assert.Equal(0, Init(directory));
+        File.Delete(System.IO.Path.Combine(directory.Path, ".globalconfig"));
+        var oldEditorConfig = """
+            root = true
+
+            [*]
+            charset = utf-8
+            end_of_line = lf
+            insert_final_newline = true
+
+            [*.cs]
+            dotnet_diagnostic.MGTEST001.severity = error
+            dotnet_diagnostic.MGTEST002.severity = error
+            dotnet_diagnostic.MGTEST003.severity = error
+            dotnet_diagnostic.MGTEST004.severity = error
+            dotnet_diagnostic.MGLOG001.severity = error
+            dotnet_diagnostic.MGLOG002.severity = error
+            """ + "\n";
+        var oldStyleGuide = RepositoryBundle.AllTemplates["style-guide.md"].Replace(
+            "The root `.editorconfig` controls formatting and IDE-specific settings; the\n" +
+            "managed `.globalconfig` supplies required Governance analyzer severities.\n" +
+            "The [installed policy]",
+            "The root `.editorconfig` owns formatting and diagnostic severities; the\n" +
+            "[installed policy]", StringComparison.Ordinal);
+        File.WriteAllText(System.IO.Path.Combine(directory.Path, CustomizationRules.BasePath(".editorconfig")), oldEditorConfig);
+        File.WriteAllText(System.IO.Path.Combine(directory.Path, CustomizationRules.BasePath("style-guide.md")), oldStyleGuide);
+        File.WriteAllText(System.IO.Path.Combine(directory.Path, "style-guide.md"), oldStyleGuide);
         var files = previousBundle.Hashes.Select(pair => new OwnedFile(pair.Key, pair.Value,
             previousBundle.MergePaths.Contains(pair.Key, StringComparer.Ordinal)
                 ? CustomizationRules.BasePath(pair.Key) : null)).ToArray();
@@ -1162,6 +1215,7 @@ public sealed class RepositorySetupTests
                 File.Delete(System.IO.Path.Combine(Path, target));
                 File.Delete(System.IO.Path.Combine(Path, CustomizationRules.BasePath(target)));
             }
+            File.Delete(System.IO.Path.Combine(Path, ".globalconfig"));
             File.Delete(System.IO.Path.Combine(Path, ".github/agents/governance-update-resolver.agent.md"));
         }
 

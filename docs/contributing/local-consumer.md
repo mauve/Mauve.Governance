@@ -3,13 +3,17 @@
 The [Mauve.Governance Policy](../governance.md) is authoritative in this
 repository. Consumer-facing policy, skills, agents and
 workflows installed by the tool originate from embedded `src/Mauve.Governance.Templates/templates/`
-assets, including `.editorconfig`, `AGENTS.md`, `governance.md` and
+assets, including `.editorconfig`, `.globalconfig`, `AGENTS.md`, `governance.md` and
 `style-guide.md`. Author framework-wide changes in their templates first.
-Consumer-specific `.editorconfig` and `style-guide.md` changes may be made inline
-when their manifest entries have `BasePath`; updates merge them with upstream.
-Other managed assets remain exact copies and must not be edited directly.
-Never edit base snapshots or hashes. Use `.globalconfig` for additive analyzer
-settings, not to override matching `.editorconfig` settings or weaken policy.
+Consumers may edit `.editorconfig` directly; it is a consumer-owned scaffold
+and updates preserve its contents. `style-guide.md` has a `BasePath` and
+supports inline edits merged with upstream. Other managed assets remain exact
+copies and must not be edited directly. Never edit base snapshots or hashes.
+`.globalconfig` is an exact-managed Governance analyzer baseline. Matching
+`.editorconfig` settings take precedence, but cannot weaken required diagnostics.
+An existing unowned `.globalconfig` blocks enrollment or update. Review and
+move it out of the repository before retrying; retain any needed additional
+settings in `.editorconfig` without lowering required diagnostic severities.
 The Governance root
 itself is enrolled as a consumer: its `governance.md` and `style-guide.md` are
 generated from templates. The canonical policy source is
@@ -135,11 +139,11 @@ evidence. Add `--strict-planned` to apply the active section and
 per-requirement Security/Acceptance checks to `Planned/` documents (planned
 documents still carry no evidence or traceability).
 
-Consumers may edit catalog-customizable `.editorconfig` inline. Use the
-create-once `.globalconfig` for additional analyzer configuration and nested
-`.editorconfig` files for path-scoped formatting. Matching EditorConfig settings
-take precedence over global configuration; required Governance severities must
-not be lowered in either place.
+Consumers may edit the create-once `.editorconfig` directly for formatting and
+IDE quick-fixes; nested `.editorconfig` files provide path-scoped formatting.
+The exact-managed `.globalconfig` supplies required analyzer severities.
+Matching EditorConfig settings take precedence over global configuration, but
+required Governance severities must not be lowered.
 
 Run the end-to-end synthetic local package consumer from this repository:
 
@@ -264,7 +268,7 @@ policy or observed evidence gate. For run
 evidence use metadata-bearing TRX and `governance evidence test import`, not the
 source-only traceability index.
 
-The copied `.editorconfig` sets the logging and test-metadata analyzer
+The copied `.globalconfig` sets the logging and test-metadata analyzer
 diagnostics to errors, but the `core` workflow does not install the analyzer
 package or build projects. .NET consumers that need enforcement must install
 `Mauve.Governance.Logging.Analyzers` in their projects and require a build

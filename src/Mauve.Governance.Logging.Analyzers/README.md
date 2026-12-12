@@ -9,7 +9,7 @@ require those projects to build in CI. The analyzer does not validate your
 diagnostic catalog. Error and Critical event IDs need troubleshooting
 entries under the repository's own policy.
 
-The managed `.editorconfig` alone does not install the package or run a
+The managed `.globalconfig` alone does not install the package or run a
 consumer build. See the
 [profile guide](https://github.com/mauve/Mauve.Governance/blob/main/docs/profiles.md)
 for the current enforcement boundary. This analyzer targets

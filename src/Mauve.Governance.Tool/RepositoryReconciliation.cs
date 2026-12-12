@@ -48,6 +48,7 @@ internal static class RepositoryReconciliation
                     ? CustomizationRules.ReadText(RepositoryFiles.Resolve(state.Root, path)) : null, StringComparer.Ordinal);
         inputs[state.ManifestFile] = state.ManifestText;
         if (owned.Keys.Any(path => !RepositoryBundle.ManagedTemplates.ContainsKey(path) &&
+            !RepositoryBundle.EditableScaffoldPaths.Contains(path, StringComparer.Ordinal) &&
             !BundleCatalog.RetiredPaths.Contains(path, StringComparer.Ordinal)))
         {
             throw new InvalidDataException("Ownership manifest contains paths from an unsupported bundle; manual migration is required.");
@@ -195,9 +196,17 @@ internal static class RepositoryReconciliation
             !RepositoryBundle.CustomizablePaths.Contains(file.Path)))
         {
             var baseline = RepositoryFiles.Resolve(state.Root, file.BasePath!);
+            if (BundleCatalog.Hash(CustomizationRules.ReadText(baseline)) != file.Sha256)
+            {
+                throw new InvalidDataException($"Customization base for '{file.Path}' was modified.");
+            }
+            if (RepositoryBundle.EditableScaffoldPaths.Contains(file.Path, StringComparer.Ordinal))
+            {
+                retiredFiles.Add(baseline);
+                continue;
+            }
             var target = RepositoryFiles.Resolve(state.Root, file.Path);
-            if (BundleCatalog.Hash(CustomizationRules.ReadText(baseline)) != file.Sha256 ||
-                File.Exists(target) && BundleCatalog.Hash(CustomizationRules.ReadText(target)) != file.Sha256)
+            if (File.Exists(target) && BundleCatalog.Hash(CustomizationRules.ReadText(target)) != file.Sha256)
             {
                 throw new InvalidDataException($"Customized asset '{file.Path}' cannot be retired or made exact-managed; reconcile it first.");
             }

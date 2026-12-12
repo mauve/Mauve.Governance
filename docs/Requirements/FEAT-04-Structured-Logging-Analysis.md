@@ -32,9 +32,9 @@ logging state MUST NOT be reported as compliant.
 
 **Acceptance:** analyzer fixtures check each severity, event-ID overloads,
 source-generated declarations, constant and dynamic templates, invalid
-IDs and unrelated methods. The installed `.editorconfig` sets the
-diagnostics to errors; a consumer must also install the logging analyzer and
-require a project build to enforce the rule.
+IDs and unrelated methods. The installed `.globalconfig` sets the diagnostics
+to errors; a consumer must also install the logging analyzer and require a
+project build to enforce the rule.
 
 **Security:** reject misleading success from missing/opaque event IDs
 or templates. Error and Critical troubleshooting catalogs and the

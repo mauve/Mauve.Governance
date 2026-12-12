@@ -14,12 +14,17 @@ the original text for a three-way merge.
 
 ## Decision
 
-Explicitly classify each template. Initially `.editorconfig` and `style-guide.md`
-are inline-customizable. Store their upstream text under
-`.mauve-governance/customizations/` and authenticate it using catalog-reviewed
-manifest hashes. No consumer-result hash or record command is needed.
-Current target text is the local merge input. New upstream text becomes the
-next base only after a successful update.
+Explicitly classify each template. `style-guide.md` is inline-customizable.
+Store its upstream text under `.mauve-governance/customizations/` and
+authenticate it using catalog-reviewed manifest hashes. No consumer-result
+hash or record command is needed. Current target text is the local merge
+input. New upstream text becomes the next base only after a successful update.
+
+Scaffold `.editorconfig` once as consumer-owned input for formatting and IDE
+quick-fixes. Manage `.globalconfig` exactly and place the required analyzer
+severity baseline there. A matching `.editorconfig` setting takes precedence,
+so configuration validation must reject attempts to weaken required
+Governance severities.
 
 Use bounded deterministic line-based merging. Overlapping changes and merge
 complexity limits become conflicts, not guessed resolutions. Build the whole
@@ -29,8 +34,6 @@ texts; it is a stale-input guard, not a signature or human approval.
 Revalidate input state before application. Roll back handled I/O failures and
 report rollback failures explicitly. This is not a crash-safe filesystem transaction.
 
-Scaffold `.globalconfig` once for additive analyzer configuration; matching
-EditorConfig settings take precedence. Do not create a second style document.
 Keep canonical policy and executable assets exact-managed. Structural invariant
 checks protect known boundaries; prose semantics still need review.
 

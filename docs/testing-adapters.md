@@ -78,8 +78,9 @@ with a diagnostic instead of being guessed.
 Install `Mauve.Governance.Testing.Analyzers` in test projects where you want
 compiler diagnostics for missing, invalid, duplicate, or cross-feature
 metadata. The analyzer runs only when that project builds. To make it a
-check, require the build in your CI workflow. The managed `.editorconfig`
-does not install the package or build consumer projects.
+check, require the build in your CI workflow. The managed `.globalconfig`
+sets required diagnostic severities; it does not install the package or
+build consumer projects.
 
 ## Restrict tests to validation targets
 

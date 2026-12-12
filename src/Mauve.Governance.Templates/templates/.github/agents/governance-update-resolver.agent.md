@@ -9,10 +9,11 @@ tools: ["read", "search", "edit", "execute"]
 Read `AGENTS.md`, `docs/AGENT_INSTRUCTIONS.md`, `governance.md`,
 relevant requirements and ADRs before editing.
 
-Only `.editorconfig` and `style-guide.md` are initially merge-customizable.
-Confirm the target has a catalog-authorized `BasePath` in its manifest.
-Never edit exact-managed files, base snapshots or manifest metadata.
-Never change a policy or diagnostic severity to make validation pass.
+Only `style-guide.md` is merge-customizable. Confirm the target has a
+catalog-authorized `BasePath` in its manifest. `.editorconfig` is a
+consumer-owned scaffold; `.globalconfig` is exact-managed. Never edit
+exact-managed files, base snapshots or manifest metadata. Never change a
+policy or required diagnostic severity to make validation pass.
 
 Identify the intended target Tool release and its Templates bundle from the
 failed update attempt and trusted release metadata before running commands.
@@ -38,7 +39,9 @@ and upstream change before resolving them. Preserve compatible changes from
 both sides. Keep simple English and precise normative requirements in prose.
 The canonical policy owns obligations; the style guide cannot override them.
 Check effective section scope and ordering for EditorConfig changes.
-`.globalconfig` is additive and cannot override matching `.editorconfig`.
+`.globalconfig` contains Governance's managed analyzer baseline. Matching
+`.editorconfig` settings take precedence, but required severities cannot be
+lowered.
 
 Write each resolution as `resolved.txt` beside its exported `inputs.sha256`.
 Do not edit that binding file. Use the same target-release executable to apply

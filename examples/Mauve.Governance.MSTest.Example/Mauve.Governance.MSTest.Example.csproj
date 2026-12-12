@@ -15,4 +15,11 @@
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 
+  <!-- The nested example has its own managed baseline; avoid loading its parent's duplicate. -->
+  <Target Name="RemoveParentGlobalConfig" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <EditorConfigFiles Remove="$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../.globalconfig'))" />
+    </ItemGroup>
+  </Target>
+
 </Project>

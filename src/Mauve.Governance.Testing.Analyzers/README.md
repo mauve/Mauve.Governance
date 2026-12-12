@@ -16,7 +16,7 @@ Add it to a test project and require that project to build in CI:
 Replace `1.2.3` with the analyzer version that matches the Governance release
 you use. The analyzer targets `netstandard2.0`.
 
-The repository's managed `.editorconfig` does not install this package or
+The repository's managed `.globalconfig` does not install this package or
 build consumer projects. Without a required build gate, the analyzer does
 not enforce metadata. See the
 [test metadata guide](https://github.com/mauve/Mauve.Governance/blob/main/docs/testing-adapters.md).
