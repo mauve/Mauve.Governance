@@ -6,6 +6,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Attest the top-level release assets without recursively including test
+  fixture files that reuse artifact names.
+
 ## [0.21.0] - 2026-12-12
 
 ### Changed
