@@ -6,11 +6,35 @@
 > consumer bundles omit that copy and install only root `governance.md`.
 
 This is the canonical repository-governance policy for the Mauve.Governance
-framework. Keywords **MUST**, **MUST NOT**, **SHOULD** and **MAY** are
-normative. Profiles define which optional modules a consuming repository
+framework. Profiles define which optional modules a consuming repository
 adopts; selecting a profile never implies an unenforced rule is passing. The
 [profile reference](https://github.com/mauve/Mauve.Governance/blob/main/docs/profiles.md) identifies the only supported selection and
 its current enforcement boundary.
+
+## Requirement language
+
+The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY**
+are to be interpreted as described in BCP 14
+([RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
+[RFC 8174](https://www.rfc-editor.org/rfc/rfc8174)) when, and only when,
+they appear in all capitals. **MUST** means an absolute requirement;
+**MUST NOT** means an absolute prohibition. **SHOULD** means a recommendation
+that may be ignored in particular circumstances after careful consideration;
+**SHOULD NOT** means behavior is not recommended but may be valid in
+particular circumstances after careful consideration. **MAY** means an option.
+When departing from a recommendation, record the reason and consequences.
+
+Feature documents and repository-specific `docs/Policies/POL-*.md` extensions
+MUST use only these five uppercase terms to state requirement strength. Lowercase
+uses do not carry BCP 14 meaning; do not use them to state requirements.
+Write short, direct sentences in active voice. Use common words and one rule
+per sentence. Name the actor, condition and observable result. Use a small,
+consistent set of terms. Define necessary technical terms at first use or link
+to an authoritative definition. Do not lose precision or weaken an existing
+requirement to make it shorter.
+
+Reviewers check this language contract. The Tool does not validate prose
+quality or BCP 14 meaning, and this review guidance is not an automated gate.
 
 ## Status
 

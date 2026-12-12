@@ -61,6 +61,11 @@ diagrams in active feature documents. A partial feature retains its
 remaining drafts in
 `Planned/`.
 
+Write feature documents in simple, precise English and use the BCP 14 key
+words as defined in the canonical policy's
+[requirement language](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md#requirement-language).
+Review prose by hand; structural validation does not check language quality.
+
 Record material architecture choices and tradeoffs in
 `docs/Architecture/ADR-ZZZ-*.md`, where `ZZZ` is a numeric decision ID.
 Link an ADR from the owning feature and link affected requirements from
@@ -158,6 +163,11 @@ whether each local rule has a required gate or is not yet enforced.
 Annotations add context; they do not weaken mandatory framework rules
 or change the managed copy. When no extension documents exist, do not
 imply that repository-specific values have been configured.
+
+Apply the canonical policy's
+[requirement language](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md#requirement-language)
+to extension policies as well as feature documents. Review their language and
+keyword strength by hand; the Tool does not enforce those rules.
 
 ### Testability and agent instruction
 
