@@ -1,12 +1,12 @@
 # Package, consumer, and release procedures
 
 `Directory.Build.props` versions the .NET Tool, libraries, analyzers and
-framework adapters together. The current Tool/package-set version is `0.20.0`;
+framework adapters together. The current Tool/package-set version is `0.21.0`;
 the Templates library overrides that default through its own
 `GovernanceTemplatesVersion`, currently
-`0.31.3`. The release tag follows the Tool version; the Templates package may
+`0.32.0`. The release tag follows the Tool version; the Templates package may
 use a different version. The latest published Tool/package-set version is
-`0.18.0`, with Templates `0.20.0`; Governance 0.20.0 and Templates 0.31.3 are
+`0.18.0`, with Templates `0.20.0`; Governance 0.21.0 and Templates 0.32.0 are
 the versions prepared by this checkout. Mauve.Cli 1.1.0 is available on NuGet.org;
 the committed locks identify the published package hashes. Version 0.18.0 and
 its Templates 0.20.0 package are available on public GitHub Packages and

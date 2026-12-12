@@ -6,6 +6,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-12
+
 ### Changed
 
 - Make `.globalconfig` the managed Governance analyzer baseline and scaffold
@@ -162,7 +164,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Improved doctor capability reports and consumer SDK provisioning in managed
   workflows.
 
-[Unreleased]: https://github.com/mauve/Mauve.Governance/compare/v0.20.0...main
+[Unreleased]: https://github.com/mauve/Mauve.Governance/compare/v0.21.0...main
+[0.21.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.21.0
 [0.20.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.20.0
 [0.19.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.19.0
 [0.18.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.18.0
