@@ -1,12 +1,7 @@
 {
   "SchemaVersion": 3,
-  "BundleVersion": "0.30.1",
+  "BundleVersion": "0.32.0",
   "Files": [
-    {
-      "Path": ".editorconfig",
-      "Sha256": "F24D58B61F197FC8168F50EB3B8FEDADF897188FF940097AD4CC1E7C6F42BD0E",
-      "BasePath": ".mauve-governance/customizations/.editorconfig.base"
-    },
     {
       "Path": ".github/agents/governance-evidence.agent.md",
       "Sha256": "B8525ACAB51D82C8B9CB1854BC81DD9BE030B4CD30679B34B146C81A9FA1D022"
@@ -21,7 +16,7 @@
     },
     {
       "Path": ".github/agents/governance-update-resolver.agent.md",
-      "Sha256": "5B52305F2C32063ACBFE550D0F4000CF11E323CA173364BA823703DD24451C44"
+      "Sha256": "BA5AF5881037F0CFB3F36FA440A76458ACB23DDE9144DBD97EE08BBD0658526F"
     },
     {
       "Path": ".github/instructions/governance-feature-documents.instructions.md",
@@ -33,7 +28,7 @@
     },
     {
       "Path": ".github/skills/governance-bootstrap/SKILL.md",
-      "Sha256": "E7336798A9B476CEBA50B9CA2D934718AF4A9ABEAF613665EE8E6C13EEB0802D"
+      "Sha256": "34AE3636084F19ACBE27A6F799C1ECF6C939B0362896A7ABF7F09D1930C1B0C5"
     },
     {
       "Path": ".github/skills/governance-test-evidence/SKILL.md",
@@ -48,8 +43,12 @@
       "Sha256": "704827BD0D6D500823F4CA4DEEC52812FE85AAE835CCA3C252A1E44DF5ACFFA9"
     },
     {
+      "Path": ".globalconfig",
+      "Sha256": "AE848D7C947465A741906CADBC168EEA0FB24EA12BE0BF45815F06D28CBF8C13"
+    },
+    {
       "Path": "AGENTS.md",
-      "Sha256": "DCEB000795053F222FEE1D2663B29F7023903EECD0A751F5327667F9491AE7CA"
+      "Sha256": "DF14D6E6CCF33F081EC43BD3419C499494D40CA9272BD8F2BC6D63845E1ED734"
     },
     {
       "Path": "docs/Policies/README.md",
@@ -57,15 +56,15 @@
     },
     {
       "Path": "docs/governance.md",
-      "Sha256": "6AFB8AEC2D147844876D92CDF771F033839C13BB28AAD50290ABC3D24D346F0C"
+      "Sha256": "97AD845AB94922329D2D53065CD24AF0275822C8E50FFE540E392C98C55F321E"
     },
     {
       "Path": "governance.md",
-      "Sha256": "20497426CBA65B2135A59AC57042B0ED52D6D453D9D7E9C64F01933D57D3C977"
+      "Sha256": "F8573839417E2A52C44DE281F42E8465DE211F02DDC5F593412426B4869FADF2"
     },
     {
       "Path": "style-guide.md",
-      "Sha256": "F03C50EBCBFB7FE9666194F430B320CB576821C2A607BEC716BC2C7381331CCB",
+      "Sha256": "806757CA06D4748D9A624B20E2297F96C75A562715019421C21A3D5158147EEB",
       "BasePath": ".mauve-governance/customizations/style-guide.md.base"
     }
   ],

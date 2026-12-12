@@ -6,6 +6,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Make `.globalconfig` the managed Governance analyzer baseline and scaffold
+  `.editorconfig` as consumer-owned configuration for IDE quick-fixes.
+- Explain in both config files where edits belong and how Governance updates
+  preserve or replace them.
+- Document that the Templates version changes only when preparing a release.
+
 ## [0.20.0] - 2026-12-11
 
 ### Added

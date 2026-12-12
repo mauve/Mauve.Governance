@@ -25,6 +25,9 @@ internal sealed record RepositoryChangePlan(string ManifestFile, string Manifest
 
 internal static class RepositoryReconciliation
 {
+    private const string PreviousGlobalConfigHash =
+        "4112720DF5DD909B4311A2369BA343791CCFF0EF94A7CAE4D1B44171E3A1447F";
+
     internal static RepositoryChangePlan Plan(RepositoryState state, string profile, bool useSourceTool = false,
         string? conflictOutput = null, IReadOnlyDictionary<string, string>? resolutions = null)
     {
@@ -45,6 +48,7 @@ internal static class RepositoryReconciliation
                     ? CustomizationRules.ReadText(RepositoryFiles.Resolve(state.Root, path)) : null, StringComparer.Ordinal);
         inputs[state.ManifestFile] = state.ManifestText;
         if (owned.Keys.Any(path => !RepositoryBundle.ManagedTemplates.ContainsKey(path) &&
+            !RepositoryBundle.EditableScaffoldPaths.Contains(path, StringComparer.Ordinal) &&
             !BundleCatalog.RetiredPaths.Contains(path, StringComparer.Ordinal)))
         {
             throw new InvalidDataException("Ownership manifest contains paths from an unsupported bundle; manual migration is required.");
@@ -105,7 +109,8 @@ internal static class RepositoryReconciliation
             {
                 throw new InvalidDataException($"Managed path '{path}' is a directory.");
             }
-            if (File.Exists(destination) && !owned.ContainsKey(path))
+            if (File.Exists(destination) && !owned.ContainsKey(path) &&
+                !IsPreviousGlobalConfigScaffold(state, owned, path, destination))
             {
                 throw new InvalidDataException($"Unmanaged file at '{path}'; explicit adoption is required.");
             }
@@ -188,9 +193,17 @@ internal static class RepositoryReconciliation
             !RepositoryBundle.CustomizablePaths.Contains(file.Path)))
         {
             var baseline = RepositoryFiles.Resolve(state.Root, file.BasePath!);
+            if (BundleCatalog.Hash(CustomizationRules.ReadText(baseline)) != file.Sha256)
+            {
+                throw new InvalidDataException($"Customization base for '{file.Path}' was modified.");
+            }
+            if (RepositoryBundle.EditableScaffoldPaths.Contains(file.Path, StringComparer.Ordinal))
+            {
+                retiredFiles.Add(baseline);
+                continue;
+            }
             var target = RepositoryFiles.Resolve(state.Root, file.Path);
-            if (BundleCatalog.Hash(CustomizationRules.ReadText(baseline)) != file.Sha256 ||
-                File.Exists(target) && BundleCatalog.Hash(CustomizationRules.ReadText(target)) != file.Sha256)
+            if (File.Exists(target) && BundleCatalog.Hash(CustomizationRules.ReadText(target)) != file.Sha256)
             {
                 throw new InvalidDataException($"Customized asset '{file.Path}' cannot be retired or made exact-managed; reconcile it first.");
             }
@@ -215,6 +228,14 @@ internal static class RepositoryReconciliation
             changes, retiredFiles)
         { Inputs = inputs };
     }
+
+    private static bool IsPreviousGlobalConfigScaffold(RepositoryState state,
+        IReadOnlyDictionary<string, OwnedFile> owned, string path, string destination) =>
+        path == ".globalconfig" &&
+        state.Manifest is { } manifest &&
+        manifest.BundleVersion != RepositoryBundle.Version &&
+        owned.ContainsKey(".editorconfig") &&
+        BundleCatalog.Hash(CustomizationRules.ReadText(destination)) == PreviousGlobalConfigHash;
 
     internal static IReadOnlyList<RepositoryChange> PlanScaffolds(string root)
     {

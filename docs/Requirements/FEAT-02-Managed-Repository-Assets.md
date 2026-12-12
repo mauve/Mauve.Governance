@@ -96,9 +96,11 @@ manifest-owned and survives updates.
 The catalog MUST explicitly mark each asset as exact-managed, merge-customizable,
 merge-customizable with a declared companion, or create-once scaffold.
 Consumers MAY directly edit customizable targets without registration or
-record commands. `.editorconfig` and `style-guide.md` MUST support inline edits.
-`.globalconfig` MUST be scaffolded when missing and MUST remain consumer-owned.
-It MUST NOT be described as overriding matching EditorConfig settings.
+record commands. `style-guide.md` MUST support inline edits. `.editorconfig`
+MUST be a consumer-owned scaffold, created when missing and preserved by
+updates. `.globalconfig` MUST be exact-managed and contain the required
+Governance analyzer severity baseline. Matching `.editorconfig` settings take
+precedence, but MUST NOT lower required Governance diagnostic severities.
 
 The manifest MUST retain an authenticated, bounded UTF-8 upstream base for
 each customizable target. Updates MUST merge that base, current consumer text
@@ -126,8 +128,9 @@ changes rather than write directly to the default branch.
 **Acceptance:** customization tests cover local edits, non-overlapping and
 conflicting upstream changes, legacy migration, tampered/missing bases, unsafe
 paths, stale resolutions, no partial writes on conflict, changed planning
-inputs, rollback, companion preservation and known invariant failures.
-Packaged consumers exercise editable targets and no-op follow-up updates.
+inputs, rollback, scaffold preservation, exact-managed analyzer settings and
+known invariant failures. Packaged consumers exercise `.editorconfig` edits,
+managed `.globalconfig` and no-op follow-up updates.
 
 **Security:** customization MUST NOT permit editing exact-managed policy,
 workflow, agent or executable assets or weakening mandatory Governance rules.

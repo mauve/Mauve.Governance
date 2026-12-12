@@ -1,0 +1,83 @@
+{
+  "SchemaVersion": 3,
+  "BundleVersion": "0.31.0",
+  "ToolVersion": "0.20.0",
+  "Profiles": [
+    "core",
+    "core-requirements"
+  ],
+  "FileCount": 17,
+  "Files": [
+    {
+      "Path": ".config/dotnet-tools.json",
+      "Sha256": "CFC11553A684EA43BE4C193C435420778B5750BA3B4A504F1DEFBAE1A4F7D637"
+    },
+    {
+      "Path": ".github/agents/governance-evidence.agent.md",
+      "Sha256": "B8525ACAB51D82C8B9CB1854BC81DD9BE030B4CD30679B34B146C81A9FA1D022"
+    },
+    {
+      "Path": ".github/agents/governance-feature-author.agent.md",
+      "Sha256": "C41E282C18A0D1020E36EE24912812DA0070DD7EAC3FA429DD4644374DEF588B"
+    },
+    {
+      "Path": ".github/agents/governance-maintainer.agent.md",
+      "Sha256": "72C776C37FD6B3967EAEABE8EF666D0399D2A5E9C6526A22C1DE42D0FD343982"
+    },
+    {
+      "Path": ".github/agents/governance-update-resolver.agent.md",
+      "Sha256": "BA5AF5881037F0CFB3F36FA440A76458ACB23DDE9144DBD97EE08BBD0658526F"
+    },
+    {
+      "Path": ".github/instructions/governance-feature-documents.instructions.md",
+      "Sha256": "7F233AE98DC549FC09732CA8BB97BA70FFFC74D891411045DF43760A185066D8"
+    },
+    {
+      "Path": ".github/skills/governance-analyzer-remediation/SKILL.md",
+      "Sha256": "117B1977C301DC236CECCBC40207BF25B7ED790056CAB5186F09DF78AB71F1AB"
+    },
+    {
+      "Path": ".github/skills/governance-bootstrap/SKILL.md",
+      "Sha256": "34AE3636084F19ACBE27A6F799C1ECF6C939B0362896A7ABF7F09D1930C1B0C5"
+    },
+    {
+      "Path": ".github/skills/governance-test-evidence/SKILL.md",
+      "Sha256": "AF0CC0127E4370F0FB85C2B3AE144FACAE3F98FC801A2D2E0E105EC6FE6F863B"
+    },
+    {
+      "Path": ".github/workflows/governance-policy.yml",
+      "Sha256": "6EF83E80901285855EC44D84F8E0B939786124D01BF01485DABF2D31D9DF8E06"
+    },
+    {
+      "Path": ".github/workflows/governance-update.yml",
+      "Sha256": "704827BD0D6D500823F4CA4DEEC52812FE85AAE835CCA3C252A1E44DF5ACFFA9"
+    },
+    {
+      "Path": ".globalconfig",
+      "Sha256": "03E7F8C68A80F35F0E2DBC6974498A6BE976C6C7617BB58D1A30D3FEC7BF4E1A"
+    },
+    {
+      "Path": "AGENTS.md",
+      "Sha256": "DF14D6E6CCF33F081EC43BD3419C499494D40CA9272BD8F2BC6D63845E1ED734"
+    },
+    {
+      "Path": "docs/Policies/README.md",
+      "Sha256": "BC4590522F9FF2133AFBB617CF687F92D5DA28A1395FC5907BF23CC21A07BEEC"
+    },
+    {
+      "Path": "docs/governance.md",
+      "Sha256": "97AD845AB94922329D2D53065CD24AF0275822C8E50FFE540E392C98C55F321E"
+    },
+    {
+      "Path": "governance.md",
+      "Sha256": "F8573839417E2A52C44DE281F42E8465DE211F02DDC5F593412426B4869FADF2"
+    },
+    {
+      "Path": "style-guide.md",
+      "Sha256": "806757CA06D4748D9A624B20E2297F96C75A562715019421C21A3D5158147EEB"
+    }
+  ],
+  "MergePaths": [
+    "style-guide.md"
+  ]
+}

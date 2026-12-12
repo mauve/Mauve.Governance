@@ -1,14 +1,9 @@
+# This file is a starting point for your repository's editor settings.
+# You own this file, so edit it to match your team's style. Governance updates
+# leave your changes in place; keep the settings useful as your project grows.
 root = true
 
 [*]
 charset = utf-8
 end_of_line = lf
 insert_final_newline = true
-
-[*.cs]
-dotnet_diagnostic.MGTEST001.severity = error
-dotnet_diagnostic.MGTEST002.severity = error
-dotnet_diagnostic.MGTEST003.severity = error
-dotnet_diagnostic.MGTEST004.severity = error
-dotnet_diagnostic.MGLOG001.severity = error
-dotnet_diagnostic.MGLOG002.severity = error

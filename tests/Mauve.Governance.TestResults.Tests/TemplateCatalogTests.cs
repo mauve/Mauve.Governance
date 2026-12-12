@@ -15,6 +15,8 @@ public sealed class TemplateCatalogTests
     [Theory]
     [InlineData("0.30.0", "core", true)]
     [InlineData("0.30.0", "core-requirements", true)]
+    [InlineData("0.30.1", "core", true)]
+    [InlineData("0.30.1", "core-requirements", true)]
     [InlineData("0.29.0", "core", true)]
     [InlineData("0.29.0", "core-requirements", true)]
     [InlineData("0.22.0", "core", true)]

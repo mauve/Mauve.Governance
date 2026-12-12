@@ -58,13 +58,13 @@ submit it through your normal pull-request process. This local command does
 not open a pull request. The hosted updater is opt-in and its hosted behavior
 must be verified separately.
 
-Edit `.editorconfig` and `style-guide.md` inline after enrollment. Their
-manifest entries have `BasePath`; never edit those snapshots. Updates merge
-consumer edits with upstream changes and stop before writing if a conflict
-exists. See [conflict options](cli.md) and the `governance-update-resolver` agent.
-Exact-managed policies and workflows still reject drift during validation.
-Use `.globalconfig` for additive analyzer settings; matching `.editorconfig`
-settings take precedence. Neither inline edits nor companions may weaken
+Edit `.editorconfig` directly after enrollment; it is a consumer-owned
+scaffold and updates preserve it. Edit `style-guide.md` inline; its manifest
+entry has `BasePath`, and updates merge consumer changes with upstream text.
+Never edit base snapshots. See [conflict options](cli.md) and the
+`governance-update-resolver` agent. `.globalconfig` is exact-managed and
+contains the required analyzer baseline. Matching `.editorconfig` settings
+take precedence, but neither file nor nested configuration may weaken
 required Governance diagnostic severities or policy.
 Modified legacy targets with no recoverable authentic base require manual
 reconciliation before migration; the Tool does not fabricate old text.

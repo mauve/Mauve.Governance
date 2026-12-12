@@ -4,15 +4,19 @@
 framework adapters together. The current Tool/package-set version is `0.20.0`;
 the Templates library overrides that default through its own
 `GovernanceTemplatesVersion`, currently
-`0.30.1`. The release tag follows the Tool version; the Templates package may
+`0.32.0`. The release tag follows the Tool version; the Templates package may
 use a different version. The latest published Tool/package-set version is
-`0.18.0`, with Templates `0.20.0`; Governance 0.20.0 and Templates 0.30.1 are
+`0.18.0`, with Templates `0.20.0`; Governance 0.20.0 and Templates 0.32.0 are
 the versions prepared by this checkout. Mauve.Cli 1.1.0 is available on NuGet.org;
 the committed locks identify the published package hashes. Version 0.18.0 and
 its Templates 0.20.0 package are available on public GitHub Packages and
 NuGet.org. The release workflow is opt-in and requires the configured release
 variable, protected environment, feed identity and staging permissions before
 it can run.
+
+Do not bump `GovernanceTemplatesVersion` for ordinary template changes. Change
+the template version only when preparing a release; keep related package
+metadata and bundle history aligned as part of that release.
 
 ## Local package consumer check
 

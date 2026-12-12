@@ -14,11 +14,12 @@ require that directory to exist.
 
 Files listed in `.mauve-governance/manifest.json` are managed. Review
 Governance update proposals. Entries with `BasePath` are customizable:
-edit `.editorconfig` and `style-guide.md` inline; updates merge local and
-upstream changes. Never edit base snapshots or manifest hashes. Other managed
-files remain exact copies; keep local additions outside those paths.
-The repository-owned `.globalconfig` is for additive analyzer settings, not
-overriding matching `.editorconfig` settings or weakening required diagnostics.
+edit `style-guide.md` inline; updates merge local and upstream changes.
+`.editorconfig` is a consumer-owned scaffold and can be edited directly.
+`.globalconfig` is an exact-managed Governance analyzer baseline. Never edit
+base snapshots or manifest hashes; keep local additions outside managed paths.
+Required Governance diagnostic severities must not be lowered in
+`.editorconfig` or nested configuration files.
 Do not treat planned
 requirements, skipped tests, or source-only traceability as passing test-run
 evidence. A documented rule is not an enforced check until its validator

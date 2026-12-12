@@ -84,8 +84,7 @@ public sealed class ReleaseUpdaterTests
         Assert.Equal("consumer-owned", File.ReadAllText(Path.Combine(fixture.Root, "consumer.txt")));
         Assert.DoesNotContain(Directory.GetDirectories(Path.Combine(fixture.Root, ".mauve-governance")),
             path => Path.GetFileName(path).StartsWith(".release-update-", StringComparison.Ordinal));
-        Assert.Contains(fixture.Calls, call => call.EndsWith(
-            " add -A -- .mauve-governance/customizations/.editorconfig.base", StringComparison.Ordinal));
+        Assert.Contains(fixture.Calls, call => call.EndsWith(" add -A -- .globalconfig", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -189,8 +188,7 @@ public sealed class ReleaseUpdaterTests
             OwnershipManifestStore.ManifestPath)).SchemaVersion);
         Assert.DoesNotContain(fixture.Calls, call => !call.StartsWith("git ", StringComparison.Ordinal));
         Assert.Contains(fixture.Calls, call => call.EndsWith(" add -A -- .globalconfig", StringComparison.Ordinal));
-        Assert.Contains(fixture.Calls, call => call.EndsWith(
-            " add -A -- .mauve-governance/customizations/.editorconfig.base", StringComparison.Ordinal));
+        Assert.Contains(fixture.Calls, call => call.EndsWith(" add -A -- .editorconfig", StringComparison.Ordinal));
         Assert.Equal($"version={RepositoryBundle.ToolVersion}\nchanged=true\n", File.ReadAllText(fixture.Output));
     }
 
@@ -245,6 +243,7 @@ public sealed class ReleaseUpdaterTests
                 File.Copy(Path.Combine(fixtures, "manifest-0.9.0.json"),
                     Path.Combine(Root, ".mauve-governance/manifest.json"), overwrite: true);
                 File.Delete(Path.Combine(Root, ".editorconfig"));
+                File.Delete(Path.Combine(Root, ".globalconfig"));
                 File.Delete(Path.Combine(Root, "AGENTS.md"));
                 File.Delete(Path.Combine(Root, "style-guide.md"));
                 File.Delete(Path.Combine(Root, "governance.md"));
@@ -324,14 +323,14 @@ public sealed class ReleaseUpdaterTests
                 File.WriteAllText(Path.Combine(Root, ".mauve-governance/manifest.json"),
                     JsonSerializer.Serialize(new
                     {
-                        SchemaVersion = 2,
+                        SchemaVersion = 3,
                         BundleVersion = RepositoryBundle.Version,
                         ToolVersion = ReleaseVersion,
                         Profile = "core",
                         Files = new[]
                         {
                             new OwnedFile("docs/governance/new.md", new string('A', 64)),
-                            new OwnedFile(".editorconfig", new string('A', 64), CustomizationRules.BasePath(".editorconfig"))
+                            new OwnedFile(".globalconfig", new string('A', 64))
                         }
                     }));
                 SetInstalledVersion(ReleaseVersion);

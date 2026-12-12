@@ -119,8 +119,13 @@ dotnet_diagnostic.MGLOG001.severity = error
 dotnet_diagnostic.MGLOG002.severity = error
 EOF
 printf '\n[*.json]\nindent_size = 2\n' >> "$legacy/.editorconfig"
-printf 'is_global = true\n# Existing consumer configuration\n' > "$legacy/.globalconfig"
-legacy_before="$(sha256sum "$legacy/.editorconfig" "$legacy/.globalconfig")"
+cat > "$legacy/.globalconfig" <<'EOF'
+# Repository-owned analyzer additions. Governance updates preserve this file.
+# Root and nested .editorconfig settings take precedence over global settings.
+# Do not lower required MGTEST or MGLOG diagnostic severities.
+is_global = true
+EOF
+legacy_before="$(sha256sum "$legacy/.editorconfig")"
 mkdir -p "$legacy/.config" "$work/bin"
 printf '{"version":1,"isRoot":true,"tools":{"mauve.governance.tool":{"version":"0.19.0","commands":["governance"]}}}\n' \
     > "$legacy/.config/dotnet-tools.json"
@@ -168,11 +173,11 @@ test ! -e "$work/rejected-output"
 )
 grep -qx changed=true "$work/bootstrap-output"
 git -C "$legacy" diff --cached --name-only > "$work/staged"
-grep -qx '.mauve-governance/customizations/.editorconfig.base' "$work/staged"
 grep -qx '.mauve-governance/customizations/style-guide.md.base' "$work/staged"
 grep -qx '.github/workflows/governance-update.yml' "$work/staged"
-if grep -qx '.globalconfig' "$work/staged"; then
-    echo 'Existing consumer companion was staged.' >&2
+grep -qx '.globalconfig' "$work/staged"
+if grep -qx '.mauve-governance/customizations/.editorconfig.base' "$work/staged"; then
+    echo 'Consumer-owned .editorconfig was given a managed base.' >&2
     exit 1
 fi
 git -C "$legacy" -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm 'Schema-3 migration'
@@ -180,11 +185,13 @@ GITHUB_OUTPUT="$work/noop-output" "$tool" repo upgrade "$legacy" --from-running-
 grep -qx changed=false "$work/noop-output"
 "$tool" repo validate "$legacy"
 "$tool" repo update "$legacy" --check
-test "$legacy_before" = "$(sha256sum "$legacy/.editorconfig" "$legacy/.globalconfig")"
+test "$legacy_before" = "$(sha256sum "$legacy/.editorconfig")"
 jq -e --arg version "$templates_version" \
-    '.SchemaVersion == 3 and .BundleVersion == $version and any(.Files[]; .Path == ".editorconfig" and .BasePath != null)' \
+    '.SchemaVersion == 3 and .BundleVersion == $version and
+     (any(.Files[]; .Path == ".globalconfig" and .BasePath == null)) and
+     (all(.Files[]; .Path != ".editorconfig"))' \
     "$legacy/.mauve-governance/manifest.json" >/dev/null
-echo 'Verified actual workflow bootstrap and packaged schema-2 migration, owned/base staging and consumer preservation.'
+echo 'Verified actual workflow bootstrap and packaged schema-2 migration, managed analyzer baseline and consumer .editorconfig preservation.'
 
 seed_consumer() {
     local profile="$1"
@@ -375,7 +382,6 @@ EOF
     printf '| dotnet11 | Custom runtime target | SDK |\n' >> "$consumer/docs/validation-targets.md"
     printf '\n# Consumer formatting addition\n[*.json]\nindent_size = 2\n' >> "$consumer/.editorconfig"
     printf '\n## Consumer style\n\nUse domain names consistently.\n' >> "$consumer/style-guide.md"
-    printf '\n# Consumer analyzer additions\n' >> "$consumer/.globalconfig"
     "$tool" repo validate "$consumer"
     before="$(find "$consumer/docs/Requirements" -type f -print0 |
         sort -z | xargs -0 sha256sum; sha256sum "$consumer/docs/validation-gaps.md" "$consumer/docs/validation-targets.md" "$consumer/.editorconfig" "$consumer/style-guide.md" "$consumer/.globalconfig")"
@@ -396,6 +402,7 @@ done
 negative="$work/negative"
 mkdir -p "$negative/src"
 cp "$work/core-net10.0/.editorconfig" "$negative/.editorconfig"
+cp "$work/core-net10.0/.globalconfig" "$negative/.globalconfig"
 cat > "$negative/Negative.Tests.csproj" <<EOF
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>

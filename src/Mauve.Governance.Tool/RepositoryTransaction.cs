@@ -10,7 +10,7 @@ internal static class RepositoryTransaction
         var expected = plan.Inputs.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         foreach (var scaffold in scaffolds)
         {
-            expected.Add(scaffold.Path, null);
+            expected.TryAdd(scaffold.Path, null);
         }
         foreach (var (path, content) in expected)
         {

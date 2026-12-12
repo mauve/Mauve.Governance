@@ -37,10 +37,9 @@ public sealed class CustomizationTests
     [InlineData("core-requirements")]
     [Trait("Feature", "FEAT-02")]
     [Trait("Requirement", "FEAT-02-004")]
-    public void Inline_edits_are_immediately_valid_and_companions_are_preserved(string profile)
+    public void Scaffold_edits_are_immediately_valid_and_managed_assets_are_preserved(string profile)
     {
         using var repo = new CustomizationRepository();
-        File.WriteAllText(repo.File(".globalconfig"), "is_global = true\n# existing\n");
         repo.Init(profile);
         File.AppendAllText(repo.File(".editorconfig"), "\n[*.json]\nindent_size = 2\n");
         File.AppendAllText(repo.File("style-guide.md"), "\n## Local style\n\nUse domain names.\n");
@@ -50,10 +49,101 @@ public sealed class CustomizationTests
         Assert.Equal(0, RepositoryUpdater.Run(repo.Root, new()));
         Assert.Equal(before, repo.Snapshot());
         var manifest = OwnershipManifestStore.Load(repo.File(OwnershipManifestStore.ManifestPath));
-        Assert.DoesNotContain(manifest.Files, entry => entry.Path == ".globalconfig");
-        Assert.Equal("is_global = true\n# existing\n", File.ReadAllText(repo.File(".globalconfig")));
+        Assert.DoesNotContain(manifest.Files, entry => entry.Path == ".editorconfig");
+        Assert.Contains(manifest.Files, entry => entry.Path == ".globalconfig");
+        Assert.Equal(RepositoryBundle.ManagedTemplates[".globalconfig"],
+            File.ReadAllText(repo.File(".globalconfig")));
         File.AppendAllText(repo.File("docs/governance.md"), "\nlocal\n");
         Assert.Throws<InvalidDataException>(() => RepositoryValidator.Run(repo.Root));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-004")]
+    public void Editorconfig_edits_survive_updates_while_globalconfig_remains_managed()
+    {
+        using var repo = new CustomizationRepository();
+        repo.Init();
+        var editorConfig = repo.File(".editorconfig");
+        File.AppendAllText(editorConfig, "\n[*.json]\nindent_size = 2\n");
+        var consumerEditorConfig = File.ReadAllText(editorConfig);
+
+        Assert.Equal(0, RepositoryValidator.Run(repo.Root));
+        Assert.Equal(0, RepositoryUpdater.Run(repo.Root, new()));
+        Assert.Equal(consumerEditorConfig, File.ReadAllText(editorConfig));
+
+        var globalConfig = repo.File(".globalconfig");
+        File.AppendAllText(globalConfig, "\n# consumer change\n");
+        Assert.Throws<InvalidDataException>(() => RepositoryValidator.Run(repo.Root));
+        Assert.Equal(0, RepositoryUpdater.Run(repo.Root, new()));
+        Assert.Equal(RepositoryBundle.ManagedTemplates[".globalconfig"], File.ReadAllText(globalConfig));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-004")]
+    public void Previous_editorconfig_customization_becomes_a_consumer_scaffold()
+    {
+        using var repo = new CustomizationRepository();
+        var previous = BundleCatalog.History.Single(bundle => bundle.Version == "0.30.0");
+        var oldEditorConfig = """
+            root = true
+
+            [*]
+            charset = utf-8
+            end_of_line = lf
+            insert_final_newline = true
+
+            [*.cs]
+            dotnet_diagnostic.MGTEST001.severity = error
+            dotnet_diagnostic.MGTEST002.severity = error
+            dotnet_diagnostic.MGTEST003.severity = error
+            dotnet_diagnostic.MGTEST004.severity = error
+            dotnet_diagnostic.MGLOG001.severity = error
+            dotnet_diagnostic.MGLOG002.severity = error
+            """;
+        const string oldGlobalConfig = """
+            # Repository-owned analyzer additions. Governance updates preserve this file.
+            # Root and nested .editorconfig settings take precedence over global settings.
+            # Do not lower required MGTEST or MGLOG diagnostic severities.
+            is_global = true
+            """;
+        Assert.Equal("4112720DF5DD909B4311A2369BA343791CCFF0EF94A7CAE4D1B44171E3A1447F",
+            BundleCatalog.Hash(oldGlobalConfig + "\n"));
+        var oldStyleGuide = RepositoryBundle.AllTemplates["style-guide.md"].Replace(
+            "The root `.editorconfig` controls formatting and IDE-specific settings; the\n" +
+            "managed `.globalconfig` supplies required Governance analyzer severities.\n" +
+            "The [installed policy]",
+            "The root `.editorconfig` owns formatting and diagnostic severities; the\n" +
+            "[installed policy]",
+            StringComparison.Ordinal);
+        Assert.Equal(previous.Hashes["style-guide.md"], BundleCatalog.Hash(oldStyleGuide));
+        var files = previous.Hashes.Select(pair => new OwnedFile(pair.Key, pair.Value,
+            previous.MergePaths.Contains(pair.Key, StringComparer.Ordinal)
+                ? CustomizationRules.BasePath(pair.Key) : null)).ToArray();
+        var manifestPath = repo.File(OwnershipManifestStore.ManifestPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(manifestPath)!);
+        File.WriteAllText(manifestPath, OwnershipManifestStore.Serialize(new(previous.SchemaVersion,
+            previous.Version, files, "core", previous.ToolVersion)));
+        File.WriteAllText(repo.File(".editorconfig"), oldEditorConfig + "\n# VS Code setting\n");
+        File.WriteAllText(repo.File(".globalconfig"), oldGlobalConfig + "\n");
+        File.WriteAllText(repo.File("style-guide.md"), oldStyleGuide);
+        var editorBase = repo.File(CustomizationRules.BasePath(".editorconfig"));
+        var styleBase = repo.File(CustomizationRules.BasePath("style-guide.md"));
+        Directory.CreateDirectory(Path.GetDirectoryName(editorBase)!);
+        File.WriteAllText(editorBase, oldEditorConfig + "\n");
+        File.WriteAllText(styleBase, oldStyleGuide);
+        var consumerEditorConfig = File.ReadAllText(repo.File(".editorconfig"));
+
+        Assert.Equal(0, RepositoryUpdater.Run(repo.Root, new()));
+        var updated = OwnershipManifestStore.Load(manifestPath);
+        Assert.DoesNotContain(updated.Files, file => file.Path == ".editorconfig");
+        Assert.Contains(updated.Files, file => file.Path == ".globalconfig");
+        Assert.Equal(consumerEditorConfig, File.ReadAllText(repo.File(".editorconfig")));
+        Assert.Equal(RepositoryBundle.ManagedTemplates[".globalconfig"],
+            File.ReadAllText(repo.File(".globalconfig")));
+        Assert.False(File.Exists(repo.File(CustomizationRules.BasePath(".editorconfig"))));
+        Assert.Equal(0, RepositoryValidator.Run(repo.Root));
     }
 
     [Theory]
@@ -129,11 +219,6 @@ public sealed class CustomizationTests
     }
 
     [Theory]
-    [InlineData(".editorconfig", "root = true", "root = false")]
-    [InlineData(".editorconfig", "root = true", "")]
-    [InlineData(".editorconfig", "[*.cs]", "[*.vb]")]
-    [InlineData(".editorconfig", "[*.cs]", "[*.CS]")]
-    [InlineData(".editorconfig", "dotnet_diagnostic.MGTEST001.severity = error", "")]
     [InlineData("style-guide.md", "owns governance obligations", "does not own anything")]
     [Trait("Feature", "FEAT-02")]
     [Trait("Requirement", "FEAT-02-004")]
@@ -153,8 +238,8 @@ public sealed class CustomizationTests
         using var repo = new CustomizationRepository();
         repo.Init();
         var path = repo.File(".editorconfig");
-        File.WriteAllText(path, File.ReadAllText(path).Replace("root", "ROOT", StringComparison.Ordinal)
-            .Replace("dotnet_diagnostic", "DOTNET_DIAGNOSTIC", StringComparison.Ordinal));
+        File.WriteAllText(path,
+            "ROOT = true\n[*.cs]\nDOTNET_DIAGNOSTIC.MGTEST001.SEVERITY = ERROR\n");
         Assert.Equal(0, RepositoryValidator.Run(repo.Root));
         Assert.Equal(0, RepositoryUpdater.Run(repo.Root, new(Check: true)));
     }
@@ -308,35 +393,6 @@ public sealed class CustomizationTests
     [Fact]
     [Trait("Feature", "FEAT-02")]
     [Trait("Requirement", "FEAT-02-004")]
-    public void Multiple_conflicts_are_reported_together_without_partial_writes()
-    {
-        using var repo = new CustomizationRepository();
-        using var output = new CustomizationRepository();
-        repo.Init();
-        var editor = RepositoryBundle.ManagedTemplates[".editorconfig"];
-        var editorBase = editor.Replace("charset = utf-8", "charset = latin1", StringComparison.Ordinal);
-        var state = repo.PreviousBase(".editorconfig", editorBase,
-            editorBase.Replace("charset = latin1", "charset = ascii", StringComparison.Ordinal));
-        var style = RepositoryBundle.ManagedTemplates["style-guide.md"];
-        var styleBase = style.Replace("Prefer direct, literal code", "Prefer clear code", StringComparison.Ordinal);
-        state = repo.PreviousBase("style-guide.md", styleBase,
-            styleBase.Replace("Prefer clear code", "Prefer consumer code", StringComparison.Ordinal), state);
-        var before = repo.Snapshot();
-        Assert.Throws<InvalidDataException>(() => RepositoryReconciliation.Plan(state, "core",
-            conflictOutput: repo.File("inside")));
-        Assert.False(Directory.Exists(repo.File("inside")));
-        var export = Path.Combine(output.Root, "conflicts");
-        var error = Assert.Throws<InvalidDataException>(() => RepositoryReconciliation.Plan(state, "core",
-            conflictOutput: export));
-        Assert.Contains(".editorconfig", error.Message);
-        Assert.Contains("style-guide.md", error.Message);
-        Assert.Equal(2, Directory.GetDirectories(export).Length);
-        Assert.Equal(before, repo.Snapshot());
-    }
-
-    [Fact]
-    [Trait("Feature", "FEAT-02")]
-    [Trait("Requirement", "FEAT-02-004")]
     public void Legacy_migration_preserves_recoverable_edits_but_never_guesses_old_text()
     {
         using var repo = new CustomizationRepository();
@@ -345,7 +401,7 @@ public sealed class CustomizationTests
         Directory.CreateDirectory(Path.GetDirectoryName(manifestPath)!);
         File.WriteAllText(manifestPath, OwnershipManifestStore.Serialize(new(previous.SchemaVersion, previous.Version,
             previous.Hashes.Select(pair => new OwnedFile(pair.Key, pair.Value)).ToArray(), "core", previous.ToolVersion)));
-        File.WriteAllText(repo.File(".editorconfig"), RepositoryBundle.ManagedTemplates[".editorconfig"] + "\n# Local\n");
+        File.WriteAllText(repo.File(".editorconfig"), RepositoryBundle.AllTemplates[".editorconfig"] + "\n# Local\n");
         File.WriteAllText(repo.File("style-guide.md"), "modified old style");
         var before = repo.Snapshot();
         Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(repo.Root, new()));

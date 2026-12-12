@@ -461,7 +461,7 @@ public sealed class RepositorySetupTests
         var templateRoot = System.IO.Path.GetFullPath(System.IO.Path.Combine(
             AppContext.BaseDirectory, "../../../../../src/Mauve.Governance.Templates/templates"));
 
-        foreach (var path in new[] { ".editorconfig", "AGENTS.md", "style-guide.md",
+        foreach (var path in new[] { ".globalconfig", "AGENTS.md", "style-guide.md",
                      "docs/governance.md", "docs/Policies/README.md" })
         {
             var source = File.ReadAllBytes(System.IO.Path.Combine(templateRoot, path));
@@ -471,10 +471,13 @@ public sealed class RepositorySetupTests
         }
 
         var editorconfig = File.ReadAllText(System.IO.Path.Combine(directory.Path, ".editorconfig"));
+        Assert.Equal(File.ReadAllText(System.IO.Path.Combine(templateRoot, ".editorconfig")), editorconfig);
+        Assert.DoesNotContain(".editorconfig", owned.Keys);
+        var globalconfig = File.ReadAllText(System.IO.Path.Combine(directory.Path, ".globalconfig"));
         foreach (var diagnostic in new[] { "MGTEST001", "MGTEST002", "MGTEST003", "MGTEST004",
                      "MGLOG001", "MGLOG002" })
         {
-            Assert.Contains($"dotnet_diagnostic.{diagnostic}.severity = error", editorconfig);
+            Assert.Contains($"dotnet_diagnostic.{diagnostic}.severity = error", globalconfig);
         }
 
         var agents = File.ReadAllText(System.IO.Path.Combine(directory.Path, "AGENTS.md"));
@@ -514,7 +517,7 @@ public sealed class RepositorySetupTests
     }
 
     [Theory]
-    [InlineData(".editorconfig")]
+    [InlineData(".globalconfig")]
     [InlineData("AGENTS.md")]
     [InlineData("style-guide.md")]
     [InlineData("docs/governance.md")]
@@ -541,10 +544,13 @@ public sealed class RepositorySetupTests
         var requirements = System.IO.Path.Combine(directory.Path, "docs/Requirements");
         Directory.CreateDirectory(requirements);
         File.WriteAllText(System.IO.Path.Combine(requirements, "README.md"), "Local lifecycle");
+        var editorConfig = System.IO.Path.Combine(directory.Path, ".editorconfig");
+        File.WriteAllText(editorConfig, "root = true\n# local configuration\n");
         var ledger = System.IO.Path.Combine(directory.Path, "docs/validation-gaps.md");
         File.WriteAllText(ledger, "Existing requirement evidence");
 
         Assert.Equal(0, Init(directory));
+        Assert.Equal("root = true\n# local configuration\n", File.ReadAllText(editorConfig));
         Assert.Equal("Local lifecycle", File.ReadAllText(
             System.IO.Path.Combine(requirements, "README.md")));
         Assert.Equal("Existing requirement evidence", File.ReadAllText(ledger));
@@ -690,7 +696,7 @@ public sealed class RepositorySetupTests
 
     [Theory]
     [InlineData(".config/dotnet-tools.json")]
-    [InlineData(".editorconfig")]
+    [InlineData(".globalconfig")]
     [InlineData("AGENTS.md")]
     [InlineData("style-guide.md")]
     [Trait("Feature", "FEAT-02")]
@@ -1063,6 +1069,7 @@ public sealed class RepositorySetupTests
                 File.Delete(System.IO.Path.Combine(Path, target));
                 File.Delete(System.IO.Path.Combine(Path, CustomizationRules.BasePath(target)));
             }
+            File.Delete(System.IO.Path.Combine(Path, ".globalconfig"));
             File.Delete(System.IO.Path.Combine(Path, ".github/agents/governance-update-resolver.agent.md"));
         }
 
