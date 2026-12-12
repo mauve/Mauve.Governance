@@ -8,9 +8,12 @@ applyTo: "docs/Requirements/FEAT-*.md,docs/Requirements/Planned/FEAT-*.md"
 > [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md);
 > keep repository-specific guidance outside managed paths.
 
-Review additions, modifications, removals and promotions against the PR diff
-and repository context:
+Review the PR diff and repository context:
 
+- Follow the canonical policy's
+  [requirement language](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md#requirement-language),
+  [feature and traceability rules](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md#mg-pol-003---test-metadata-and-traceability),
+  and [observed evidence rules](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md#mg-pol-004---observed-test-evidence).
 - Follow [governance.md](../../governance.md), the
   [feature lifecycle](../../docs/Requirements/README.md), applicable
   `docs/Policies/POL-*.md` extensions and ADRs. Flag weakened policy or

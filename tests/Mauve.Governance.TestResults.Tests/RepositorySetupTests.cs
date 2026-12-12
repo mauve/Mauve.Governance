@@ -278,7 +278,8 @@ public sealed class RepositorySetupTests
             "never silently reuse requirement IDs", "skipped tests", "source annotations",
             "not proof of failure or success", "concrete, actionable findings",
             "file/line", "not an enforced", "BCP 14", "lowercase requirement words",
-            "consistent defined technical terms"
+            "consistent defined technical terms", "#requirement-language",
+            "#mg-pol-003---test-metadata-and-traceability", "#mg-pol-004---observed-test-evidence"
         })
         {
             Assert.Contains(subject, text);
@@ -369,7 +370,8 @@ public sealed class RepositorySetupTests
         {
             "stable IDs", "owner", "scope", "rationale", "applicable paths", "environments",
             "weakening", "BCP 14", "lowercase requirement words", "technical terms",
-            "required gates", "planned", "evidence", "migration", "not an enforced gate"
+            "required gates", "planned", "evidence", "migration", "not an enforced gate",
+            "#requirement-language", "#mg-pol-001---ownership-and-profiles"
         })
         {
             Assert.Contains(subject, text);

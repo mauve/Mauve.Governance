@@ -8,6 +8,10 @@ Apply these repository-specific checks to every pull request.
 
 ## Changelog
 
+The root [changelog](../../CHANGELOG.md) and
+[release procedure](../../docs/contributing/release-process.md) own these
+repository-specific checks.
+
 - For ordinary pull requests, require an entry in the root `CHANGELOG.md`
   under `## [Unreleased]`. The entry should describe the change clearly and
   accurately, including maintenance or documentation changes when they are
@@ -31,6 +35,9 @@ Apply these repository-specific checks to every pull request.
 
 ## Template source and installed copies
 
+Follow the canonical policy's
+[managed assets rule](../../src/Mauve.Governance.Templates/templates/docs/governance.md#mg-pol-005---managed-assets-and-updates).
+
 When a pull request adds, changes, or removes a consumer-distributed
 Governance asset:
 
@@ -48,7 +55,9 @@ Governance asset:
   changes that have no corresponding source change or documented reason.
 - When feature or `docs/Policies/POL-*.md` extension requirements change,
   review simple-English wording and BCP 14 keyword strength against the
-  canonical policy. Check that the distributed path-scoped feature and
+  canonical policy's
+  [requirement language](../../src/Mauve.Governance.Templates/templates/docs/governance.md#requirement-language).
+  Check that the distributed path-scoped feature and
   extension review instructions cover their respective document paths.
 
 These instructions guide review; they are not an automated gate or proof that

@@ -20,11 +20,11 @@
     },
     {
       "Path": ".github/instructions/governance-feature-documents.instructions.md",
-      "Sha256": "1351E441B57911264C4FF54CF1EF91E91B7AC217ED4CBC13963A5026EDCA43F4"
+      "Sha256": "5945E9EF96049721DCE098287D2A37BB5CDC61A1D2C6A5779FEDB8EBB4722DE6"
     },
     {
       "Path": ".github/instructions/governance-policy-extensions.instructions.md",
-      "Sha256": "CE50DDB334D37D2751B446ABEEB6E54B51EFE54402950D4FA5D02C8855588C40"
+      "Sha256": "1B7F70A9FA3A8CDD3484C17766140CC8BB87F842E287FF76B972129191248BCD"
     },
     {
       "Path": ".github/skills/governance-analyzer-remediation/SKILL.md",

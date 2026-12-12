@@ -12,6 +12,9 @@ Review additions, changes and removals against
 [governance.md](../../governance.md), the
 [extension guide](../../docs/Policies/README.md), related features and ADRs:
 
+- Follow the canonical policy's
+  [requirement language](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md#requirement-language)
+  and [ownership and extension rules](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md#mg-pol-001---ownership-and-profiles).
 - Check stable IDs, owner, scope, rationale, explicit behavior, applicable paths
   and environments. Check cited policy IDs, local values and evidence links.
 - Flag conflicts with or weakening of mandatory framework policy, duplicate

@@ -174,6 +174,58 @@ public sealed class TemplateCatalogTests
         Assert.Equal(0, RepositoryValidator.Run(repository.Path));
     }
 
+    [Theory]
+    [InlineData("manifest-0.31.3-framework-pre-pr.json", true)]
+    [InlineData("manifest-0.31.3-example-pre-pr.json", false)]
+    [Trait("Feature", "FEAT-09")]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-09-004")]
+    [Trait("Requirement", "FEAT-02-001")]
+    public void Pre_pr_enrollments_preview_and_migrate_without_adopting_unmanaged_review(
+        string fixtureName, bool sourceTool)
+    {
+        using var repository = new RepositoryDirectory();
+        Assert.Equal(0, RepositoryInitializer.Run(repository.Path, new("core", RepositoryBundle.Version)));
+        var fixture = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../tests/fixtures", fixtureName));
+        var manifestPath = Path.Combine(repository.Path, OwnershipManifestStore.ManifestPath);
+        File.Copy(fixture, manifestPath, overwrite: true);
+        var oldManifest = OwnershipManifestStore.Load(manifestPath);
+        RepositoryBundle.ValidateOwnership(oldManifest);
+        if (sourceTool)
+        {
+            File.Delete(Path.Combine(repository.Path, RepositoryBundle.ToolManifestPath));
+            var project = Path.Combine(repository.Path, RepositoryBundle.ToolProjectPath);
+            Directory.CreateDirectory(Path.GetDirectoryName(project)!);
+            File.WriteAllText(project, "<Project />");
+        }
+
+        var path = Path.Combine(repository.Path,
+            ".github/instructions/governance-policy-extensions.instructions.md");
+        File.WriteAllText(path, "consumer-owned review");
+        var beforeCollision = Snapshot();
+        var collision = Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(repository.Path, new()));
+        Assert.Contains("Unmanaged file at '.github/instructions/governance-policy-extensions.instructions.md'",
+            collision.Message);
+        Assert.Equal(beforeCollision, Snapshot());
+
+        File.Delete(path);
+        var beforePreview = Snapshot();
+        Assert.Equal(1, RepositoryUpdater.Run(repository.Path, new(Check: true)));
+        Assert.Equal(beforePreview, Snapshot());
+        Assert.False(File.Exists(path));
+        Assert.Equal(0, RepositoryUpdater.Run(repository.Path, new()));
+        Assert.Equal(RepositoryBundle.ManagedTemplates[
+            ".github/instructions/governance-policy-extensions.instructions.md"], File.ReadAllText(path));
+        Assert.Equal(0, RepositoryValidator.Run(repository.Path));
+        Assert.Equal(0, RepositoryUpdater.Run(repository.Path, new(Check: true)));
+
+        string[] Snapshot() => Directory.EnumerateFiles(repository.Path, "*", SearchOption.AllDirectories)
+            .Order(StringComparer.Ordinal)
+            .Select(file => Path.GetRelativePath(repository.Path, file) + ":" +
+                Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file))))
+            .ToArray();
+    }
+
     [Fact]
     [Trait("Feature", "FEAT-08")]
     [Trait("Requirement", "FEAT-08-001")]

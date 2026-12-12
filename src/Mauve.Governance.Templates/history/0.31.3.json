@@ -6,7 +6,7 @@
     "core",
     "core-requirements"
   ],
-  "FileCount": 18,
+  "FileCount": 17,
   "Files": [
     {
       "Path": ".config/dotnet-tools.json",
@@ -18,7 +18,7 @@
     },
     {
       "Path": ".github/agents/governance-feature-author.agent.md",
-      "Sha256": "5E252C74176CDB7A7A1F84EE5486D36FCDF1A04BBF9C3A4E6E32FDFD463EB029"
+      "Sha256": "C41E282C18A0D1020E36EE24912812DA0070DD7EAC3FA429DD4644374DEF588B"
     },
     {
       "Path": ".github/agents/governance-maintainer.agent.md",
@@ -30,11 +30,7 @@
     },
     {
       "Path": ".github/instructions/governance-feature-documents.instructions.md",
-      "Sha256": "1351E441B57911264C4FF54CF1EF91E91B7AC217ED4CBC13963A5026EDCA43F4"
-    },
-    {
-      "Path": ".github/instructions/governance-policy-extensions.instructions.md",
-      "Sha256": "CE50DDB334D37D2751B446ABEEB6E54B51EFE54402950D4FA5D02C8855588C40"
+      "Sha256": "7F233AE98DC549FC09732CA8BB97BA70FFFC74D891411045DF43760A185066D8"
     },
     {
       "Path": ".github/skills/governance-analyzer-remediation/SKILL.md",
@@ -66,15 +62,15 @@
     },
     {
       "Path": "docs/Policies/README.md",
-      "Sha256": "B131BEA3F9F647F511AEF68043FEEDFEC0A83C0ABC56DBE96FA423CC954FB713"
+      "Sha256": "BC4590522F9FF2133AFBB617CF687F92D5DA28A1395FC5907BF23CC21A07BEEC"
     },
     {
       "Path": "docs/governance.md",
-      "Sha256": "C4234910B8A8B1AC887D02FFF9B67D9E9544E6F0BA0CEC2712F87B46A535C6FE"
+      "Sha256": "C025556866CC7522296024F8C794F5E2E7F6F3269930909F11EEE6AC03F4A876"
     },
     {
       "Path": "governance.md",
-      "Sha256": "88F6FE8B093877117B58BD531BBD4E2C6E0EC062255E4DA158D3A002AEAEDE74"
+      "Sha256": "0179E2B01EAC6374D47A5CDFB8B5E6A9A6D1F58B20A1E0435F0736B664B245F3"
     },
     {
       "Path": "style-guide.md",

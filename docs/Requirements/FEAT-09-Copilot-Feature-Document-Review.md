@@ -38,8 +38,9 @@ owned hashes, check path frontmatter, reconcile owned edits, reject unmanaged
 collisions without writes, and migrate a reviewed prior manifest. Hosted
 selection requires a Copilot-enabled PR and separately observed evidence.
 
-**Security:** additional instructions cannot silently adopt consumer files,
-weaken managed ownership or grant execution permissions.
+**Security:** the Tool MUST reject unmanaged collisions under FEAT-02-001.
+Review guidance MUST NOT weaken managed ownership or request extra execution
+permissions.
 
 ### FEAT-09-002 - Concise requirement-change review contract
 
@@ -79,7 +80,7 @@ review exercise separately checks matching active/planned changes and
 actionable findings; static content checks do not establish model behavior or
 exhaustive review.
 
-**Security:** guidance must flag policy weakening and security acceptance gaps
+**Security:** guidance MUST flag policy weakening and security acceptance gaps
 without treating changed requirements as authority to bypass existing policy.
 
 ### FEAT-09-003 - Managed feature-document author
@@ -102,7 +103,7 @@ ownership, reconciliation, collision handling and the agent's declared
 authoring guidance. Hosted selection and writing quality require separate
 observations.
 
-**Security:** the agent must not edit managed policy copies or treat changed
+**Security:** the agent MUST NOT edit managed policy copies or treat changed
 requirements as authority to bypass policy.
 
 ### FEAT-09-004 - Managed policy-extension review
@@ -110,7 +111,8 @@ requirements as authority to bypass policy.
 Both profiles MUST install
 `.github/instructions/governance-policy-extensions.instructions.md` as a
 manifest-owned file. Its `applyTo` MUST cover `docs/Policies/POL-*.md`.
-It MUST NOT overwrite an unmanaged file at that path. The instruction MUST
+The Tool MUST reject an unmanaged file at that path under FEAT-02-001.
+The instruction MUST
 direct reviewers to check the policy's simple-English and BCP 14 requirement
 language, rule ownership and scope, policy conflicts, enforcement status,
 evidence and migration. It MUST distinguish review guidance from an enforced
@@ -121,8 +123,9 @@ declared review guidance, owned-file reconciliation, unmanaged collisions and
 prior-bundle migration. Hosted selection and review quality need separate
 observations.
 
-**Security:** the instructions MUST flag weakened framework policy and MUST NOT
-allow an unmanaged extension or instruction to be adopted silently.
+**Security:** the instructions MUST flag weakened framework policy. The Tool
+MUST reject unmanaged instruction collisions under FEAT-02-001. The Tool MUST
+preserve consumer-owned extensions.
 
 ## Design
 
