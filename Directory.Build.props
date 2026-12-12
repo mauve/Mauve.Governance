@@ -1,8 +1,8 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <GovernanceVersion Condition="'$(GovernanceVersion)' == ''">0.20.0</GovernanceVersion>
-    <GovernanceTemplatesVersion Condition="'$(GovernanceTemplatesVersion)' == ''">0.31.3</GovernanceTemplatesVersion>
+    <GovernanceVersion Condition="'$(GovernanceVersion)' == ''">0.21.0</GovernanceVersion>
+    <GovernanceTemplatesVersion Condition="'$(GovernanceTemplatesVersion)' == ''">0.32.0</GovernanceTemplatesVersion>
     <Version>$(GovernanceVersion)</Version>
     <Authors>mauve</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

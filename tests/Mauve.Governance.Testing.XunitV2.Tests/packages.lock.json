@@ -89,7 +89,7 @@
       "mauve.governance.testing.xunitv2": {
         "type": "Project",
         "dependencies": {
-          "Mauve.Governance.Testing": "[0.20.0, )",
+          "Mauve.Governance.Testing": "[0.21.0, )",
           "xunit": "[2.9.3, )"
         }
       },
@@ -199,7 +199,7 @@
       "mauve.governance.testing.xunitv2": {
         "type": "Project",
         "dependencies": {
-          "Mauve.Governance.Testing": "[0.20.0, )",
+          "Mauve.Governance.Testing": "[0.21.0, )",
           "xunit": "[2.9.3, )"
         }
       },
