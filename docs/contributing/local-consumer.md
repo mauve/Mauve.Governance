@@ -12,8 +12,11 @@ copies and must not be edited directly. Never edit base snapshots or hashes.
 `.globalconfig` is an exact-managed Governance analyzer baseline. Matching
 `.editorconfig` settings take precedence, but cannot weaken required diagnostics.
 The Governance root
-itself is enrolled as a consumer: its `governance.md`, `style-guide.md` and
-`docs/governance.md` are generated from templates. Its root README and
+itself is enrolled as a consumer: its `governance.md` and `style-guide.md` are
+generated from templates. The canonical policy source is
+`src/Mauve.Governance.Templates/templates/docs/governance.md`; `docs/governance.md`
+is a framework-only managed copy and is not installed into consumer repositories.
+Its root README and
 feature documents remain authored in place. The [profile reference](../profiles.md) specifies
 what each supported profile does and does not enforce.
 
@@ -27,7 +30,7 @@ is managed; write individual `POL-*.md` extensions beside it.
 | Authored template | Installed here | Ownership |
 | --- | --- | --- |
 | `src/Mauve.Governance.Templates/templates/governance.md` | `governance.md` | Managed consumer policy. |
-| `src/Mauve.Governance.Templates/templates/docs/governance.md` | `docs/governance.md` | Managed copy of the canonical policy; edit the template, not this copy. |
+| `src/Mauve.Governance.Templates/templates/docs/governance.md` | `docs/governance.md` | Framework-only managed copy of the canonical policy; omitted from consumer bundles. |
 | `src/Mauve.Governance.Templates/templates/style-guide.md` | `style-guide.md` | Inline-customizable style guide with authenticated upstream base. |
 | `src/Mauve.Governance.Templates/templates/docs/Policies/README.md` | `docs/Policies/README.md` | Managed drafting guide; matches its template. |
 | `src/Mauve.Governance.Templates/templates/docs/Requirements/README.md` | `docs/Requirements/README.md` | Editable starter, expanded here for this repository. |

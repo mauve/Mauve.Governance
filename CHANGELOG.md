@@ -13,6 +13,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Explain in both config files where edits belong and how Governance updates
   preserve or replace them.
 - Document that the Templates version changes only when preparing a release.
+- Keep the canonical policy authored in Templates and the framework-only
+  `docs/governance.md` copy out of consumer bundles; safely retire unchanged
+  legacy copies while retaining `governance.md` as the consumer entry point.
+  Document manual migration of policy links in existing create-once scaffolds.
 - Add a reusable MSBuild build asset that derives package release notes from the
   current `CHANGELOG.md` section with a same-minor default and a configurable
   release-window count.
@@ -31,7 +35,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Prepare package metadata, release and local-consumer guidance for Tool 0.20.0
-  and Templates 0.30.1; align the Templates dependency lock.
+  and Templates 0.31.3; align the Templates dependency lock.
 - Match paired requirement metadata in the real-runner filter verification.
 - Tighten metrics, evidence ownership, feature inventory and source-diff
   validation; align distributed guidance with multi-feature metadata.

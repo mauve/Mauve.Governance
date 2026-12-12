@@ -25,9 +25,11 @@ governance document copies are sourced from `src/Mauve.Governance.Templates/temp
 and embedded in the Templates assembly. The sole Tool package carries an exact
 Templates dependency with an independent version. `init`/`update` generate the Governance repository's
 own managed copies as they would a consumer's. The canonical policy is
-authored in `src/Mauve.Governance.Templates/templates/docs/governance.md` and installed at
-`docs/governance.md`; the root README, other framework documentation and
-feature specifications remain maintainer-authored. The ownership
+authored in `src/Mauve.Governance.Templates/templates/docs/governance.md`;
+`docs/governance.md` is a framework-only managed copy. Consumer bundles omit
+that second policy file and use root `governance.md` as their policy entry
+point. The root README, other framework documentation and feature specifications
+remain maintainer-authored. The ownership
 manifest is deterministic, two-space-indented JSON with content hashes.
 Its `BundleVersion` identifies Templates; `ToolVersion` identifies the Tool
 that rendered the pinned `.config/dotnet-tools.json`. Legacy manifests infer

@@ -79,6 +79,7 @@ public sealed class ReleaseUpdaterTests
         Assert.Contains(fixture.Calls, call => call.EndsWith(" repo update " + fixture.Root + " --apply", StringComparison.Ordinal));
         Assert.Contains(fixture.Calls, call => call.EndsWith(" repo validate " + fixture.Root, StringComparison.Ordinal));
         Assert.Contains(fixture.Calls, call => call.EndsWith(" add -A -- .mauve-governance/update.sh", StringComparison.Ordinal));
+        Assert.DoesNotContain(fixture.Calls, call => call.EndsWith(" add -A -- docs/governance.md", StringComparison.Ordinal));
         Assert.False(File.Exists(Path.Combine(fixture.Root, ".mauve-governance/update.sh")));
         Assert.DoesNotContain(fixture.Calls, call => call.EndsWith(" add -A -- consumer.txt", StringComparison.Ordinal));
         Assert.Equal("consumer-owned", File.ReadAllText(Path.Combine(fixture.Root, "consumer.txt")));
@@ -224,6 +225,7 @@ public sealed class ReleaseUpdaterTests
         public bool PreExistingStaged { get; set; }
         public bool WrongTag { get; set; }
         public bool OversizedAsset { get; set; }
+        public string TrackedPaths { get; set; } = "";
         public string ReleaseVersion { get; set; } = RepositoryBundle.ToolVersion;
         public ReleaseUpdater Updater { get; }
 
@@ -234,6 +236,7 @@ public sealed class ReleaseUpdaterTests
             RepositoryInitializer.Run(Root, new("core", RepositoryBundle.Version));
             if (installedVersion == "0.9.0")
             {
+                TrackedPaths = ".mauve-governance/update.sh\0";
                 foreach (var target in new[] { ".editorconfig", "style-guide.md" })
                 {
                     File.Delete(Path.Combine(Root, CustomizationRules.BasePath(target)));
@@ -320,6 +323,7 @@ public sealed class ReleaseUpdaterTests
                     File.WriteAllText(Path.Combine(Root, "docs/validation-gaps.md"), "New editable ledger");
                 }
                 File.Delete(Path.Combine(Root, ".mauve-governance/update.sh"));
+                File.WriteAllText(Path.Combine(Root, ".globalconfig"), RepositoryBundle.ManagedTemplates[".globalconfig"]);
                 File.WriteAllText(Path.Combine(Root, ".mauve-governance/manifest.json"),
                     JsonSerializer.Serialize(new
                     {
@@ -333,9 +337,19 @@ public sealed class ReleaseUpdaterTests
                             new OwnedFile(".globalconfig", new string('A', 64))
                         }
                     }));
+                foreach (var target in new[] { ".editorconfig", "style-guide.md" })
+                {
+                    var basePath = Path.Combine(Root, CustomizationRules.BasePath(target));
+                    Directory.CreateDirectory(Path.GetDirectoryName(basePath)!);
+                    File.WriteAllText(basePath, RepositoryBundle.AllTemplates[target]);
+                }
                 SetInstalledVersion(ReleaseVersion);
                 Directory.CreateDirectory(Path.Combine(Root, "docs/governance"));
                 File.WriteAllText(Path.Combine(Root, "docs/governance/new.md"), "new");
+            }
+            else if (file == "git" && args[2] == "ls-files")
+            {
+                return Task.FromResult(TrackedPaths);
             }
             else if (file == "git" && args[2] == "diff")
             {

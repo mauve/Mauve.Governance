@@ -20,7 +20,7 @@
     },
     {
       "Path": ".github/agents/governance-update-resolver.agent.md",
-      "Sha256": "BA5AF5881037F0CFB3F36FA440A76458ACB23DDE9144DBD97EE08BBD0658526F"
+      "Sha256": "4F5E496DDD84014A4D66BE4066620DCC7652C59F9206631D409AF70B995C6310"
     },
     {
       "Path": ".github/instructions/governance-feature-documents.instructions.md",
@@ -59,12 +59,8 @@
       "Sha256": "BC4590522F9FF2133AFBB617CF687F92D5DA28A1395FC5907BF23CC21A07BEEC"
     },
     {
-      "Path": "docs/governance.md",
-      "Sha256": "97AD845AB94922329D2D53065CD24AF0275822C8E50FFE540E392C98C55F321E"
-    },
-    {
       "Path": "governance.md",
-      "Sha256": "F8573839417E2A52C44DE281F42E8465DE211F02DDC5F593412426B4869FADF2"
+      "Sha256": "0179E2B01EAC6374D47A5CDFB8B5E6A9A6D1F58B20A1E0435F0736B664B245F3"
     },
     {
       "Path": "style-guide.md",

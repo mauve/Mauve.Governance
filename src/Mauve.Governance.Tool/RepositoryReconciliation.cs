@@ -36,10 +36,13 @@ internal static class RepositoryReconciliation
         {
             throw new InvalidDataException("Checkout Tool requires " + RepositoryBundle.ToolProjectPath + ".");
         }
+        var currentTemplates = sourceTool ? RepositoryBundle.ManagedTemplates : RepositoryBundle.ManagedTemplates
+            .Where(item => !RepositoryBundle.FrameworkManagedPaths.Contains(item.Key))
+            .ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
         var owned = state.Manifest?.Files.ToDictionary(file => file.Path, StringComparer.Ordinal) ??
             new Dictionary<string, OwnedFile>(StringComparer.Ordinal);
         CustomizationRules.ValidateCompanions(state.Root);
-        var inputs = RepositoryBundle.ManagedTemplates.Keys.Concat(owned.Keys)
+        var inputs = currentTemplates.Keys.Concat(owned.Keys)
             .Concat(owned.Values.Where(file => file.BasePath is not null).Select(file => file.BasePath!))
             .Concat(RepositoryBundle.CustomizablePaths.Select(CustomizationRules.BasePath))
             .Append(OwnershipManifestStore.ManifestPath).Distinct(StringComparer.Ordinal)
@@ -79,6 +82,10 @@ internal static class RepositoryReconciliation
             {
                 continue;
             }
+            if (sourceTool && RepositoryBundle.FrameworkManagedPaths.Contains(path))
+            {
+                continue;
+            }
             var destination = RepositoryFiles.Resolve(state.Root, path);
             if (Directory.Exists(destination))
             {
@@ -98,7 +105,7 @@ internal static class RepositoryReconciliation
         var changes = new List<RepositoryChange>();
         var conflicts = new List<CustomizationConflict>();
         var usedResolutions = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (path, content) in RepositoryBundle.ManagedTemplates)
+        foreach (var (path, content) in currentTemplates)
         {
             if (sourceTool && path == RepositoryBundle.ToolManifestPath)
             {
@@ -217,7 +224,7 @@ internal static class RepositoryReconciliation
         {
             throw new InvalidDataException("Resolution supplied for a path without a current conflict.");
         }
-        var manifest = new OwnershipManifest(3, RepositoryBundle.Version, RepositoryBundle.ManagedTemplates
+        var manifest = new OwnershipManifest(3, RepositoryBundle.Version, currentTemplates
             .Where(item => !sourceTool || item.Key != RepositoryBundle.ToolManifestPath)
             .Select(item => new OwnedFile(item.Key, BundleCatalog.Hash(item.Value),
                 RepositoryBundle.CustomizablePaths.Contains(item.Key) ? CustomizationRules.BasePath(item.Key) : null)).ToArray(),

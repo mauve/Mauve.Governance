@@ -7,7 +7,7 @@ tools: ["read", "search", "edit", "execute"]
 # Governance update resolver
 
 Read `AGENTS.md`, `docs/AGENT_INSTRUCTIONS.md`, `governance.md`,
-`docs/governance.md`, relevant requirements and ADRs before editing.
+relevant requirements and ADRs before editing.
 
 Only `style-guide.md` is merge-customizable. Confirm the target has a
 catalog-authorized `BasePath` in its manifest. `.editorconfig` is a

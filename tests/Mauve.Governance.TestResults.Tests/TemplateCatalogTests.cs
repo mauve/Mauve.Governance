@@ -48,6 +48,31 @@ public sealed class TemplateCatalogTests
         }
     }
 
+    [Fact]
+    [Trait("Feature", "FEAT-08")]
+    [Trait("Requirement", "FEAT-08-002")]
+    public void Historical_bundle_ownership_distinguishes_framework_managed_assets()
+    {
+        var previous = BundleCatalog.History.Single(bundle => bundle.Version == "0.31.2");
+        var frameworkManagedPaths = previous.FrameworkManagedPaths.ToHashSet(StringComparer.Ordinal);
+        Assert.Contains("docs/governance.md", frameworkManagedPaths);
+
+        var consumerFiles = previous.Hashes
+            .Where(pair => !frameworkManagedPaths.Contains(pair.Key))
+            .Select(pair => new OwnedFile(pair.Key, pair.Value,
+                previous.MergePaths.Contains(pair.Key, StringComparer.Ordinal)
+                    ? CustomizationRules.BasePath(pair.Key) : null)).ToArray();
+        RepositoryBundle.ValidateOwnership(new OwnershipManifest(previous.SchemaVersion, previous.Version,
+            consumerFiles, "core", previous.ToolVersion));
+
+        var checkoutFiles = previous.Hashes.Where(pair => pair.Key != RepositoryBundle.ToolManifestPath)
+            .Select(pair => new OwnedFile(pair.Key, pair.Value,
+                previous.MergePaths.Contains(pair.Key, StringComparer.Ordinal)
+                    ? CustomizationRules.BasePath(pair.Key) : null)).ToArray();
+        RepositoryBundle.ValidateOwnership(new OwnershipManifest(previous.SchemaVersion, previous.Version,
+            checkoutFiles, "core", previous.ToolVersion, "checkout"));
+    }
+
     [Theory]
     [InlineData("core")]
     [InlineData("core-requirements")]
@@ -113,7 +138,7 @@ public sealed class TemplateCatalogTests
         RepositoryInitializer.Run(repository.Path, new("core", RepositoryBundle.Version));
         var oldContent = BundleCatalog.Load("0.0.0");
         var manifest = new OwnershipManifest(3, RepositoryBundle.Version,
-            BundleCatalog.Entries.Where(entry => !entry.IsScaffold)
+            BundleCatalog.Entries.Where(entry => !entry.IsScaffold && !entry.IsFrameworkManaged)
                 .Select(entry => new OwnedFile(entry.Path, BundleCatalog.Hash(oldContent[entry.Path]),
                     entry.IsCustomizable ? CustomizationRules.BasePath(entry.Path) : null)).ToArray(),
             "core", "0.0.0");
@@ -237,6 +262,10 @@ public sealed class TemplateCatalogTests
             new("templates/new.md", "new.md", "scaffold", "new content")), "2.0.0");
         Assert.NotEqual(original, changed);
         Assert.Contains("\"new.md\"", changed);
+        var frameworkPolicy = TemplateCatalogGenerator.Generate(inputs.Append(
+            new("templates/docs/governance.md", "docs/governance.md", "framework-managed", "canonical policy")), "2.0.0");
+        Assert.Contains("TemplateCapability.FrameworkManaged", frameworkPolicy);
+        Assert.Contains("RetiredPaths = [\"docs/governance.md\"]", frameworkPolicy);
         var removed = TemplateCatalogGenerator.Generate(inputs.Where(input => input.TemplatePath != "old.md"), "2.0.0");
         Assert.DoesNotContain("new(\"old.md\"", removed);
         Assert.Contains("RetiredPaths = [\"old.md\"]", removed);
@@ -258,13 +287,27 @@ public sealed class TemplateCatalogTests
     [Trait("Requirement", "FEAT-08-002")]
     public void Generation_preserves_schema_three_merge_metadata_and_requires_a_companion_scaffold()
     {
+        var history = JsonSerializer.Serialize(new
+        {
+            SchemaVersion = 3,
+            BundleVersion = "1.0.0",
+            Profiles = new[] { "core" },
+            FileCount = 2,
+            Files = new[]
+            {
+                new { Path = "old.md", Sha256 = new string('A', 64) },
+                new { Path = "framework.md", Sha256 = new string('B', 64) }
+            },
+            ToolVersion = "1.0.0",
+            MergePaths = new[] { "old.md" },
+            FrameworkManagedPaths = new[] { "framework.md" }
+        });
         var inputs = Inputs().Select(input => input.FilePath.StartsWith("history/", StringComparison.Ordinal)
-            ? new CatalogInput(input.FilePath, null, null,
-                input.Content.Replace("\"SchemaVersion\":2", "\"SchemaVersion\":3", StringComparison.Ordinal)
-                    .Replace("\"FileCount\":1", "\"ToolVersion\":\"1.0.0\",\"MergePaths\":[\"old.md\"],\"FileCount\":1", StringComparison.Ordinal))
+            ? new CatalogInput(input.FilePath, null, null, history)
             : input).ToArray();
         var code = TemplateCatalogGenerator.Generate(inputs, "2.0.0");
         Assert.Contains("MergePaths = [\"old.md\"]", code);
+        Assert.Contains("FrameworkManagedPaths = [\"framework.md\"]", code);
         Assert.Throws<InvalidDataException>(() => TemplateCatalogGenerator.Generate(
             inputs.Append(new("templates/.editorconfig", ".editorconfig", "merge-companion", "root=true")), "2.0.0"));
         code = TemplateCatalogGenerator.Generate(inputs
@@ -273,7 +316,8 @@ public sealed class TemplateCatalogTests
         Assert.Contains("TemplateCapability.MergeWithCompanion", code);
         var invalidInputs = inputs.Select(input =>
             new CatalogInput(input.FilePath, input.TemplatePath, input.TemplateKind,
-                input.Content.Replace("[\"old.md\"],\"FileCount\"", "[\"unowned.md\"],\"FileCount\"", StringComparison.Ordinal)));
+                input.Content.Replace("\"FrameworkManagedPaths\":[\"framework.md\"]",
+                    "\"FrameworkManagedPaths\":[\"unowned.md\"]", StringComparison.Ordinal)));
         Assert.Throws<InvalidDataException>(() => TemplateCatalogGenerator.Generate(invalidInputs, "2.0.0"));
     }
 
