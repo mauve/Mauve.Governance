@@ -8,9 +8,12 @@ applyTo: "docs/Requirements/FEAT-*.md,docs/Requirements/Planned/FEAT-*.md"
 > [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md);
 > keep repository-specific guidance outside managed paths.
 
-Review additions, modifications, removals and promotions against the PR diff
-and repository context:
+Review the PR diff and repository context:
 
+- Follow the canonical policy's
+  [requirement language](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md#requirement-language),
+  [feature and traceability rules](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md#mg-pol-003---test-metadata-and-traceability),
+  and [observed evidence rules](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md#mg-pol-004---observed-test-evidence).
 - Follow [governance.md](../../governance.md), the
   [feature lifecycle](../../docs/Requirements/README.md), applicable
   `docs/Policies/POL-*.md` extensions and ADRs. Flag weakened policy or
@@ -20,6 +23,10 @@ and repository context:
   ordered sections, stable unique IDs, accurate Status, explicit
   Security/Acceptance lines, Metrics Impact, Verification and Diagrams or
   justified omission.
+- Check the policy's requirement language: short, direct sentences, common
+  words, consistent defined technical terms and one observable rule per
+  sentence. Flag vague or ambiguous modals, lowercase requirement words and
+  BCP 14 keywords whose strength changes the intended behavior.
 - Flag wording that requires continuous updates: current/default versions,
   implementation inventories, detailed rollout/status reports and test-run
   summaries. Keep durable requirements and necessary static historical context;

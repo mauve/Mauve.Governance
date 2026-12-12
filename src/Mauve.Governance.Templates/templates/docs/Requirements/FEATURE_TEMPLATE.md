@@ -16,6 +16,8 @@
 
 ## Requirements
 
+<!-- Use short, direct sentences and the BCP 14 keywords in the policy. Define necessary technical terms. -->
+
 ### FEAT-<id>-001 - <requirement title>
 
 <Normative behavior and failure conditions.>

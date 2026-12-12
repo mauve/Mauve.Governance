@@ -85,7 +85,7 @@ public sealed class CustomizationTests
     public void Previous_editorconfig_customization_becomes_a_consumer_scaffold()
     {
         using var repo = new CustomizationRepository();
-        var previous = BundleCatalog.History.Single(bundle => bundle.Version == RepositoryBundle.Version);
+        var previous = BundleCatalog.History.Single(bundle => bundle.Version == "0.31.2");
         var oldEditorConfig = """
             root = true
 

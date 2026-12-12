@@ -12,6 +12,16 @@ Both current profiles validate documents in these fixed locations using
 the framework's feature-ID grammar. This repository uses the same layout
 for its own features.
 
+## Writing requirements
+
+Follow the canonical policy's [requirement language](../governance.md#requirement-language).
+Use short, direct sentences and common words. Use consistent terms; define
+necessary technical terms or link to their definitions. State one rule per
+sentence with its actor, condition and observable result. Use the specified
+uppercase BCP 14 keywords for requirement strength. Do not change the meaning
+of an existing rule to simplify it. Reviewers check prose; the Tool does not
+validate language quality.
+
 ## Active feature documents
 
 An active `FEAT-<id>-<name>.md` document is the normative owner of the
