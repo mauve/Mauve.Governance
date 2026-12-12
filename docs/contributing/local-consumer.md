@@ -11,8 +11,11 @@ Other managed assets remain exact copies and must not be edited directly.
 Never edit base snapshots or hashes. Use `.globalconfig` for additive analyzer
 settings, not to override matching `.editorconfig` settings or weaken policy.
 The Governance root
-itself is enrolled as a consumer: its `governance.md`, `style-guide.md` and
-`docs/governance.md` are generated from templates. Its root README and
+itself is enrolled as a consumer: its `governance.md` and `style-guide.md` are
+generated from templates. The canonical policy source is
+`src/Mauve.Governance.Templates/templates/docs/governance.md`; `docs/governance.md`
+is a framework-only managed copy and is not installed into consumer repositories.
+Its root README and
 feature documents remain authored in place. The [profile reference](../profiles.md) specifies
 what each supported profile does and does not enforce.
 
@@ -26,7 +29,7 @@ is managed; write individual `POL-*.md` extensions beside it.
 | Authored template | Installed here | Ownership |
 | --- | --- | --- |
 | `src/Mauve.Governance.Templates/templates/governance.md` | `governance.md` | Managed consumer policy. |
-| `src/Mauve.Governance.Templates/templates/docs/governance.md` | `docs/governance.md` | Managed copy of the canonical policy; edit the template, not this copy. |
+| `src/Mauve.Governance.Templates/templates/docs/governance.md` | `docs/governance.md` | Framework-only managed copy of the canonical policy; omitted from consumer bundles. |
 | `src/Mauve.Governance.Templates/templates/style-guide.md` | `style-guide.md` | Inline-customizable style guide with authenticated upstream base. |
 | `src/Mauve.Governance.Templates/templates/docs/Policies/README.md` | `docs/Policies/README.md` | Managed drafting guide; matches its template. |
 | `src/Mauve.Governance.Templates/templates/docs/Requirements/README.md` | `docs/Requirements/README.md` | Editable starter, expanded here for this repository. |
@@ -79,12 +82,12 @@ packages without applying source mapping, so also point `NUGET_PACKAGES` (or
 ```
 
 `Directory.Build.props` defines Tool/package-set version `0.20.0` and separate
-Templates version `0.30.1`. The ownership manifest records the Templates
+Templates version `0.31.3`. The ownership manifest records the Templates
 `BundleVersion` and rendering `ToolVersion`; the local tool manifest pins the
 Tool, not the bundle. Override `GovernanceVersion` and
 `GovernanceTemplatesVersion` consistently during restore/build/pack.
 The latest published Tool/package-set version is 0.18.0, paired with Templates
-0.20.0; Governance 0.20.0 and Templates 0.30.1 are the versions prepared by
+0.20.0; Governance 0.20.0 and Templates 0.31.3 are the versions prepared by
 this checkout. After Governance 0.20.0 is published, use:
 
 ```sh
@@ -94,7 +97,7 @@ dotnet tool install Mauve.Governance.Tool --version 0.20.0 \
   --tool-path "$HOME/.dotnet/tools/governance-local" \
   --configfile /path/to/NuGet.Config
 "$HOME/.dotnet/tools/governance-local/governance" repo init \
-  /path/to/your/repository --profile core --bundle-version 0.30.1
+  /path/to/your/repository --profile core --bundle-version 0.31.3
 "$HOME/.dotnet/tools/governance-local/governance" repo validate \
   /path/to/your/repository
 ```

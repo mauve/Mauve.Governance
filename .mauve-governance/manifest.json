@@ -1,6 +1,6 @@
 {
   "SchemaVersion": 3,
-  "BundleVersion": "0.30.1",
+  "BundleVersion": "0.31.3",
   "Files": [
     {
       "Path": ".editorconfig",
@@ -21,7 +21,7 @@
     },
     {
       "Path": ".github/agents/governance-update-resolver.agent.md",
-      "Sha256": "5B52305F2C32063ACBFE550D0F4000CF11E323CA173364BA823703DD24451C44"
+      "Sha256": "1617384CD4857EF1F9EB96B95C573CAC47069130647394DE3F6B33F0ED36922D"
     },
     {
       "Path": ".github/instructions/governance-feature-documents.instructions.md",
@@ -57,11 +57,11 @@
     },
     {
       "Path": "docs/governance.md",
-      "Sha256": "6AFB8AEC2D147844876D92CDF771F033839C13BB28AAD50290ABC3D24D346F0C"
+      "Sha256": "154ACDDB8C55815BC53F2D4DB09E37112F2128D16417DB371DB1062307F902D4"
     },
     {
       "Path": "governance.md",
-      "Sha256": "20497426CBA65B2135A59AC57042B0ED52D6D453D9D7E9C64F01933D57D3C977"
+      "Sha256": "8524ED6DB9F9D8CAD13794638BC19402C36ECE182249F1C296090678102FD673"
     },
     {
       "Path": "style-guide.md",

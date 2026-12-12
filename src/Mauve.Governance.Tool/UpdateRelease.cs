@@ -225,10 +225,17 @@ internal sealed class ReleaseUpdater
             throw new InvalidDataException("Updated manifest and pinned tool must match the verified release.");
         }
         var newPaths = ReadOwnedPaths(Path.Combine(fullRoot, Manifest));
+        var trackedPaths = (await run("git", ["-C", fullRoot, "ls-files", "-z"], null, token))
+            .Split('\0', StringSplitOptions.RemoveEmptyEntries)
+            .ToHashSet(StringComparer.Ordinal);
         foreach (var path in oldPaths.Concat(newPaths).Concat(newScaffolds).Append(Manifest)
             .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
         {
             EnsureSafePath(fullRoot, path);
+            if (!File.Exists(Path.Combine(fullRoot, path)) && !trackedPaths.Contains(path))
+            {
+                continue;
+            }
             await run("git", ["-C", fullRoot, "add", "-A", "--", path], null, token);
         }
         var status = await run("git", ["-C", fullRoot, "diff", "--cached", "--name-only", "-z"], null, token);

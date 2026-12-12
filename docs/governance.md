@@ -1,9 +1,9 @@
 # Mauve.Governance Policy
 
-> **Managed file: do not edit directly.** Mauve.Governance replaces this
-> document on a bundle update. Propose framework-wide changes to the
-> [original policy source](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md);
-> put repository-specific additions outside `.mauve-governance/manifest.json`.
+> **Canonical framework policy source.** Maintainers: edit
+> `src/Mauve.Governance.Templates/templates/docs/governance.md`. Governance
+> installs a managed copy at `docs/governance.md` in the framework checkout;
+> consumer bundles omit that copy and install only root `governance.md`.
 
 This is the canonical repository-governance policy for the Mauve.Governance
 framework. Keywords **MUST**, **MUST NOT**, **SHOULD** and **MAY** are
@@ -140,10 +140,14 @@ PLANNED.**
 
 Bootstrap MUST require explicit enrollment. Skills and custom agents MAY
 be copied into a consumer's repository as reviewed, manifest-owned files.
-Consumer-distributed files, including this canonical policy, MUST have
-one authored source under Mauve.Governance's
-`src/Mauve.Governance.Templates/templates/`; the Templates package embeds them
-and the Tool installs the same assets into the framework repository.
+Consumer-distributed files MUST have one authored source under
+Mauve.Governance's `src/Mauve.Governance.Templates/templates/`. The canonical
+policy MUST remain authored at that source path. The framework repository MAY
+install a managed copy at `docs/governance.md`, but consumer bundles MUST NOT
+install that framework-only copy; consumers receive the root `governance.md`
+entry point.
+The Templates package embeds distributed assets and the Tool installs the
+framework-only copy when it runs from the framework checkout.
 The framework repository MUST build its Tool from the checkout instead of
 pinning a packaged Tool. Its manifest MUST explicitly record this selection;
 updates MUST preserve it without installing a local tool manifest.
@@ -164,8 +168,10 @@ in scanned EditorConfig inputs and retain the style guide's policy boundary.
 These structural checks do not prove semantic compliance of all prose or
 complete compiler configuration. Consumer changes MUST NOT weaken this policy.
 The `.globalconfig` companion MUST remain consumer-owned and create-once.
-Canonical policies, workflows, agents, skills and tool manifests MUST remain
-exact-managed unless a later catalog explicitly changes their capability.
+The canonical policy source MUST remain maintainer-authored in Templates.
+Its framework-checkout copy, consumer `governance.md`, workflows, agents,
+skills and tool manifests MUST remain exact-managed unless a later catalog
+explicitly changes their capability.
 A repository
 without an updater workflow requires one-time enrollment; an updated bundle
 MUST NOT silently rewrite its default branch. **Local bootstrap, migration of known 0.2.0-0.9.0 bundles, pinned tool

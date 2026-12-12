@@ -15,6 +15,9 @@ content hashes; it does not make this copy the original policy. The
 [canonical policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md)
 owns framework-wide rules, while this document describes how a consumer
 applies them. Review proposed managed-file updates.
+The create-once `docs/AGENT_INSTRUCTIONS.md` scaffold is not rewritten by
+updates; existing repositories must manually change its policy link to
+`../governance.md`.
 Only entries with a catalog-authorized `BasePath` permit inline edits:
 `.editorconfig` and `style-guide.md`. Updates merge these edits with new upstream
 text. Never edit snapshots or manifest hashes. Other managed files remain exact
