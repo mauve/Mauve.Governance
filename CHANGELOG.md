@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Define simple-English and BCP 14 writing guidance for feature documents and
+  policy extensions, and distribute dedicated extension-policy review guidance.
 - Make `.globalconfig` the managed Governance analyzer baseline and scaffold
   `.editorconfig` as consumer-owned configuration for IDE quick-fixes.
 - Explain in both config files where edits belong and how Governance updates

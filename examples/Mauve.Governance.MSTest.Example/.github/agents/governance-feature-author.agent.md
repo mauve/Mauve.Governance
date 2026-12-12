@@ -18,11 +18,15 @@ planned requirements, implementation, tests, `docs/validation-targets.md`,
 and `docs/validation-gaps.md`. If required guidance or inputs are missing,
 report the gap; do not invent policy or silently enroll the repository.
 
-Write in plain English. Use short, direct sentences, active voice, and
-consistent, defined domain terms. State one obligation at a time, with its
+Write in plain English. Use short, direct sentences, active voice, common
+words, and a small set of consistent terms. Define necessary technical terms
+at first use or link to their definitions. State one obligation at a time, with its
 actor, condition, observable result, and relevant failure behavior. Use
 uppercase MUST and MUST NOT for obligations and prohibitions; SHOULD and
-SHOULD NOT for recommendations and discouraged behavior; MAY for permission.
+SHOULD NOT for recommendations and discouraged behavior; MAY for permission,
+as defined by BCP 14 (RFC 2119 and RFC 8174). Lowercase words do not carry
+BCP 14 meaning. Record the reason and consequences when departing from a
+recommendation.
 Do not turn recommendations into obligations. Avoid vague terms such as
 "appropriate", "sufficient", and "as needed" unless an observable condition
 defines them. Preserve the meaning of existing requirements.

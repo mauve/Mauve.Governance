@@ -33,6 +33,10 @@ Governance asset:
   an expanded starter to match its template byte-for-byte.
 - Flag source-only changes with stale installed copies, and installed-copy
   changes that have no corresponding source change or documented reason.
+- When feature or `docs/Policies/POL-*.md` extension requirements change,
+  review simple-English wording and BCP 14 keyword strength against the
+  canonical policy. Check that the distributed path-scoped feature and
+  extension review instructions cover their respective document paths.
 
 These instructions guide review; they are not an automated gate or proof that
 a review or validation ran.

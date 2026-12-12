@@ -20,6 +20,10 @@ and repository context:
   ordered sections, stable unique IDs, accurate Status, explicit
   Security/Acceptance lines, Metrics Impact, Verification and Diagrams or
   justified omission.
+- Check the policy's requirement language: short, direct sentences, common
+  words, consistent defined technical terms and one observable rule per
+  sentence. Flag vague or ambiguous modals, lowercase requirement words and
+  BCP 14 keywords whose strength changes the intended behavior.
 - Flag wording that requires continuous updates: current/default versions,
   implementation inventories, detailed rollout/status reports and test-run
   summaries. Keep durable requirements and necessary static historical context;

@@ -142,6 +142,7 @@ public sealed class RepositorySetupTests
             "docs/Policies/POL-*.md", "docs/validation-targets.md", "docs/validation-gaps.md",
             "docs/Requirements/FEAT-*.md", "docs/Requirements/Planned/FEAT-*.md",
             "plain English", "active voice", "observable result", "MUST NOT", "SHOULD NOT", "MAY",
+            "BCP 14", "RFC 2119", "RFC 8174", "Lowercase words", "technical terms",
             "Do not turn recommendations into obligations", "Preserve the meaning",
             "stable unique IDs", "Security and", "Acceptance lines", "Metrics Impact", "Verification",
             "behavioral", "skipped tests", "passing evidence", "manifest-owned",
@@ -231,6 +232,8 @@ public sealed class RepositorySetupTests
             historicalFiles, "core",
             Assert.IsType<string>(historyRoot.GetProperty("ToolVersion").GetString()));
         File.Delete(System.IO.Path.Combine(directory.Path, ".github/agents/governance-feature-author.agent.md"));
+        File.Delete(System.IO.Path.Combine(directory.Path,
+            ".github/instructions/governance-policy-extensions.instructions.md"));
         File.WriteAllText(manifestPath, OwnershipManifestStore.Serialize(historicalManifest));
         directory.RemoveCustomizationAssets();
 
@@ -274,7 +277,8 @@ public sealed class RepositorySetupTests
             "PARTIAL and environment-gated", "retirement/replacement and migration",
             "never silently reuse requirement IDs", "skipped tests", "source annotations",
             "not proof of failure or success", "concrete, actionable findings",
-            "file/line", "not an enforced"
+            "file/line", "not an enforced", "BCP 14", "lowercase requirement words",
+            "consistent defined technical terms"
         })
         {
             Assert.Contains(subject, text);
@@ -297,6 +301,101 @@ public sealed class RepositorySetupTests
             RepositoryInitializer.Run(directory.Path, new(profile, RepositoryBundle.Version)));
         Assert.Equal("consumer-owned review", File.ReadAllText(path));
         Assert.Single(Directory.EnumerateFiles(directory.Path, "*", SearchOption.AllDirectories));
+    }
+
+    [Theory]
+    [InlineData("core")]
+    [InlineData("core-requirements")]
+    [Trait("Feature", "FEAT-09")]
+    [Trait("Requirement", "FEAT-09-004")]
+    public void Policy_extension_review_is_owned_installed_and_reconciled(string profile)
+    {
+        using var directory = new RepositoryDirectory();
+        const string relativePath = ".github/instructions/governance-policy-extensions.instructions.md";
+        Assert.Equal(0, RepositoryInitializer.Run(directory.Path, new(profile, RepositoryBundle.Version)));
+        var path = System.IO.Path.Combine(directory.Path, relativePath);
+        var source = System.IO.Path.GetFullPath(System.IO.Path.Combine(
+            AppContext.BaseDirectory, "../../../../../src/Mauve.Governance.Templates/templates", relativePath));
+        var installed = File.ReadAllBytes(path);
+        Assert.Equal(File.ReadAllBytes(source), installed);
+        var manifest = OwnershipManifestStore.Load(System.IO.Path.Combine(directory.Path,
+            OwnershipManifestStore.ManifestPath));
+        Assert.Equal(Convert.ToHexString(SHA256.HashData(installed)),
+            Assert.Single(manifest.Files, file => file.Path == relativePath).Sha256);
+
+        var extension = System.IO.Path.Combine(directory.Path, "docs/Policies/POL-0001-Local.md");
+        File.WriteAllText(extension, "consumer-owned policy");
+        File.AppendAllText(path, "\nowned edit\n");
+        Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new()));
+        Assert.Equal(installed, File.ReadAllBytes(path));
+        Assert.Equal("consumer-owned policy", File.ReadAllText(extension));
+        File.Delete(path);
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new()));
+        Assert.Equal(installed, File.ReadAllBytes(path));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
+    }
+
+    [Theory]
+    [InlineData("core")]
+    [InlineData("core-requirements")]
+    [Trait("Feature", "FEAT-09")]
+    [Trait("Requirement", "FEAT-09-004")]
+    public void Unmanaged_policy_extension_review_blocks_enrollment(string profile)
+    {
+        using var directory = new RepositoryDirectory();
+        var path = System.IO.Path.Combine(directory.Path,
+            ".github/instructions/governance-policy-extensions.instructions.md");
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "consumer-owned review");
+        Assert.Throws<InvalidDataException>(() =>
+            RepositoryInitializer.Run(directory.Path, new(profile, RepositoryBundle.Version)));
+        Assert.Equal("consumer-owned review", File.ReadAllText(path));
+        Assert.Single(Directory.EnumerateFiles(directory.Path, "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-09")]
+    [Trait("Requirement", "FEAT-09-004")]
+    public void Policy_extension_review_declares_language_and_evidence_boundaries()
+    {
+        using var directory = new RepositoryDirectory();
+        Assert.Equal(0, Init(directory));
+        var text = File.ReadAllText(System.IO.Path.Combine(directory.Path,
+            ".github/instructions/governance-policy-extensions.instructions.md"));
+        Assert.StartsWith("---\napplyTo: \"docs/Policies/POL-*.md\"\n---\n", text);
+        Assert.DoesNotContain("excludeAgent", text);
+        foreach (var subject in new[]
+        {
+            "stable IDs", "owner", "scope", "rationale", "applicable paths", "environments",
+            "weakening", "BCP 14", "lowercase requirement words", "technical terms",
+            "required gates", "planned", "evidence", "migration", "not an enforced gate"
+        })
+        {
+            Assert.Contains(subject, text);
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-09")]
+    [Trait("Requirement", "FEAT-09-002")]
+    [Trait("Requirement", "FEAT-09-004")]
+    public void Policy_defines_bcp14_language_and_review_boundary()
+    {
+        var policy = RepositoryBundle.AllTemplates["docs/governance.md"];
+        foreach (var subject in new[]
+        {
+            "RFC 2119", "RFC 8174", "**MUST**", "**MUST NOT**", "**SHOULD**",
+            "**SHOULD NOT**", "**MAY**", "all capitals", "record the reason and consequences",
+            "one rule\nper sentence", "technical terms", "does not validate prose"
+        })
+        {
+            Assert.Contains(subject, policy);
+        }
+
+        var consumerPolicy = RepositoryBundle.AllTemplates["governance.md"];
+        Assert.Equal(2, consumerPolicy.Split("#requirement-language", StringSplitOptions.None).Length - 1);
+        Assert.Contains("the Tool does not enforce those rules", consumerPolicy);
     }
 
     [Fact]
@@ -935,6 +1034,12 @@ public sealed class RepositorySetupTests
         const string retiredPath = "docs/governance.md";
         const string previousVersion = "0.30.1";
         var canonicalPolicy = RepositoryBundle.AllTemplates[retiredPath];
+        var languageStart = canonicalPolicy.IndexOf("## Requirement language\n", StringComparison.Ordinal);
+        var statusStart = canonicalPolicy.IndexOf("## Status\n", languageStart, StringComparison.Ordinal);
+        canonicalPolicy = canonicalPolicy.Remove(languageStart, statusStart - languageStart).Replace(
+            "framework. Profiles define which optional modules a consuming repository\n",
+            "framework. Keywords **MUST**, **MUST NOT**, **SHOULD** and **MAY** are\n" +
+            "normative. Profiles define which optional modules a consuming repository\n", StringComparison.Ordinal);
         // Reconstruct the legacy bytes, then authenticate them against the historical bundle digest.
         var previousPolicy = canonicalPolicy
             .Replace(
@@ -1004,6 +1109,8 @@ public sealed class RepositorySetupTests
         Assert.Equal(previousHash, BundleCatalog.Hash(previousPolicy));
         Assert.Equal(0, Init(directory));
         File.Delete(System.IO.Path.Combine(directory.Path, ".globalconfig"));
+        File.Delete(System.IO.Path.Combine(directory.Path,
+            ".github/instructions/governance-policy-extensions.instructions.md"));
         var oldEditorConfig = """
             root = true
 
@@ -1139,6 +1246,8 @@ public sealed class RepositorySetupTests
         File.Delete(System.IO.Path.Combine(directory.Path,
             ".github/instructions/governance-feature-documents.instructions.md"));
         File.Delete(System.IO.Path.Combine(directory.Path, ".github/agents/governance-feature-author.agent.md"));
+        File.Delete(System.IO.Path.Combine(directory.Path,
+            ".github/instructions/governance-policy-extensions.instructions.md"));
         var fixture = System.IO.Path.GetFullPath(System.IO.Path.Combine(
             AppContext.BaseDirectory, "../../../../../tests/fixtures/manifest-0.12.0.json"));
         var manifest = System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json");
@@ -1189,6 +1298,8 @@ public sealed class RepositorySetupTests
         File.Delete(System.IO.Path.Combine(directory.Path,
             ".github/instructions/governance-feature-documents.instructions.md"));
         File.Delete(System.IO.Path.Combine(directory.Path, ".github/agents/governance-feature-author.agent.md"));
+        File.Delete(System.IO.Path.Combine(directory.Path,
+            ".github/instructions/governance-policy-extensions.instructions.md"));
         File.WriteAllText(System.IO.Path.Combine(directory.Path, ".mauve-governance/manifest.json"), File.ReadAllText(fixture));
         directory.RemoveCustomizationAssets();
         File.WriteAllText(System.IO.Path.Combine(directory.Path, "AGENTS.md"), "old");

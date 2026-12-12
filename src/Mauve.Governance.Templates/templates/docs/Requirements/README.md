@@ -10,6 +10,17 @@ repository without weakening the installed
 [original Mauve.Governance Policy](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md).
 It is not manifest-owned; updates do not replace it.
 
+## Writing requirements
+
+Follow the canonical policy's
+[requirement language](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md#requirement-language).
+Use short, direct sentences and common words. Use consistent terms; define
+necessary technical terms or link to their definitions. State one rule per
+sentence with its actor, condition and observable result. Use the specified
+uppercase BCP 14 keywords for requirement strength. Do not change the
+meaning of an existing rule to simplify it. Reviewers check prose; the Tool
+does not validate language quality.
+
 ## Active features
 
 Keep implemented and partially implemented features in

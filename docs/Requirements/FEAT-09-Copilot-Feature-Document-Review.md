@@ -61,6 +61,10 @@ code/build metadata and evidence rather than copying their changing contents.
 Required lifecycle sections MUST remain concise and truthful. Normative
 compatibility constraints MUST NOT be confused with incidental current values.
 
+Instructions MUST ask reviewers to check the policy's simple-English and
+BCP 14 requirement language. They MUST flag unclear wording and keyword
+strength that changes the intended behavior.
+
 Guidance MUST link to consumer-local policy/lifecycle owners rather than
 redefine them, distinguish unavailable evidence from observed failure or
 success, and request only actionable findings with IDs, locations and impact.
@@ -87,9 +91,9 @@ feature lifecycle guidance for active and planned documents. It MUST preserve
 requirement ownership, distinguish planned work from implemented behavior and
 observed evidence, and report missing inputs and validation failures.
 
-The agent MUST request plain English, observable requirements and uppercase
-normative keywords that distinguish obligations, recommendations and
-permissions. It MUST NOT weaken existing requirements when editing. The agent
+The agent MUST request the policy's simple-English and BCP 14 requirement
+language, observable requirements and consistent, defined technical terms.
+It MUST NOT weaken existing requirements when editing. The agent
 MUST direct authors to run repository validation after changes. Its guidance
 MUST NOT be represented as an automated prose validator or policy gate.
 
@@ -101,10 +105,30 @@ observations.
 **Security:** the agent must not edit managed policy copies or treat changed
 requirements as authority to bypass policy.
 
+### FEAT-09-004 - Managed policy-extension review
+
+Both profiles MUST install
+`.github/instructions/governance-policy-extensions.instructions.md` as a
+manifest-owned file. Its `applyTo` MUST cover `docs/Policies/POL-*.md`.
+It MUST NOT overwrite an unmanaged file at that path. The instruction MUST
+direct reviewers to check the policy's simple-English and BCP 14 requirement
+language, rule ownership and scope, policy conflicts, enforcement status,
+evidence and migration. It MUST distinguish review guidance from an enforced
+gate or passing test. Individual policy extensions MUST remain consumer-owned.
+
+**Acceptance:** portable tests check both-profile installation, path scope,
+declared review guidance, owned-file reconciliation, unmanaged collisions and
+prior-bundle migration. Hosted selection and review quality need separate
+observations.
+
+**Security:** the instructions MUST flag weakened framework policy and MUST NOT
+allow an unmanaged extension or instruction to be adopted silently.
+
 ## Design
 
-One managed instruction file uses two comma-separated `applyTo` globs and no
-`excludeAgent`. No new workflow, bot token, review-request automation or
+The feature instruction uses two comma-separated `applyTo` globs and no
+`excludeAgent`. A separate managed instruction targets policy extensions.
+No new workflow, bot token, review-request automation or
 profile-selection logic is needed. Users must enable custom instructions for
 Copilot code review and request reviews themselves or configure GitHub's
 automatic review rules separately. Deleted-file-only PR selection is not
@@ -131,7 +155,8 @@ describes review customization practices.
 
 `RepositorySetupTests` checks both-profile installation, manifest hashes,
 frontmatter, concise review content, collisions and owned-edit reconciliation.
-It also checks the authoring agent's distribution and declared guidance.
+It also checks the authoring agent and extension-review instruction's
+distribution and declared guidance.
 `TemplateCatalogTests` checks 0.17.0 migration and historical catalog validation.
 `tests/verify-local-consumer.sh` checks packaged installation and no-op updates.
 These are portable checks of distribution and declared guidance, not observed

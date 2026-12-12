@@ -107,6 +107,73 @@ public sealed class TemplateCatalogTests
         Assert.Equal(0, RepositoryValidator.Run(repository.Path));
     }
 
+    [Theory]
+    [InlineData("core")]
+    [InlineData("core-requirements")]
+    [Trait("Feature", "FEAT-09")]
+    [Trait("Requirement", "FEAT-09-004")]
+    public void Previous_bundle_migrates_policy_review_without_adopting_unmanaged_files(string profile)
+    {
+        using var repository = new RepositoryDirectory();
+        Assert.Equal(0, RepositoryInitializer.Run(repository.Path, new(profile, RepositoryBundle.Version)));
+        var previous = BundleCatalog.History.Single(bundle => bundle.Version == "0.31.2");
+        var oldEditorConfig = """
+            root = true
+
+            [*]
+            charset = utf-8
+            end_of_line = lf
+            insert_final_newline = true
+
+            [*.cs]
+            dotnet_diagnostic.MGTEST001.severity = error
+            dotnet_diagnostic.MGTEST002.severity = error
+            dotnet_diagnostic.MGTEST003.severity = error
+            dotnet_diagnostic.MGTEST004.severity = error
+            dotnet_diagnostic.MGLOG001.severity = error
+            dotnet_diagnostic.MGLOG002.severity = error
+            """ + "\n";
+        var oldStyleGuide = RepositoryBundle.AllTemplates["style-guide.md"].Replace(
+            "The root `.editorconfig` controls formatting and IDE-specific settings; the\n" +
+            "managed `.globalconfig` supplies required Governance analyzer severities.\n" +
+            "The [installed policy]",
+            "The root `.editorconfig` owns formatting and diagnostic severities; the\n" +
+            "[installed policy]", StringComparison.Ordinal);
+        foreach (var (target, content) in new[]
+        {
+            (".editorconfig", oldEditorConfig), ("style-guide.md", oldStyleGuide)
+        })
+        {
+            Assert.Equal(previous.Hashes[target], BundleCatalog.Hash(content));
+            File.WriteAllText(Path.Combine(repository.Path, target), content);
+            File.WriteAllText(Path.Combine(repository.Path, CustomizationRules.BasePath(target)), content);
+        }
+        File.Delete(Path.Combine(repository.Path, ".globalconfig"));
+        var manifest = new OwnershipManifest(previous.SchemaVersion, previous.Version,
+            previous.Hashes.Where(pair => !previous.FrameworkManagedPaths.Contains(pair.Key, StringComparer.Ordinal))
+                .Select(pair => new OwnedFile(pair.Key, pair.Value,
+                    previous.MergePaths.Contains(pair.Key, StringComparer.Ordinal)
+                        ? CustomizationRules.BasePath(pair.Key) : null)).ToArray(),
+            profile, previous.ToolVersion);
+        var manifestPath = Path.Combine(repository.Path, OwnershipManifestStore.ManifestPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(manifestPath)!);
+        var manifestText = OwnershipManifestStore.Serialize(manifest);
+        File.WriteAllText(manifestPath, manifestText);
+        var path = Path.Combine(repository.Path,
+            ".github/instructions/governance-policy-extensions.instructions.md");
+        File.WriteAllText(path, "consumer-owned review");
+
+        Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(repository.Path, new()));
+        Assert.Equal(manifestText, File.ReadAllText(manifestPath));
+        Assert.Equal("consumer-owned review", File.ReadAllText(path));
+        File.Delete(path);
+        Assert.Equal(1, RepositoryUpdater.Run(repository.Path, new(Check: true)));
+        Assert.False(File.Exists(path));
+        Assert.Equal(0, RepositoryUpdater.Run(repository.Path, new()));
+        Assert.True(File.Exists(path));
+        Assert.Equal(0, RepositoryValidator.Run(repository.Path));
+    }
+
     [Fact]
     [Trait("Feature", "FEAT-08")]
     [Trait("Requirement", "FEAT-08-001")]

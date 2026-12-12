@@ -254,6 +254,8 @@ public sealed class ReleaseUpdaterTests
                 File.Delete(Path.Combine(Root, "docs/Policies/README.md"));
                 File.Delete(Path.Combine(Root,
                     ".github/instructions/governance-feature-documents.instructions.md"));
+                File.Delete(Path.Combine(Root,
+                    ".github/instructions/governance-policy-extensions.instructions.md"));
                 File.Delete(Path.Combine(Root, ".github/agents/governance-feature-author.agent.md"));
                 File.Copy(Path.Combine(fixtures, "update-0.9.0.sh"),
                     Path.Combine(Root, ".mauve-governance/update.sh"));

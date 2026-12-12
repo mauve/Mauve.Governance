@@ -320,6 +320,7 @@ for profile in core core-requirements; do
     "$tool" repo validate "$consumer"
     for managed_path in \
         ".github/instructions/governance-feature-documents.instructions.md" \
+        ".github/instructions/governance-policy-extensions.instructions.md" \
         ".github/agents/governance-feature-author.agent.md"; do
         cmp "$root/src/Mauve.Governance.Templates/templates/$managed_path" "$consumer/$managed_path"
         managed_hash="$(sha256sum "$consumer/$managed_path" | cut -d ' ' -f 1)"
