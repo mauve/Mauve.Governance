@@ -191,6 +191,14 @@ public sealed class TemplateCatalogTests
         File.Copy(fixture, manifestPath, overwrite: true);
         var oldManifest = OwnershipManifestStore.Load(manifestPath);
         RepositoryBundle.ValidateOwnership(oldManifest);
+        const string featureReviewPath = ".github/instructions/governance-feature-documents.instructions.md";
+        var oldReviewFixture = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+            "../../../../../tests/fixtures/feature-review-instructions-0.31.3.md"));
+        var oldReview = File.ReadAllText(oldReviewFixture);
+        Assert.Equal(Assert.Single(oldManifest.Files, file => file.Path == featureReviewPath).Sha256,
+            BundleCatalog.Hash(oldReview));
+        var featureReview = Path.Combine(repository.Path, featureReviewPath);
+        File.WriteAllText(featureReview, oldReview);
         if (sourceTool)
         {
             File.Delete(Path.Combine(repository.Path, RepositoryBundle.ToolManifestPath));
@@ -212,8 +220,11 @@ public sealed class TemplateCatalogTests
         var beforePreview = Snapshot();
         Assert.Equal(1, RepositoryUpdater.Run(repository.Path, new(Check: true)));
         Assert.Equal(beforePreview, Snapshot());
+        Assert.Equal(oldReview, File.ReadAllText(featureReview));
         Assert.False(File.Exists(path));
         Assert.Equal(0, RepositoryUpdater.Run(repository.Path, new()));
+        Assert.NotEqual(oldReview, RepositoryBundle.ManagedTemplates[featureReviewPath]);
+        Assert.Equal(RepositoryBundle.ManagedTemplates[featureReviewPath], File.ReadAllText(featureReview));
         Assert.Equal(RepositoryBundle.ManagedTemplates[
             ".github/instructions/governance-policy-extensions.instructions.md"], File.ReadAllText(path));
         Assert.Equal(0, RepositoryValidator.Run(repository.Path));

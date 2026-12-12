@@ -14,6 +14,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   changelog entries move from `Unreleased` into the dated release section.
 - Link review instructions to their policy sections and preserve pre-change
   same-version enrollment migration.
+- Strengthen migration tests with verified historical files and complete
+  managed-path diagnostics.
 - Make `.globalconfig` the managed Governance analyzer baseline and scaffold
   `.editorconfig` as consumer-owned configuration for IDE quick-fixes.
 - Explain in both config files where edits belong and how Governance updates

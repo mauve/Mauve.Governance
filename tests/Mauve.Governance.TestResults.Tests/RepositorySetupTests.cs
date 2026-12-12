@@ -214,6 +214,8 @@ public sealed class RepositorySetupTests
         Assert.Equal(0, RepositoryInitializer.Run(directory.Path, new("core", RepositoryBundle.Version)));
 
         const string instructionPath = ".github/instructions/governance-feature-documents.instructions.md";
+        const string extensionInstructionPath = ".github/instructions/governance-policy-extensions.instructions.md";
+        const string authorAgentPath = ".github/agents/governance-feature-author.agent.md";
         const string policyPath = "governance.md";
         File.AppendAllText(System.IO.Path.Combine(directory.Path, instructionPath), "\nlocal change\n");
         File.AppendAllText(System.IO.Path.Combine(directory.Path, policyPath), "\nlocal change\n");
@@ -231,14 +233,15 @@ public sealed class RepositorySetupTests
             Assert.IsType<string>(historyRoot.GetProperty("BundleVersion").GetString()),
             historicalFiles, "core",
             Assert.IsType<string>(historyRoot.GetProperty("ToolVersion").GetString()));
-        File.Delete(System.IO.Path.Combine(directory.Path, ".github/agents/governance-feature-author.agent.md"));
-        File.Delete(System.IO.Path.Combine(directory.Path,
-            ".github/instructions/governance-policy-extensions.instructions.md"));
+        File.Delete(System.IO.Path.Combine(directory.Path, authorAgentPath));
+        File.Delete(System.IO.Path.Combine(directory.Path, extensionInstructionPath));
         File.WriteAllText(manifestPath, OwnershipManifestStore.Serialize(historicalManifest));
         directory.RemoveCustomizationAssets();
 
         var error = Assert.Throws<InvalidDataException>(() => RepositoryValidator.Run(directory.Path));
         Assert.Contains(instructionPath, error.Message);
+        Assert.Contains(extensionInstructionPath, error.Message);
+        Assert.Contains(authorAgentPath, error.Message);
         Assert.Contains(policyPath, error.Message);
         Assert.Contains(OwnershipManifestStore.ManifestPath, error.Message);
         Assert.DoesNotContain(directory.Path, error.Message);
@@ -1035,77 +1038,9 @@ public sealed class RepositorySetupTests
         using var directory = new RepositoryDirectory();
         const string retiredPath = "docs/governance.md";
         const string previousVersion = "0.30.1";
-        var canonicalPolicy = RepositoryBundle.AllTemplates[retiredPath];
-        var languageStart = canonicalPolicy.IndexOf("## Requirement language\n", StringComparison.Ordinal);
-        var statusStart = canonicalPolicy.IndexOf("## Status\n", languageStart, StringComparison.Ordinal);
-        canonicalPolicy = canonicalPolicy.Remove(languageStart, statusStart - languageStart).Replace(
-            "framework. Profiles define which optional modules a consuming repository\n",
-            "framework. Keywords **MUST**, **MUST NOT**, **SHOULD** and **MAY** are\n" +
-            "normative. Profiles define which optional modules a consuming repository\n", StringComparison.Ordinal);
-        // Reconstruct the legacy bytes, then authenticate them against the historical bundle digest.
-        var previousPolicy = canonicalPolicy
-            .Replace(
-                """
-            > **Canonical framework policy source.** Maintainers: edit
-            > `src/Mauve.Governance.Templates/templates/docs/governance.md`. Governance
-            > installs a managed copy at `docs/governance.md` in the framework checkout;
-            > consumer bundles omit that copy and install only root `governance.md`.
-            """,
-                """
-            > **Managed file: do not edit directly.** Mauve.Governance replaces this
-            > document on a bundle update. Propose framework-wide changes to the
-            > [original policy source](https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md);
-            > put repository-specific additions outside `.mauve-governance/manifest.json`.
-            """, StringComparison.Ordinal)
-            .Replace(
-                """
-            Consumer-distributed files MUST have one authored source under
-            Mauve.Governance's `src/Mauve.Governance.Templates/templates/`. The canonical
-            policy MUST remain authored at that source path. The framework repository MAY
-            install a managed copy at `docs/governance.md`, but consumer bundles MUST NOT
-            install that framework-only copy; consumers receive the root `governance.md`
-            entry point.
-            The Templates package embeds distributed assets and the Tool installs the
-            framework-only copy when it runs from the framework checkout.
-            """,
-                """
-            Consumer-distributed files, including this canonical policy, MUST have
-            one authored source under Mauve.Governance's
-            `src/Mauve.Governance.Templates/templates/`; the Templates package embeds them
-            and the Tool installs the same assets into the framework repository.
-            """, StringComparison.Ordinal)
-            .Replace(
-                """
-            catalog-customizable `style-guide.md` inline without a record command.
-            `.editorconfig` MUST be a consumer-owned scaffold, created when missing and
-            preserved by updates. `.globalconfig` MUST be an exact-managed analyzer
-            baseline containing required Governance diagnostic severities. Updates MUST
-            use the authenticated stored upstream base, current consumer text and new
-            upstream text. A merge conflict MUST block all repository writes; reviewed
-            resolutions MUST match the current merge inputs. Snapshots and manifest
-            metadata MUST NOT be edited by consumers.
-            """,
-                """
-            catalog-customizable `.editorconfig` and `style-guide.md` inline without a
-            record command. Updates MUST use the authenticated stored upstream base,
-            current consumer text and new upstream text. A merge conflict MUST block all
-            repository writes; reviewed resolutions MUST match the current merge inputs.
-            Snapshots and manifest metadata MUST NOT be edited by consumers.
-            """, StringComparison.Ordinal)
-            .Replace(
-                """
-            The canonical policy source MUST remain maintainer-authored in Templates.
-            Its framework-checkout copy, consumer `governance.md`, `.globalconfig`,
-            workflows, agents, skills and tool manifests MUST remain exact-managed unless
-            a later catalog explicitly changes their capability. Configuration scanning
-            MUST reject explicit reductions of required MGTEST/MGLOG severities in
-            consumer-owned `.editorconfig` inputs.
-            """,
-                """
-            The `.globalconfig` companion MUST remain consumer-owned and create-once.
-            Canonical policies, workflows, agents, skills and tool manifests MUST remain
-            exact-managed unless a later catalog explicitly changes their capability.
-            """, StringComparison.Ordinal);
+        var fixture = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory,
+            "../../../../../tests/fixtures/governance-policy-0.30.1.md"));
+        var previousPolicy = File.ReadAllText(fixture);
         var previousBundle = BundleCatalog.History.Single(bundle => bundle.Version == previousVersion);
         var previousHash = previousBundle.Hashes[retiredPath];
         Assert.Equal(previousHash, BundleCatalog.Hash(previousPolicy));
