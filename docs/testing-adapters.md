@@ -82,7 +82,8 @@ sets required diagnostic severities; it does not install the package or
 build consumer projects.
 
 `MGTEST006` offers a code fix to combine unambiguous separate annotations.
-The fixer uses active or planned document titles when available. `MGTEST007`
+The fixer uses active or planned document titles when they fit the TRX
+metadata size limit; otherwise it uses the requirement ID alone. `MGTEST007`
 reports requirement IDs missing from both inventories; `MGTEST008` reports
 an unreadable or malformed inventory. The package supplies feature documents
 as Roslyn additional files when it finds an enrolled repository. Set the

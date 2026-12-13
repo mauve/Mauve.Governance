@@ -71,7 +71,8 @@ public sealed class CombineMetadataCodeFixProvider : CodeFixProvider
             var arguments = syntax.ArgumentList!.Arguments;
             var title = change.Title;
             if (title.Length == 0 && inventory.Error is null &&
-                inventory.Requirements.TryGetValue(change.Requirement, out var foundTitle))
+                inventory.Requirements.TryGetValue(change.Requirement, out var foundTitle) &&
+                change.Feature.Length + 1 + change.Requirement.Length + 1 + foundTitle.Length <= 4096)
             {
                 title = foundTitle;
             }

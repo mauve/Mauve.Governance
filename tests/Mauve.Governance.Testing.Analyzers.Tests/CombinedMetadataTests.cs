@@ -223,6 +223,34 @@ public sealed class CombinedMetadataTests
 
     [Trait("Feature", "FEAT-03")]
     [Trait("Requirement", "FEAT-03-001")]
+    [Theory]
+    [InlineData(4078, false, true)]
+    [InlineData(4079, false, false)]
+    [InlineData(4078, true, true)]
+    [InlineData(4079, true, false)]
+    public async Task Fix_uses_inventory_title_only_when_combined_metadata_fits_trx_limit(
+        int titleLength, bool wrapper, bool expectTitle)
+    {
+        var title = new string('T', titleLength);
+        var feature = wrapper ? "[Feature(\"FEAT-A\")]" : "[Trait(\"Feature\", \"FEAT-A\")]";
+        var requirement = wrapper ? "[Requirement(\"FEAT-A-001\")]" : "[Trait(\"Requirement\", \"FEAT-A-001\")]";
+        using var fixture = Create($$"""
+            using Xunit;
+            using Mauve.Governance.Testing.XunitV2;
+            class Tests {
+                [Fact] {{feature}} {{requirement}} void Test() {}
+            }
+            """, (ActivePath, $"# FEAT-A: Example\n## Requirements\n### FEAT-A-001 - {title}\n"));
+        var diagnostic = Assert.Single(await Analyze(fixture.Document, fixture.Files));
+        var updated = await Fix(fixture.Document, diagnostic);
+        var text = (await updated.GetTextAsync()).ToString();
+        Assert.Equal(expectTitle, text.Contains(title, StringComparison.Ordinal));
+        Assert.Contains("FEAT-A-001", text);
+        Assert.Empty(await Analyze(updated, fixture.Files));
+    }
+
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-001")]
     [Fact]
     public async Task Fix_all_updates_each_method_without_touching_already_combined_links()
     {
