@@ -116,7 +116,8 @@ internal static class ValidationMatrix
             if (report.SchemaVersion != 3)
             {
                 throw new InvalidDataException(
-                    "A validation matrix requires schema-3 evidence; reimport identity-bearing TRX files.");
+                    "A validation matrix requires schema-3 evidence; reimport " +
+                    "runner-generated TRX with test details and governance metadata.");
             }
             foreach (var run in report.Runs)
             {
