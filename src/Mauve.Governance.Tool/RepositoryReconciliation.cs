@@ -8,6 +8,7 @@ internal sealed record RepositoryChangePlan(string ManifestFile, string Manifest
     IReadOnlyList<RepositoryChange> ManagedChanges, IReadOnlyList<string> RetiredFiles)
 {
     internal IReadOnlyDictionary<string, string?> Inputs { get; init; } = new Dictionary<string, string?>();
+    internal IReadOnlyList<string> DriftedPaths { get; init; } = [];
     internal bool HasChanges => ManagedChanges.Count != 0 || RetiredFiles.Count != 0 || ManifestChanged;
 
     internal int Reconcile(IReadOnlyList<RepositoryChange> scaffolds, bool check)
@@ -15,10 +16,30 @@ internal sealed record RepositoryChangePlan(string ManifestFile, string Manifest
         if (check)
         {
             Console.WriteLine($"{ManagedChanges.Count + RetiredFiles.Count} managed files and {scaffolds.Count} editable scaffolds would change; manifest change: {ManifestChanged}.");
+            var affectedPaths = ManagedChanges.Select(change => change.Path)
+                .Concat(RetiredFiles)
+                .Concat(scaffolds.Select(change => change.Path))
+                .Concat(DriftedPaths)
+                .Append(ManifestChanged ? ManifestFile : null)
+                .Where(path => path is not null)
+                .Select(path => Path.GetRelativePath(Path.GetDirectoryName(Path.GetDirectoryName(ManifestFile))!, path!))
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal)
+                .Select(path => path.Replace('\\', '/'));
+            var affected = string.Join(", ", affectedPaths);
+            Console.WriteLine(affected.Length == 0
+                ? "Affected paths: none."
+                : $"Affected paths: {affected}.");
             return HasChanges || scaffolds.Count != 0 ? 1 : 0;
         }
         RepositoryTransaction.Apply(this, scaffolds);
         Console.WriteLine($"Governance {RepositoryBundle.Version}: applied {ManagedChanges.Count + RetiredFiles.Count} managed file changes and {scaffolds.Count} editable scaffolds.");
+        if (DriftedPaths.Count != 0)
+        {
+            var root = Path.GetDirectoryName(Path.GetDirectoryName(ManifestFile))!;
+            Console.WriteLine("Drifted paths authorized for replacement or migration: " +
+                string.Join(", ", DriftedPaths.Select(path => Path.GetRelativePath(root, path).Replace('\\', '/')).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)));
+        }
         return 0;
     }
 }
@@ -102,6 +123,26 @@ internal static class RepositoryReconciliation
         var changes = new List<RepositoryChange>();
         var conflicts = new List<CustomizationConflict>();
         var usedResolutions = new HashSet<string>(StringComparer.Ordinal);
+        var driftedPaths = new List<string>();
+        foreach (var file in owned.Values.Where(file => file.BasePath is null))
+        {
+            var path = RepositoryFiles.Resolve(state.Root, file.Path);
+            if (!File.Exists(path))
+            {
+                continue;
+            }
+            try
+            {
+                if (BundleCatalog.Hash(CustomizationRules.ReadText(path)) != file.Sha256)
+                {
+                    driftedPaths.Add(path);
+                }
+            }
+            catch (InvalidDataException)
+            {
+                driftedPaths.Add(path);
+            }
+        }
         foreach (var (path, content) in currentTemplates)
         {
             if (sourceTool && path == RepositoryBundle.ToolManifestPath)
@@ -229,7 +270,7 @@ internal static class RepositoryReconciliation
         return new(state.ManifestFile, text,
             !File.Exists(state.ManifestFile) || File.ReadAllText(state.ManifestFile) != text,
             changes, retiredFiles)
-        { Inputs = inputs };
+        { Inputs = inputs, DriftedPaths = driftedPaths };
     }
 
     internal static IReadOnlyList<RepositoryChange> PlanScaffolds(string root)
