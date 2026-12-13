@@ -75,8 +75,9 @@ internal sealed class RequirementInventory
             {
                 var sourceLine = text.Lines.GetLineFromPosition(block.Span.Start);
                 var line = sourceLine.ToString().Substring(block.Span.Start - sourceLine.Start);
-                if (!line.StartsWith("### FEAT-", StringComparison.Ordinal)) continue;
+                if (!line.StartsWith("### ", StringComparison.Ordinal)) continue;
                 var declaration = line.Substring(4).Trim();
+                if (!declaration.StartsWith("FEAT-", StringComparison.Ordinal)) continue;
                 var id = declaration.Split(' ')[0];
                 if (!RequirementMetadata.IsIdentifier(id, feature + "-") || requirements.ContainsKey(id))
                 {

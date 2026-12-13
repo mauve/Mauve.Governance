@@ -115,6 +115,26 @@ public sealed class CombinedMetadataTests
 
     [Trait("Feature", "FEAT-03")]
     [Trait("Requirement", "FEAT-03-001")]
+    [Theory]
+    [InlineData("  ")]
+    [InlineData("    ")]
+    public async Task Inventory_accepts_whitespace_before_requirement_ids(string spacing)
+    {
+        using var fixture = Create("""
+            using Xunit;
+            class Tests {
+                [Fact] [Trait("Feature", "FEAT-A")]
+                [Trait("Requirement", "FEAT-A-001")] void Test() {}
+            }
+            """, (ActivePath, $"# FEAT-A: Example\n## Requirements\n###{spacing}FEAT-A-001 - First title\n"));
+        var diagnostic = Assert.Single(await Analyze(fixture.Document, fixture.Files));
+        Assert.Equal(TestMetadataAnalyzer.PreferCombinedMetadataId, diagnostic.Id);
+        var fixedDocument = await Fix(fixture.Document, diagnostic);
+        Assert.Contains("FEAT-A/FEAT-A-001 First title", (await fixedDocument.GetTextAsync()).ToString());
+    }
+
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-001")]
     [Fact]
     public async Task Invalid_inventory_is_reported_instead_of_claiming_requirements_are_unknown()
     {
@@ -206,6 +226,58 @@ public sealed class CombinedMetadataTests
         Assert.Contains("FEAT-B/FEAT-B-001 Planned title", text);
         Assert.Contains("// preserve this comment", text);
         Assert.Empty(await Analyze(updated, fixture.Files));
+    }
+
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-001")]
+    [Fact]
+    public async Task Fix_all_skips_unsafe_requirement_arguments_and_fixes_safe_methods()
+    {
+        using var fixture = Create("""
+            using Xunit;
+            using Mauve.Governance.Testing.XunitV2;
+            class OptionalTraitAttribute : TraitAttribute {
+                public OptionalTraitAttribute(string name, string value = "FEAT-A-001") : base(name, value) {}
+            }
+            class Tests {
+                [Fact] [Trait("Feature", "FEAT-A")]
+                [Trait("Requirement", "FEAT-A-" /* native comment */ + "001")]
+                void NativeComment() {}
+                [Fact] [Feature("FEAT-A")]
+                [Requirement("FEAT-A-" /* wrapper comment */ + "001")]
+                void WrapperComment() {}
+                [Fact] [Trait("Feature", "FEAT-A")]
+                [OptionalTrait("Requirement")]
+                void OptionalArgument() {}
+                [Fact] [Trait("Feature", "FEAT-A")]
+                [Trait("Requirement", "FEAT-A-001")]
+                void Safe() {}
+            }
+            """, (ActivePath, Active));
+        var diagnostics = await Analyze(fixture.Document, fixture.Files);
+        Assert.Equal(4, diagnostics.Length);
+        var provider = new CombineMetadataCodeFixProvider();
+        foreach (var diagnostic in diagnostics.Where(diagnostic => !diagnostic.GetMessage().Contains("'Safe'", StringComparison.Ordinal)))
+        {
+            var actions = new List<CodeAction>();
+            await provider.RegisterCodeFixesAsync(new CodeFixContext(fixture.Document, diagnostic,
+                (action, _) => actions.Add(action), CancellationToken.None));
+            Assert.Empty(actions);
+        }
+
+        var context = new FixAllContext(fixture.Document, provider, FixAllScope.Document, "CombineMetadata",
+            provider.FixableDiagnosticIds, new FixAllDiagnostics(diagnostics), CancellationToken.None);
+        var action = await provider.GetFixAllProvider().GetFixAsync(context);
+        Assert.NotNull(action);
+        var operations = await action.GetOperationsAsync(CancellationToken.None);
+        var updated = Assert.Single(operations.OfType<ApplyChangesOperation>()).ChangedSolution
+            .GetDocument(fixture.Document.Id)!;
+        var text = (await updated.GetTextAsync()).ToString();
+        Assert.Contains("/* native comment */", text);
+        Assert.Contains("/* wrapper comment */", text);
+        Assert.Contains("[OptionalTrait(\"Requirement\")]", text);
+        Assert.Contains("FEAT-A/FEAT-A-001 First title", text);
+        Assert.Equal(3, (await Analyze(updated, fixture.Files)).Length);
     }
 
     private static Fixture Create(string source, params (string Path, string Content)[] files)

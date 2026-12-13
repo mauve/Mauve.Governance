@@ -149,6 +149,13 @@ public sealed class CombineMetadataCodeFixProvider : CodeFixProvider
             {
                 var wrapper = attribute.AttributeClass is not null &&
                     MetadataAttributes.IsGovernanceWrapper(attribute.AttributeClass, out _);
+                if ((!wrapper && syntax.ArgumentList.Arguments.Count < 2) ||
+                    syntax.ArgumentList.DescendantTrivia().Any(trivia =>
+                        trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) ||
+                        trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)))
+                {
+                    return false;
+                }
                 requirements.Add((syntax, value, wrapper));
             }
         }

@@ -519,7 +519,7 @@ public static class TrxEvidence
             string requirement;
             if (RequirementMetadata.HasOwner(value))
             {
-                if (!RequirementMetadata.TryParse(value, out feature, out requirement) ||
+                if (!RequirementMetadata.TryParse(value, out feature, out requirement) || !IsFeature(feature) ||
                     !IsIdentifier(requirement))
                 {
                     throw new InvalidDataException($"TRX test has invalid Requirement link '{value}'.");
