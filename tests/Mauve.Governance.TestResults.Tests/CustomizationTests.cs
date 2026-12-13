@@ -482,7 +482,18 @@ public sealed class CustomizationTests
         File.WriteAllText(editorConfig, localEditorConfig);
 
         var beforeCheck = repo.Snapshot();
-        Assert.Equal(1, RepositoryUpdater.Run(repo.Root, new(Check: true)));
+        var originalOut = Console.Out;
+        using var output = new StringWriter();
+        try
+        {
+            Console.SetOut(output);
+            Assert.Equal(1, RepositoryUpdater.Run(repo.Root, new(Check: true)));
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+        Assert.Contains("Drifted managed paths: .editorconfig.", output.ToString());
         Assert.Equal(beforeCheck, repo.Snapshot());
 
         Assert.Equal(0, RepositoryUpdater.Run(repo.Root, new()));
