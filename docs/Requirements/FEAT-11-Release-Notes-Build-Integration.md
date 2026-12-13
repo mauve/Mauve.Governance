@@ -54,7 +54,7 @@ The build integration SHOULD expose a supported escaped substitution property fo
 
 **Acceptance:** the custom nuspec can reference `MauveGovernanceNuspecReleaseNotes` in `NuspecProperties` inside a CDATA `releaseNotes` element and preserve multiline text, XML punctuation, and MSBuild property punctuation in the package metadata. Existing `NuspecProperties` entries MUST remain intact, and explicit `PackageReleaseNotes` values MUST take precedence over changelog extraction.
 
-**Security:** custom nuspec escaping MUST not alter `PackageReleaseNotes` for normal SDK-generated nuspecs or permit opt-out to silently add generated properties.
+**Security:** custom nuspec escaping MUST NOT alter `PackageReleaseNotes` for normal SDK-generated nuspecs. The build integration MUST NOT add generated nuspec properties when release-note generation is disabled.
 
 ## Metrics Impact
 
