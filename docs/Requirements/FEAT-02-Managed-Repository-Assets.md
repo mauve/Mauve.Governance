@@ -89,6 +89,12 @@ with their source locations.
 The lifecycle validator MUST be available as a reusable library independent
 of the CLI. Markdown inside code blocks MUST NOT supply section headings
 or required evidence fields.
+A public parser MUST read a single UTF-8 feature document from a stream
+without closing it. The parser MUST return feature identity, section content
+and requirement declarations, including evidence statements and labeled
+metrics values, and MUST reject invalid or duplicate IDs.
+The parser MUST bound document input and MUST support non-seekable streams.
+Parsing a single document MUST NOT be presented as repository validation.
 Enrollment MUST scaffold an editable `docs/Requirements/FEATURE_TEMPLATE.md`
 starter when absent and MUST preserve consumer edits on updates.
 
@@ -96,7 +102,9 @@ starter when absent and MUST preserve consumer edits on updates.
 Security lines and missing planned status; metrics tests cover inline and
 multiline declarations, tags, duplicates and source locations. Repository
 setup tests verify the feature starter is scaffolded without becoming
-manifest-owned and survives updates.
+manifest-owned and survives updates. Parser tests cover document headings,
+content, identifiers, stream ownership, non-seekable input, invalid UTF-8
+and input limits.
 
 **Security:** unverified designs cannot appear as implemented coverage.
 

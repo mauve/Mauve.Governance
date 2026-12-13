@@ -9,7 +9,6 @@
     <PackageTags>governance;requirements;markdown;validation</PackageTags>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Shared/RequirementDocument.cs" Link="RequirementDocument.cs" />
     <InternalsVisibleTo Include="Mauve.Governance.Requirements.Tests" />
     <PackageReference Include="Markdig" />
   </ItemGroup>

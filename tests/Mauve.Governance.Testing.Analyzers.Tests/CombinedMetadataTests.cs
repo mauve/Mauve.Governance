@@ -200,6 +200,21 @@ public sealed class CombinedMetadataTests
         Assert.Equal(TestMetadataAnalyzer.InvalidRequirementInventoryId, diagnostic.Id);
     }
 
+    [Trait("Requirement", "FEAT-03/FEAT-03-001")]
+    [Theory]
+    [InlineData("# FEAT-A: Example\n### FEAT-A-001 - One\n### FEAT-A-001 - Duplicate")]
+    [InlineData("# FEAT-A: Example\n### FEAT-B-001 - Wrong feature")]
+    [InlineData("# FEAT-A: Example\n### FEAT-A-! - Invalid")]
+    public async Task Invalid_document_declarations_fail_the_inventory(string document)
+    {
+        using var fixture = Create("""
+            using Xunit;
+            class Tests { [Fact] [Trait("Requirement", "FEAT-A/FEAT-A-001")] void Test() {} }
+            """, (ActivePath, document));
+        Assert.Equal(TestMetadataAnalyzer.InvalidRequirementInventoryId,
+            Assert.Single(await Analyze(fixture.Document, fixture.Files)).Id);
+    }
+
     [Trait("Feature", "FEAT-03")]
     [Trait("Requirement", "FEAT-03-001")]
     [Fact]

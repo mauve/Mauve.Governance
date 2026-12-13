@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
-using Markdig.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Mauve.Governance.Requirements;
 
@@ -52,34 +51,27 @@ internal sealed class RequirementInventory
                 return new RequirementInventory(available, requirements, $"document inventory exceeds the size limit at '{file.Path}'");
             }
             totalBytes += bytes;
-            var lines = text.Lines;
-            var heading = lines.Count == 0 ? "" : lines[0].ToString();
-            if (!RequirementDocument.TryGetFeatureId(heading, out var feature))
+            ParsedDocument document;
+            try
             {
-                return new RequirementInventory(available, requirements, $"invalid feature heading in '{file.Path}'");
+                document = RequirementDocumentSyntax.Read(source);
             }
-            if (!RequirementDocument.IsValidIdentifier(feature, "FEAT-") ||
-                !Path.GetFileName(file.Path).StartsWith(feature + "-", StringComparison.Ordinal))
+            catch (InvalidDataException exception)
+            {
+                return new RequirementInventory(available, requirements, $"invalid document '{file.Path}': {exception.Message}");
+            }
+
+            if (!Path.GetFileName(file.Path).StartsWith(document.FeatureId + "-", StringComparison.Ordinal))
             {
                 return new RequirementInventory(available, requirements, $"invalid feature identity in '{file.Path}'");
             }
-
-            var blocks = RequirementDocument.Parse(source);
-            if (!RequirementDocument.HasLeadingFeatureHeading(blocks))
+            foreach (var declaration in document.Requirements)
             {
-                return new RequirementInventory(available, requirements, $"invalid feature heading in '{file.Path}'");
-            }
-            foreach (var block in blocks.OfType<HeadingBlock>().Where(block => block.Level == 3))
-            {
-                var sourceLine = text.Lines.GetLineFromPosition(block.Span.Start);
-                var line = sourceLine.ToString().Substring(block.Span.Start - sourceLine.Start);
-                if (!RequirementDocument.TryGetRequirement(RequirementDocument.HeadingLineText(line, 3),
-                        out var id, out var title)) continue;
-                if (!RequirementDocument.IsValidIdentifier(id, feature + "-") || requirements.ContainsKey(id))
+                if (requirements.ContainsKey(declaration.Id))
                 {
-                    return new RequirementInventory(available, requirements, $"invalid or duplicate requirement '{id}' in '{file.Path}'");
+                    return new RequirementInventory(available, requirements, $"invalid or duplicate requirement '{declaration.Id}' in '{file.Path}'");
                 }
-                requirements.Add(id, title);
+                requirements.Add(declaration.Id, declaration.Title);
             }
         }
 

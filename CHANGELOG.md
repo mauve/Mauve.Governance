@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   links, and diagnostics for unknown requirements and invalid inventories.
 - Share feature-document parsing between requirement validation and test
   metadata analysis.
+- Expose a bounded, stream-based feature-document parser in the Requirements
+  package, including section content, requirement evidence, and metric values.
 
 ### Fixed
 

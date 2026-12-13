@@ -12,7 +12,7 @@
     <PackageTags>governance;testing;analyzer;roslyn</PackageTags>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Shared/RequirementDocument.cs" Link="RequirementDocument.cs" />
+    <Compile Include="../Mauve.Governance.Requirements/RequirementDocumentSyntax.cs" Link="RequirementDocumentSyntax.cs" />
     <Compile Include="../Shared/RequirementMetadata.cs" Link="RequirementMetadata.cs" />
     <Compile Include="../Shared/MetadataAttributes.cs" Link="MetadataAttributes.cs" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />

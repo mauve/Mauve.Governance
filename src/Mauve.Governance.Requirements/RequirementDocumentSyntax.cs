@@ -1,13 +1,52 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Markdig;
 using Markdig.Syntax;
 
 namespace Mauve.Governance.Requirements;
 
-internal static class RequirementDocument
+internal static class RequirementDocumentSyntax
 {
     internal static Block[] Parse(string source) => Markdown.Parse(source).ToArray();
+
+    internal static ParsedDocument Read(string source)
+    {
+        var firstLineEnd = source.IndexOf('\n');
+        var firstLine = source.Substring(0, firstLineEnd < 0 ? source.Length : firstLineEnd).TrimEnd('\r');
+        if (!TryGetFeatureId(firstLine, out var feature) || !IsValidIdentifier(feature, "FEAT-"))
+        {
+            throw new InvalidDataException("Feature document must begin with a valid owning FEAT heading.");
+        }
+
+        var blocks = Parse(source);
+        if (!HasLeadingFeatureHeading(blocks))
+        {
+            throw new InvalidDataException("Feature document must begin with an owning FEAT heading.");
+        }
+
+        var title = firstLine.Substring(2 + feature.Length).Trim().TrimStart(':').Trim();
+        var declarations = new List<RequirementDeclaration>();
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        for (var index = 0; index < blocks.Length; index++)
+        {
+            if (blocks[index] is not HeadingBlock { Level: 3 } heading ||
+                !TryGetRequirement(HeadingText(source, heading), out var id, out var requirementTitle))
+            {
+                continue;
+            }
+
+            if (!IsValidIdentifier(id, feature + "-") || !ids.Add(id))
+            {
+                throw new InvalidDataException("Duplicate, malformed or cross-feature requirement ID.");
+            }
+
+            declarations.Add(new RequirementDeclaration(id, requirementTitle, index));
+        }
+
+        return new ParsedDocument(source, feature, title, blocks, declarations);
+    }
 
     internal static bool HasLeadingFeatureHeading(Block[] blocks) =>
         blocks.Length != 0 && blocks[0] is HeadingBlock { Level: 1 } heading && heading.Span.Start == 0;
@@ -81,4 +120,21 @@ internal static class RequirementDocument
     private static bool IsAlphanumeric(char character) =>
         character >= 'A' && character <= 'Z' || character >= 'a' && character <= 'z' ||
         character >= '0' && character <= '9';
+}
+
+internal sealed class ParsedDocument(
+    string source, string featureId, string title, Block[] blocks, List<RequirementDeclaration> requirements)
+{
+    internal string Source { get; } = source;
+    internal string FeatureId { get; } = featureId;
+    internal string Title { get; } = title;
+    internal Block[] Blocks { get; } = blocks;
+    internal List<RequirementDeclaration> Requirements { get; } = requirements;
+}
+
+internal sealed class RequirementDeclaration(string id, string title, int blockIndex)
+{
+    internal string Id { get; } = id;
+    internal string Title { get; } = title;
+    internal int BlockIndex { get; } = blockIndex;
 }
