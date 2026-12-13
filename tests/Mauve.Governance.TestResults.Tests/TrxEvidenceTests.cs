@@ -242,8 +242,7 @@ public sealed class TrxEvidenceTests
     }
 
     [Fact]
-    [Trait("Feature", "FEAT-01")]
-    [Trait("Requirement", "FEAT-01-003")]
+    [Trait("Requirement", "FEAT-01/FEAT-01-003")]
     public void Mtp_trx_without_governance_logger_name_preserves_identity_and_metadata()
     {
         using var fixtures = new Fixtures();

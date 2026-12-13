@@ -3,8 +3,9 @@
 ## Status
 
 **PARTIAL**. The TRX reader, merge library, `evidence test import` command,
-metadata-bearing VSTest logger and identity-bearing MTP/NativeAOT TRX import are
-implemented locally. Real MSTest, xUnit v2/v3 and NUnit runs verify
+metadata-bearing VSTest logger and import of runner-generated TRX with test
+details and governance metadata from MTP/NativeAOT are implemented locally.
+Real MSTest, xUnit v2/v3 and NUnit runs verify
 parameterized pass/fail, skips and reruns. MTP integration tests exercise
 managed runs; NativeAOT verification requires a Linux x64 toolchain and
 explicit opt-in. MTP class-only identities cannot match method-level source
@@ -28,9 +29,10 @@ from source files or display names. See the canonical
 
 ### FEAT-01-001 - Bounded and truthful TRX evidence
 
-The reader MUST accept only schema-3 evidence imported from an identity-bearing
-governance or MTP TRX; schema-1 and schema-2 reports MUST be rejected and
-reimported. It MUST reject malformed, unbounded and external-entity XML, and
+The reader MUST accept only schema-3 evidence imported from runner-generated TRX
+with test details and governance metadata from the Governance logger or MTP;
+schema-1 and schema-2 reports MUST be rejected and reimported. It MUST reject
+malformed, unbounded and external-entity XML, and
 tests with missing, duplicate or cross-feature metadata. It MUST retain
 individual run identities, test outcomes and digests; duplicate byte-identical
 imports MUST be idempotent.
