@@ -50,6 +50,15 @@ internal static class ValidationMatrix
         Converters = { new JsonStringEnumConverter() }
     };
 
+    internal static string SummarizeStatusCounts(IEnumerable<MatrixCell> cells)
+    {
+        var counts = cells.GroupBy(static cell => cell.Status, StringComparer.Ordinal)
+            .OrderBy(static group => group.Key, StringComparer.Ordinal)
+            .Select(static group => $"{group.Key}={group.Count()}");
+        var summary = string.Join(", ", counts);
+        return summary.Length == 0 ? "none" : summary;
+    }
+
     internal static string[] VerificationProblems(ValidationMatrixReport report, IReadOnlySet<string> targets)
     {
         static bool Accepted(string status) => status is "Passed" or "Waived";
