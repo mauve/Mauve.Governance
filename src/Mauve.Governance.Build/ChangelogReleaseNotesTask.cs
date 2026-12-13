@@ -23,7 +23,7 @@ public sealed class ChangelogReleaseNotesTask : Microsoft.Build.Utilities.Task
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(ReleaseNotes))
+            if (string.IsNullOrEmpty(ReleaseNotes))
             {
                 ReleaseNotes = ChangelogReleaseNotes.ExtractReleaseNotes(ChangelogFile, PackageVersion, ReleaseCount);
             }

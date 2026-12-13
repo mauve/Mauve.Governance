@@ -183,6 +183,27 @@ if release_notes is None or release_notes.text is None or release_notes.text != 
     raise SystemExit("Custom nuspec explicit release notes did not preserve punctuation.")
 PY
 
+dotnet msbuild "$consumer/Consumer.csproj" -t:_GetOutputItemsFromPack \
+    "-p:NuspecFile=$consumer/custom.nuspec" \
+    "-p:MauveGovernanceChangelogPath=$consumer/missing.md" \
+    '-p:PackageReleaseNotes=   ' '-p:NuspecProperties=tags=CustomTag' \
+    -getProperty:PackageReleaseNotes,MauveGovernanceNuspecReleaseNotes,NuspecProperties --verbosity quiet \
+    > "$work/whitespace-properties.json"
+python3 - "$work/whitespace-properties.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as file:
+    properties = json.load(file)["Properties"]
+if (properties["PackageReleaseNotes"] != "   " or
+        properties["MauveGovernanceNuspecReleaseNotes"] != "   " or
+        "MauveGovernanceNuspecReleaseNotes=   " not in properties["NuspecProperties"]):
+    raise SystemExit("Whitespace-only explicit release notes were not preserved.")
+PY
+pack custom-whitespace "-p:NuspecFile=$consumer/custom.nuspec" \
+    "-p:MauveGovernanceChangelogPath=$consumer/missing.md" \
+    '-p:PackageReleaseNotes=   ' '-p:NuspecProperties=tags=CustomTag'
+
 pack custom-no-properties "-p:NuspecFile=$consumer/custom.nuspec"
 notes custom-no-properties | grep -q 'CDATA terminator:'
 

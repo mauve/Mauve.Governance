@@ -23,6 +23,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Honor whitespace-only explicit release notes for custom nuspec packaging
+  without reading the changelog.
 - Include every validation matrix cell status in the console summary.
 - Identify every missing requirement and validation-target combination in
   target-aware validation diagnostics.
