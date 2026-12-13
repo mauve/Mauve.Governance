@@ -1318,7 +1318,7 @@ public sealed class CliProcessTests
         Assert.True(process.ExitCode == 0, $"git {string.Join(' ', arguments)} failed: {error}");
     }
 
-    private static (int ExitCode, string Output, string Error) Run(params string[] arguments)
+    internal static (int ExitCode, string Output, string Error) Run(params string[] arguments)
     {
         var assembly = typeof(RepositoryBundle).Assembly.Location;
         var testAssembly = typeof(CliProcessTests).Assembly.Location;

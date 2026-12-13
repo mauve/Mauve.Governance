@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Support identity-bearing MTP and NativeAOT TRX evidence imports without
+  requiring the VSTest-only governance logger.
 - Add a test-metadata migration analyzer and code fix, combined requirement
   links, and diagnostics for unknown requirements and invalid inventories.
 - Share feature-document parsing between requirement validation and test
@@ -26,6 +28,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Replace the MTP TRX verification script with managed and opt-in NativeAOT
+  integration tests.
 - Make the Requirements library available to .NET Standard 2.0 consumers and
   use it directly in the test metadata analyzer and code fix.
 

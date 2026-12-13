@@ -23,8 +23,9 @@ public sealed record TestObservation(
     public string[]? ValidationTargets { get; init; }
 
     /// <summary>
-    /// The unnormalized runner-provided fully qualified test name from the governance TRX logger.
-    /// This value alone does not establish source identity or test completeness.
+    /// The unnormalized runner-provided identity from the TRX test method class name.
+    /// Some runners provide only the class name; this value alone does not establish
+    /// source identity or test completeness.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? RunnerFullyQualifiedName { get; init; }
@@ -142,7 +143,7 @@ public static class TrxEvidence
         }
     }
 
-    /// <summary>Import a governance-logger TRX with its runner identity into a schema-3 report.</summary>
+    /// <summary>Import an identity-bearing runner TRX into a schema-3 report.</summary>
     public static EvidenceReport AddIdentifiedTrx(EvidenceReport existing, string path, string validationTarget)
     {
         if (validationTarget is null || !ValidIdSuffix(validationTarget.AsSpan()))
@@ -158,7 +159,7 @@ public static class TrxEvidence
         if (existing.SchemaVersion != 3)
         {
             throw new InvalidDataException(
-                "Evidence report must use schema 3; reimport governance-logger TRX files.");
+                "Evidence report must use schema-3 evidence; reimport identity-bearing TRX files.");
         }
         using var stream = OpenBounded(path, MaximumTrxBytes);
         var hash = Convert.ToHexString(SHA256.HashData(stream));
@@ -267,10 +268,6 @@ public static class TrxEvidence
             if (reader.Depth == 0 && reader.LocalName == "TestRun")
             {
                 runId = Required(reader.GetAttribute("id"), "TRX run id");
-                if (reader.GetAttribute("name") != "Mauve Governance test run")
-                {
-                    throw new InvalidDataException("Identified evidence requires a governance-logger TRX.");
-                }
                 continue;
             }
 
