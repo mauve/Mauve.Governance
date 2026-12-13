@@ -1,4 +1,4 @@
-<Project>
+<Project TreatAsLocalProperty="NuspecProperties">
   <UsingTask TaskName="Mauve.Governance.Build.ChangelogReleaseNotesTask"
              AssemblyFile="$(MSBuildThisFileDirectory)..\lib\net11.0\Mauve.Governance.Build.dll" />
 
@@ -16,11 +16,12 @@
   <Target Name="SetMauveGovernanceNuspecReleaseNotes"
           BeforeTargets="_GetOutputItemsFromPack;GenerateNuspec;GeneratePackageOnBuild"
           DependsOnTargets="SetPackageReleaseNotes"
-          Condition="'$(MauveGovernanceReleaseNotesEnabled)' == 'true' and '$(NuspecFile)' != '' and '$(PackageReleaseNotes)' != '' and '$(MauveGovernanceNuspecReleaseNotes)' == ''">
+          Condition="'$(MauveGovernanceReleaseNotesEnabled)' == 'true' and '$(NuspecFile)' != ''">
     <ChangelogReleaseNotesTask ChangelogFile="$(MauveGovernanceChangelogPath)"
                                PackageVersion="$(PackageVersion)"
                                ReleaseCount="$(MauveGovernanceReleaseNotesCount)"
-                               ReleaseNotes="$(PackageReleaseNotes)">
+                               ReleaseNotes="$(PackageReleaseNotes)"
+                               Condition="'$(PackageReleaseNotes)' != '' and '$(MauveGovernanceNuspecReleaseNotes)' == ''">
       <Output TaskParameter="NuspecReleaseNotes" PropertyName="MauveGovernanceNuspecReleaseNotes" />
     </ChangelogReleaseNotesTask>
   </Target>
@@ -28,11 +29,10 @@
   <Target Name="AddMauveGovernanceNuspecProperties"
           BeforeTargets="_GetOutputItemsFromPack;GenerateNuspec;GeneratePackageOnBuild"
           DependsOnTargets="SetMauveGovernanceNuspecReleaseNotes"
-          Condition="'$(MauveGovernanceReleaseNotesEnabled)' == 'true' and '$(NuspecFile)' != '' and '$(MauveGovernanceNuspecReleaseNotes)' != ''">
-    <PropertyGroup>
+          Condition="'$(MauveGovernanceReleaseNotesEnabled)' == 'true' and '$(NuspecFile)' != ''">
+    <PropertyGroup Condition="'$(MauveGovernanceNuspecReleaseNotes)' != ''">
       <MauveGovernanceEscapedNuspecReleaseNotes>$([MSBuild]::Escape($(MauveGovernanceNuspecReleaseNotes)))</MauveGovernanceEscapedNuspecReleaseNotes>
-      <NuspecProperties Condition="'$(NuspecProperties)' == ''">MauveGovernanceNuspecReleaseNotes=$(MauveGovernanceEscapedNuspecReleaseNotes)</NuspecProperties>
-      <NuspecProperties Condition="'$(NuspecProperties)' != ''">MauveGovernanceNuspecReleaseNotes=$(MauveGovernanceEscapedNuspecReleaseNotes);$(NuspecProperties)</NuspecProperties>
+      <NuspecProperties>$(NuspecProperties);MauveGovernanceNuspecReleaseNotes=$(MauveGovernanceEscapedNuspecReleaseNotes)</NuspecProperties>
     </PropertyGroup>
   </Target>
 </Project>

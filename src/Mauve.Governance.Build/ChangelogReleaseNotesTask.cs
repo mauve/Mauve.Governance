@@ -28,7 +28,7 @@ public sealed class ChangelogReleaseNotesTask : Microsoft.Build.Utilities.Task
                 ReleaseNotes = ChangelogReleaseNotes.ExtractReleaseNotes(ChangelogFile, PackageVersion, ReleaseCount);
             }
 
-            NuspecReleaseNotes = ReleaseNotes;
+            NuspecReleaseNotes = ReleaseNotes.Replace("]]>", "]]]]><![CDATA[>", StringComparison.Ordinal);
             return true;
         }
         catch (Exception exception)
