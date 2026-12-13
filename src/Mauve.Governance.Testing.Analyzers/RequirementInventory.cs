@@ -58,7 +58,7 @@ internal sealed class RequirementInventory
             {
                 return new RequirementInventory(available, requirements, $"invalid feature heading in '{file.Path}'");
             }
-            if (!RequirementDocument.IsValidIdentifier(feature, "FEAT-", int.MaxValue) ||
+            if (!RequirementDocument.IsValidIdentifier(feature, "FEAT-") ||
                 !Path.GetFileName(file.Path).StartsWith(feature + "-", StringComparison.Ordinal))
             {
                 return new RequirementInventory(available, requirements, $"invalid feature identity in '{file.Path}'");
@@ -75,7 +75,7 @@ internal sealed class RequirementInventory
                 var line = sourceLine.ToString().Substring(block.Span.Start - sourceLine.Start);
                 if (!RequirementDocument.TryGetRequirement(RequirementDocument.HeadingLineText(line, 3),
                         out var id, out var title)) continue;
-                if (!RequirementDocument.IsValidIdentifier(id, feature + "-", int.MaxValue) || requirements.ContainsKey(id))
+                if (!RequirementDocument.IsValidIdentifier(id, feature + "-") || requirements.ContainsKey(id))
                 {
                     return new RequirementInventory(available, requirements, $"invalid or duplicate requirement '{id}' in '{file.Path}'");
                 }

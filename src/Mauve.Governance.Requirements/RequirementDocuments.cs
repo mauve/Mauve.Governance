@@ -207,7 +207,7 @@ public static class RequirementDocuments
                 throw new InvalidDataException("Feature document must begin with an owning FEAT heading.");
             }
 
-            if (!RequirementDocument.IsValidIdentifier(feature, "FEAT-", 128) ||
+            if (!RequirementDocument.IsValidIdentifier(feature, "FEAT-") ||
                 !Path.GetFileName(path).StartsWith(feature + "-", StringComparison.Ordinal))
             {
                 throw new InvalidDataException("Feature heading must match its document filename.");
@@ -286,7 +286,7 @@ public static class RequirementDocuments
                     continue;
                 }
 
-                if (!RequirementDocument.IsValidIdentifier(id, feature + "-", 128) ||
+                if (!RequirementDocument.IsValidIdentifier(id, feature + "-") ||
                     !claimed.Add(id))
                 {
                     throw new InvalidDataException("Duplicate, malformed or cross-feature requirement ID.");

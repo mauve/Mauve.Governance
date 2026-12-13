@@ -15,6 +15,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Reject overlong feature and requirement identifiers consistently in
+  analyzer inventories and document validation.
 - Attest the top-level release assets without recursively including test
   fixture files that reuse artifact names.
 

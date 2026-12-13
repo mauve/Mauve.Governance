@@ -24,11 +24,11 @@ internal static class RequirementDocument
         return true;
     }
 
-    internal static bool IsValidIdentifier(string value, string prefix, int maxSuffixLength)
+    internal static bool IsValidIdentifier(string value, string prefix)
     {
         var start = prefix.Length;
         if (!value.StartsWith(prefix, StringComparison.Ordinal) ||
-            value.Length <= start || value.Length - start > maxSuffixLength ||
+            value.Length <= start || value.Length - start > 128 ||
             !IsAlphanumeric(value[start]) || !IsAlphanumeric(value[value.Length - 1]))
         {
             return false;

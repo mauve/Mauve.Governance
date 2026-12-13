@@ -135,6 +135,60 @@ public sealed class CombinedMetadataTests
 
     [Trait("Feature", "FEAT-03")]
     [Trait("Requirement", "FEAT-03-001")]
+    [Theory]
+    [InlineData(128, false)]
+    [InlineData(129, true)]
+    public async Task Inventory_validates_feature_id_suffix_length(int suffixLength, bool invalid)
+    {
+        var feature = "FEAT-" + new string('A', suffixLength);
+        var id = feature + "-001";
+        using var fixture = Create($$"""
+            using Xunit;
+            class Tests {
+                [Fact] [Trait("Requirement", "{{feature}}/{{id}}")] void Test() {}
+            }
+            """, ($"/repo/docs/Requirements/{feature}-Example.md", $"# {feature}: Example\n### {id} - Title\n"));
+        var diagnostics = await Analyze(fixture.Document, fixture.Files);
+        if (invalid)
+        {
+            Assert.Equal(TestMetadataAnalyzer.InvalidRequirementInventoryId, Assert.Single(diagnostics).Id);
+        }
+        else
+        {
+            Assert.Empty(diagnostics);
+        }
+    }
+
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-001")]
+    [Theory]
+    [InlineData(128, false, false)]
+    [InlineData(129, false, true)]
+    [InlineData(128, true, false)]
+    [InlineData(129, true, true)]
+    public async Task Inventory_validates_requirement_id_suffix_length(int suffixLength, bool planned, bool invalid)
+    {
+        var id = "FEAT-A-" + new string('A', suffixLength);
+        var path = planned ? "/repo/docs/Requirements/Planned/FEAT-A-Example.md" : ActivePath;
+        using var fixture = Create($$"""
+            using Xunit;
+            class Tests {
+                [Fact] [Trait("Requirement", "FEAT-A/{{id}}")] void Test() {}
+            }
+            """, (path, $"# FEAT-A: Example\n### {id} - Title\n"));
+        var diagnostics = await Analyze(fixture.Document, fixture.Files);
+        if (invalid)
+        {
+            Assert.Equal(TestMetadataAnalyzer.InvalidRequirementInventoryId, Assert.Single(diagnostics).Id);
+        }
+        else
+        {
+            Assert.Empty(diagnostics);
+        }
+    }
+
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-001")]
     [Fact]
     public async Task Invalid_inventory_is_reported_instead_of_claiming_requirements_are_unknown()
     {
