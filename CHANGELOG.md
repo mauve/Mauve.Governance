@@ -20,6 +20,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Include every validation matrix cell status in the console summary.
 - Identify every missing requirement and validation-target combination in
   target-aware validation diagnostics.
 - Exclude statements outside requirement headings and commented-out HTML
