@@ -13,13 +13,14 @@ public static class ValidationTargets
 
     public static bool IsValidId(string? value) =>
         value is { Length: > 0 and <= 128 } &&
-        char.IsAsciiLetterOrDigit(value[0]) &&
-        char.IsAsciiLetterOrDigit(value[^1]) &&
-        value.All(static c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.');
+        IsAsciiLetterOrDigit(value[0]) &&
+        IsAsciiLetterOrDigit(value[value.Length - 1]) &&
+        value.All(static c => IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.');
 
     public static IReadOnlyList<ValidationTarget> Load(string root)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(root);
+        if (root is null) throw new ArgumentNullException(nameof(root));
+        if (string.IsNullOrWhiteSpace(root)) throw new ArgumentException("The value must not be empty or whitespace.", nameof(root));
         var docs = Path.Combine(root, "docs");
         var path = Path.Combine(docs, "validation-targets.md");
         if (!Directory.Exists(root) || IsLink(root) || !Directory.Exists(docs) || IsLink(docs) ||
@@ -76,7 +77,7 @@ public static class ValidationTargets
     private static string[]? Cells(string line)
     {
         var trimmed = line.Trim();
-        if (!trimmed.StartsWith('|') || !trimmed.EndsWith('|'))
+        if (trimmed.Length == 0 || trimmed[0] != '|' || trimmed[trimmed.Length - 1] != '|')
         {
             return null;
         }
@@ -92,7 +93,7 @@ public static class ValidationTargets
             }
             else if (trimmed[index] == '|' && !code && trimmed[index - 1] != '\\')
             {
-                cells.Add(trimmed[start..index].Trim());
+                cells.Add(trimmed.Substring(start, index - start).Trim());
                 start = index + 1;
             }
         }
@@ -101,4 +102,7 @@ public static class ValidationTargets
 
     private static bool IsLink(string path) =>
         (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+
+    private static bool IsAsciiLetterOrDigit(char value) =>
+        value is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '0' and <= '9';
 }

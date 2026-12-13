@@ -22,6 +22,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Attest the top-level release assets without recursively including test
   fixture files that reuse artifact names.
 
+### Changed
+
+- Make the Requirements library available to .NET Standard 2.0 consumers and
+  use it directly in the test metadata analyzer and code fix.
+
 ## [0.21.0] - 2026-12-12
 
 ### Changed

@@ -29,6 +29,9 @@ jobs:
           global-json-file: global.json
       - run: dotnet restore Mauve.Governance.slnx --locked-mode
       - run: dotnet build Mauve.Governance.slnx -c Release --no-restore -warnaserror
+      - run: dotnet test tests/Mauve.Governance.Requirements.Tests -p:UsePortableRequirements=true --no-restore
+        env:
+          REQUIREMENTS_EXPECTED_TFM: .NETStandard,Version=v2.0
       - run: bash tests/verify-policy-tool-version.sh
       - run: bash tests/verify-source-reporting.sh
       - run: bash tests/verify-requirements-aot.sh

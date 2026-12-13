@@ -122,6 +122,12 @@
         "dependencies": {
           "System.Runtime.CompilerServices.Unsafe": "6.1.2"
         }
+      },
+      "mauve.governance.requirements": {
+        "type": "Project",
+        "dependencies": {
+          "Markdig": "[1.4.0, )"
+        }
       }
     }
   }

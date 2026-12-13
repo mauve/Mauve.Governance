@@ -1,6 +1,13 @@
 using Markdig;
 using Markdig.Extensions.Tables;
 using System.Text.RegularExpressions;
+#if NETSTANDARD2_0
+using ReadOnlyStringSet = System.Collections.Generic.ISet<string>;
+using CalendarDate = System.DateTime;
+#else
+using ReadOnlyStringSet = System.Collections.Generic.IReadOnlySet<string>;
+using CalendarDate = System.DateOnly;
+#endif
 
 namespace Mauve.Governance.Requirements;
 
@@ -39,43 +46,46 @@ public static class ValidationGaps
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().UsePipeTables().Build();
     private static readonly Regex Waiver = new(
         @"^approver:\s*(?<approver>[^;]+);\s*reason:\s*(?<reason>[^;]+);\s*expiry:\s*(?<expiry>\d{4}-\d{2}-\d{2})$",
+#if NETSTANDARD2_0
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+#else
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+#endif
 
     public static IReadOnlyList<ValidationGap> Validate(string root,
-        IEnumerable<string>? sourceRequirementIds = null, DateOnly? today = null)
+        IEnumerable<string>? sourceRequirementIds = null, CalendarDate? today = null)
         => ValidateCore(root, sourceRequirementIds, null, null, today, allowMissing: false);
 
     public static IReadOnlyList<ValidationGap> Validate(string root, TargetApplicability applicability,
-        IEnumerable<(string RequirementId, string Target)> sourceLinks, DateOnly? today = null)
+        IEnumerable<(string RequirementId, string Target)> sourceLinks, CalendarDate? today = null)
     {
-        ArgumentNullException.ThrowIfNull(applicability);
-        ArgumentNullException.ThrowIfNull(sourceLinks);
-        var links = sourceLinks.ToHashSet();
+        if (applicability is null) throw new ArgumentNullException(nameof(applicability));
+        if (sourceLinks is null) throw new ArgumentNullException(nameof(sourceLinks));
+        var links = new HashSet<(string RequirementId, string Target)>(sourceLinks);
         return ValidateCore(root, links.Select(link => link.RequirementId), applicability, links, today,
             allowMissing: false);
     }
 
     public static IReadOnlyList<ValidationGap> ReadForReport(string root, TargetApplicability applicability,
-        IEnumerable<(string RequirementId, string Target)> sourceLinks, DateOnly? today = null)
+        IEnumerable<(string RequirementId, string Target)> sourceLinks, CalendarDate? today = null)
     {
-        ArgumentNullException.ThrowIfNull(applicability);
-        ArgumentNullException.ThrowIfNull(sourceLinks);
-        var links = sourceLinks.ToHashSet();
+        if (applicability is null) throw new ArgumentNullException(nameof(applicability));
+        if (sourceLinks is null) throw new ArgumentNullException(nameof(sourceLinks));
+        var links = new HashSet<(string RequirementId, string Target)>(sourceLinks);
         return ValidateCore(root, links.Select(link => link.RequirementId), applicability, links, today,
             allowMissing: true);
     }
 
     private static IReadOnlyList<ValidationGap> ValidateCore(string root,
         IEnumerable<string>? sourceRequirementIds, TargetApplicability? applicability,
-        HashSet<(string RequirementId, string Target)>? sourceLinks, DateOnly? today, bool allowMissing)
+        HashSet<(string RequirementId, string Target)>? sourceLinks, CalendarDate? today, bool allowMissing)
     {
-        ArgumentNullException.ThrowIfNull(root);
+        if (root is null) throw new ArgumentNullException(nameof(root));
         var active = RequirementDocuments.GetActiveRequirementIds(root);
         var annotated = new HashSet<string>(sourceRequirementIds ?? [], StringComparer.Ordinal);
         var configuredTargets = applicability is null
             ? null
-            : ValidationTargets.Load(root).Select(static target => target.Id)
-                .ToHashSet(StringComparer.Ordinal);
+            : new HashSet<string>(ValidationTargets.Load(root).Select(static target => target.Id), StringComparer.Ordinal);
         if (active.Count > 0 && !annotated.IsSubsetOf(active))
         {
             throw new InvalidDataException("Source traceability contains an unknown or planned requirement ID.");
@@ -139,7 +149,7 @@ public static class ValidationGaps
 
                 entries.Add(ParseRow(cells, root, active, annotated, applicability, configuredTargets,
                     sourceLinks, allowMissing,
-                    today ?? DateOnly.FromDateTime(DateTime.UtcNow)));
+                    today ?? CurrentDate()));
             }
         }
 
@@ -166,10 +176,10 @@ public static class ValidationGaps
         return entries.AsReadOnly();
     }
 
-    private static ValidationGap ParseRow(string[] cells, string root, IReadOnlySet<string> active,
-        IReadOnlySet<string> annotated, TargetApplicability? applicability,
-        IReadOnlySet<string>? configuredTargets,
-        HashSet<(string RequirementId, string Target)>? sourceLinks, bool allowMissing, DateOnly today)
+    private static ValidationGap ParseRow(string[] cells, string root, ReadOnlyStringSet active,
+        ReadOnlyStringSet annotated, TargetApplicability? applicability,
+        ReadOnlyStringSet? configuredTargets,
+        HashSet<(string RequirementId, string Target)>? sourceLinks, bool allowMissing, CalendarDate today)
     {
         var (id, methodText, evidence, owner) = (cells[0], cells[1], cells[2], cells[3]);
         var prerequisites = cells[applicability is null ? 4 : 5];
@@ -186,7 +196,7 @@ public static class ValidationGaps
                 throw new InvalidDataException($"Requirement {id} has no validation target applicability.");
             }
             targets = string.IsNullOrWhiteSpace(cells[4])
-                ? applicable.Order(StringComparer.Ordinal).ToArray()
+                ? applicable.OrderBy(static target => target, StringComparer.Ordinal).ToArray()
                 : cells[4].Split(',').Select(static item => item.Trim().Trim('`')).ToArray();
             if (targets.Length == 0 || targets.Distinct(StringComparer.Ordinal).Count() != targets.Length)
             {
@@ -199,7 +209,7 @@ public static class ValidationGaps
                 {
                     var accepted = configuredTargets is null
                         ? "none (validation target catalog is unavailable)"
-                        : string.Join(", ", configuredTargets.Order(StringComparer.Ordinal));
+                        : string.Join(", ", configuredTargets.OrderBy(static target => target, StringComparer.Ordinal));
                     throw new InvalidDataException(
                         $"Validation method for {id} uses unknown validation target '{target}'. " +
                         $"Accepted target IDs from docs/validation-targets.md: {accepted}.");
@@ -208,7 +218,7 @@ public static class ValidationGaps
                 {
                     throw new InvalidDataException(
                         $"Validation target '{target}' is known but not applicable to {id}. " +
-                        $"Applicable target IDs: {string.Join(", ", applicable.Order(StringComparer.Ordinal))}.");
+                        $"Applicable target IDs: {string.Join(", ", applicable.OrderBy(static target => target, StringComparer.Ordinal))}.");
                 }
             }
             Array.Sort(targets, StringComparer.Ordinal);
@@ -236,9 +246,9 @@ public static class ValidationGaps
             var match = Waiver.Match(details);
             if (!match.Success || string.IsNullOrWhiteSpace(match.Groups["approver"].Value) ||
                 string.IsNullOrWhiteSpace(match.Groups["reason"].Value) ||
-                !DateOnly.TryParseExact(match.Groups["expiry"].Value, "yyyy-MM-dd",
+                !CalendarDate.TryParseExact(match.Groups["expiry"].Value, "yyyy-MM-dd",
                     System.Globalization.CultureInfo.InvariantCulture,
-                    System.Globalization.DateTimeStyles.None, out var expiry) || expiry < today)
+                    System.Globalization.DateTimeStyles.None, out var expiry) || IsExpired(expiry, today))
             {
                 throw new InvalidDataException($"Waiver for {id} requires an approver, reason and unexpired ISO expiry.");
             }
@@ -272,11 +282,11 @@ public static class ValidationGaps
     private static void ValidateProcedure(string root, string evidence, string id, bool requireNonCSharp)
     {
         var value = evidence.Trim();
-        if (value.StartsWith('`') && value.EndsWith('`') && value.Length > 2)
+        if (value.Length > 2 && value[0] == '`' && value[value.Length - 1] == '`')
         {
-            value = value[1..^1];
+            value = value.Substring(1, value.Length - 2);
         }
-        else if (value.StartsWith('['))
+        else if (value.Length > 0 && value[0] == '[')
         {
             var match = Regex.Match(value, @"^\[[^\]]+\]\(([^()\s]+)\)$");
             if (!match.Success)
@@ -303,7 +313,7 @@ public static class ValidationGaps
             throw new InvalidDataException("Repository root is missing or linked.");
         }
 
-        foreach (var segment in segments[..^1])
+        foreach (var segment in segments.Take(segments.Length - 1))
         {
             current = Path.Combine(current, segment);
             if (!Directory.Exists(current) || IsLink(current))
@@ -312,7 +322,7 @@ public static class ValidationGaps
             }
         }
 
-        current = Path.Combine(current, segments[^1]);
+        current = Path.Combine(current, segments[segments.Length - 1]);
         if (!File.Exists(current) || IsLink(current))
         {
             throw new InvalidDataException($"Validation procedure for {id} is missing or linked.");
@@ -322,7 +332,7 @@ public static class ValidationGaps
     private static string[]? Cells(string line)
     {
         var trimmed = line.Trim();
-        if (!trimmed.StartsWith('|') || !trimmed.EndsWith('|'))
+        if (trimmed.Length == 0 || trimmed[0] != '|' || trimmed[trimmed.Length - 1] != '|')
         {
             return null;
         }
@@ -338,7 +348,7 @@ public static class ValidationGaps
             }
             else if (trimmed[index] == '|' && !code && trimmed[index - 1] != '\\')
             {
-                cells.Add(trimmed[start..index].Trim());
+                cells.Add(trimmed.Substring(start, index - start).Trim());
                 start = index + 1;
             }
         }
@@ -348,4 +358,22 @@ public static class ValidationGaps
 
     private static bool IsLink(string path) =>
         (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+
+    private static CalendarDate CurrentDate()
+    {
+#if NETSTANDARD2_0
+        return DateTime.UtcNow.Date;
+#else
+        return DateOnly.FromDateTime(DateTime.UtcNow);
+#endif
+    }
+
+    private static bool IsExpired(CalendarDate expiry, CalendarDate today)
+    {
+#if NETSTANDARD2_0
+        return expiry.Date < today.Date;
+#else
+        return expiry < today;
+#endif
+    }
 }

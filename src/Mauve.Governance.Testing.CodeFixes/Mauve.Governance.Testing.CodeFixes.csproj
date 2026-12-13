@@ -8,7 +8,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" />
     <PackageReference Include="Markdig" PrivateAssets="all" />
-    <Compile Include="../Mauve.Governance.Requirements/RequirementDocumentSyntax.cs" Link="RequirementDocumentSyntax.cs" />
+    <ProjectReference Include="../Mauve.Governance.Requirements/Mauve.Governance.Requirements.csproj" PrivateAssets="all" />
     <Compile Include="../Shared/RequirementMetadata.cs" Link="RequirementMetadata.cs" />
     <Compile Include="../Shared/MetadataAttributes.cs" Link="MetadataAttributes.cs" />
     <Compile Include="../Mauve.Governance.Testing.Analyzers/RequirementInventory.cs" Link="RequirementInventory.cs" />

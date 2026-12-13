@@ -70,7 +70,7 @@ public sealed class RequirementDocument
     /// </remarks>
     public static RequirementDocument Parse(Stream stream)
     {
-        ArgumentNullException.ThrowIfNull(stream);
+        if (stream is null) throw new ArgumentNullException(nameof(stream));
         return new RequirementDocument(RequirementDocumentSyntax.Read(RequirementDocuments.ReadBounded(stream)));
     }
 

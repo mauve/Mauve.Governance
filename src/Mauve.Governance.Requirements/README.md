@@ -8,7 +8,12 @@ The library does not decide whether a feature is true, whether its tests
 passed, or whether the complete Governance policy is enforced. Those checks
 require implementation and a required gate in the repository.
 
-This package targets .NET 10. For the standard repository workflow, use
+This package targets .NET 10 and .NET Standard 2.0. On .NET Standard 2.0,
+validation waiver dates use `DateTime` (only the date is considered), and
+target sets use `ISet<string>`; on .NET 10 these use `DateOnly` and
+`IReadOnlySet<string>`, respectively. The .NET Standard validators use
+time-limited regular expressions and may throw `RegexMatchTimeoutException`
+when matching exceeds the limit. For the standard repository workflow, use
 `Mauve.Governance.Tool` and see the
 [profile guide](https://github.com/mauve/Mauve.Governance/blob/main/docs/profiles.md).
 

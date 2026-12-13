@@ -212,13 +212,28 @@ public sealed class ValidationGapsTests
         if (valid)
         {
             Assert.Equal(ValidationMethod.Waived,
-                ValidationGaps.Validate(fixture.Root, today: new DateOnly(2030, 1, 1))[0].Method);
+                ValidateOn(fixture.Root, new DateTime(2030, 1, 1))[0].Method);
+            Assert.Equal(ValidationMethod.Waived,
+                ValidateOn(fixture.Root, new DateTime(2030, 1, 1, 23, 59, 59))[0].Method);
+            Assert.Throws<InvalidDataException>(() =>
+                ValidateOn(fixture.Root, new DateTime(2030, 1, 2)));
         }
         else
         {
             Assert.Throws<InvalidDataException>(() =>
-                ValidationGaps.Validate(fixture.Root, today: new DateOnly(2030, 1, 1)));
+                ValidateOn(fixture.Root, new DateTime(2030, 1, 1)));
         }
+    }
+
+    private static IReadOnlyList<ValidationGap> ValidateOn(string root, DateTime today)
+    {
+        var target = Assert.IsType<System.Runtime.Versioning.TargetFrameworkAttribute>(Assert.Single(
+            typeof(ValidationGaps).Assembly.GetCustomAttributes(
+                typeof(System.Runtime.Versioning.TargetFrameworkAttribute), false))).FrameworkName;
+        var expected = Environment.GetEnvironmentVariable("REQUIREMENTS_EXPECTED_TFM");
+        if (expected is not null) Assert.Equal(expected, target);
+        dynamic date = target == ".NETStandard,Version=v2.0" ? today : DateOnly.FromDateTime(today);
+        return ValidationGaps.Validate(root, today: date);
     }
 
     [Fact]
