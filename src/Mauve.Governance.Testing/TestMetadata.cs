@@ -14,8 +14,7 @@ public static class TestMetadata
     /// <summary>The property name identifying a requirement owned by the test's feature.</summary>
     /// <example>With MSTest: <code>
     /// [TestMethod]
-    /// [TestProperty(TestMetadata.Feature, "FEAT-Checkout")]
-    /// [TestProperty(TestMetadata.Requirement, "FEAT-Checkout-001")]
+    /// [TestProperty(TestMetadata.Requirement, "FEAT-Checkout/FEAT-Checkout-001 Place order")]
     /// public void Checkout() { }
     /// </code></example>
     public const string Requirement = "Requirement";

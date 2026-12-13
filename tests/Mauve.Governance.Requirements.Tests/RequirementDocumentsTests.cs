@@ -60,8 +60,8 @@ public sealed class RequirementDocumentsTests
             ### FEAT-1-999 - Not a heading
             ```
             ## Capability
-            """, StringComparison.Ordinal));
-        fixture.WritePlanned("# FEAT-1: Future\n## Status\n**PLANNED**\n### FEAT-1-002 - Later\n");
+            """, StringComparison.Ordinal).Replace("### FEAT-1-001", "###   FEAT-1-001", StringComparison.Ordinal));
+        fixture.WritePlanned("# FEAT-1: Future\n## Status\n**PLANNED**\n###  FEAT-1-002 - Later\n");
         var titles = RequirementDocuments.GetTitles(fixture.Root);
         Assert.Equal("Capability", titles.Features["FEAT-1"]);
         Assert.Equal("Condition", titles.Requirements["FEAT-1-001"]);
@@ -267,6 +267,12 @@ public sealed class RequirementDocumentsTests
             ```
             **Instruments:** `example.instrument`
             ```
+            """, StringComparison.Ordinal));
+        Assert.Throws<InvalidDataException>(() => RequirementDocuments.Validate(fixture.Root));
+        fixture.WriteActive(Active.Replace("**Instruments:** none - fixture", """
+            <!--
+            **Instruments:** none - commented out
+            -->
             """, StringComparison.Ordinal));
         Assert.Throws<InvalidDataException>(() => RequirementDocuments.Validate(fixture.Root));
         fixture.WriteActive(Active.Replace("**Instruments:** none - fixture",

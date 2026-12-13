@@ -9,4 +9,7 @@
     <PackageTags>governance;testing;trx;evidence</PackageTags>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="../Shared/RequirementMetadata.cs" Link="RequirementMetadata.cs" />
+  </ItemGroup>
 </Project>

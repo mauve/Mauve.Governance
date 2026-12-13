@@ -3,7 +3,11 @@
 This analyzer checks feature and requirement metadata on test methods during
 compilation. It reports missing or invalid feature metadata, invalid or
 cross-feature requirement IDs, duplicate metadata, and invalid validation
-target IDs (`MGTEST001` through `MGTEST005`).
+target IDs. `MGTEST006` offers a code fix for separate feature and requirement
+annotations. `MGTEST007` reports requirement IDs absent from active and
+planned feature documents; `MGTEST008` reports invalid inventory inputs.
+Document discovery and unavailable-inventory behavior are described in the
+[test metadata guide](https://github.com/mauve/Mauve.Governance/blob/main/docs/testing-adapters.md).
 
 Add it to a test project and require that project to build in CI:
 

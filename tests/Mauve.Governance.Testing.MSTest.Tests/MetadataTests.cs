@@ -7,8 +7,7 @@ namespace Mauve.Governance.Testing.MSTest.Tests;
 public sealed class MetadataTests
 {
     [TestMethod]
-    [TestProperty(Metadata.Feature, "FEAT-Payments")]
-    [TestProperty(Metadata.Requirement, "FEAT-Payments-01")]
+    [TestProperty(Metadata.Requirement, "FEAT-Payments/FEAT-Payments-01 Native metadata")]
     [TestProperty(Metadata.Requirement, "FEAT-Payments|FEAT-Payments-04")]
     [TestProperty(Metadata.ValidationTarget, "portable")]
 #if GOVERNANCE_TARGET_FIXTURE

@@ -8,8 +8,12 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <PackageReference Include="Markdig" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
-    <ProjectReference Include="../../src/Mauve.Governance.Testing.Analyzers/Mauve.Governance.Testing.Analyzers.csproj" />
+    <ProjectReference Include="../../src/Mauve.Governance.Testing.Analyzers/Mauve.Governance.Testing.Analyzers.csproj"
+                      AdditionalProperties="IncludeAnalyzerRequirementsDependency=false" />
+    <ProjectReference Include="../../src/Mauve.Governance.Testing.CodeFixes/Mauve.Governance.Testing.CodeFixes.csproj" />
   </ItemGroup>
 </Project>

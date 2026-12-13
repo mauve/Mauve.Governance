@@ -6,10 +6,28 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Add a test-metadata migration analyzer and code fix, combined requirement
+  links, and diagnostics for unknown requirements and invalid inventories.
+- Share feature-document parsing between requirement validation and test
+  metadata analysis.
+- Expose a bounded, stream-based feature-document parser in the Requirements
+  package, including section content, requirement evidence, and metric values.
+
 ### Fixed
 
+- Exclude statements outside requirement headings and commented-out HTML
+  metrics from parsed feature-document evidence.
+- Reject overlong feature and requirement identifiers consistently in
+  analyzer inventories and document validation.
 - Attest the top-level release assets without recursively including test
   fixture files that reuse artifact names.
+
+### Changed
+
+- Make the Requirements library available to .NET Standard 2.0 consumers and
+  use it directly in the test metadata analyzer and code fix.
 
 ## [0.21.0] - 2026-12-12
 

@@ -7,6 +7,7 @@
     <Project Path="src/Mauve.Governance.Templates.Generator/Mauve.Governance.Templates.Generator.csproj" />
     <Project Path="src/Mauve.Governance.Testing/Mauve.Governance.Testing.csproj" />
     <Project Path="src/Mauve.Governance.Testing.Analyzers/Mauve.Governance.Testing.Analyzers.csproj" />
+    <Project Path="src/Mauve.Governance.Testing.CodeFixes/Mauve.Governance.Testing.CodeFixes.csproj" />
     <Project Path="src/Mauve.Governance.Testing.MSTest/Mauve.Governance.Testing.MSTest.csproj" />
     <Project Path="src/Mauve.Governance.Testing.XunitV2/Mauve.Governance.Testing.XunitV2.csproj" />
     <Project Path="src/Mauve.Governance.Testing.XunitV3/Mauve.Governance.Testing.XunitV3.csproj" />

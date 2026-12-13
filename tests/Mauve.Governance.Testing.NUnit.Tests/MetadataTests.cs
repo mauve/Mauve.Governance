@@ -6,8 +6,7 @@ namespace Mauve.Governance.Testing.NUnit.Tests;
 public sealed class MetadataTests
 {
     [Test]
-    [Property(Metadata.Feature, "FEAT-Payments")]
-    [Property(Metadata.Requirement, "FEAT-Payments-01")]
+    [Property(Metadata.Requirement, "FEAT-Payments/FEAT-Payments-01 Native metadata")]
     [Property(Metadata.ValidationTarget, "portable")]
 #if GOVERNANCE_TARGET_FIXTURE
     [Property(Metadata.ValidationTarget, "dotnet11")]
@@ -20,8 +19,7 @@ public sealed class MetadataTests
     public void ParameterizedMetadataIsDiscoverable(int value) => Assert.That(value, Is.EqualTo(1));
 
     [Test]
-    [Feature("FEAT-Payments")]
-    [Requirement("FEAT-Payments-03")]
+    [Requirement("FEAT-Payments", "FEAT-Payments-03 Convenience metadata")]
     [Requirement("FEAT-Payments", "FEAT-Payments-04")]
     [ValidationTarget("portable")]
 #if GOVERNANCE_TARGET_FIXTURE

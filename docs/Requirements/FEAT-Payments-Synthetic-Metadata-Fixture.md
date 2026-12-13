@@ -21,8 +21,8 @@ real metadata-bearing TRX; they do not describe consumer requirements.
 
 ### FEAT-Payments-01 - Native feature and requirement metadata
 
-Each supported runner fixture MUST expose its native Feature and
-Requirement metadata to discovery and the governance TRX logger.
+Each supported runner fixture MUST expose its combined native feature and
+requirement metadata to discovery and the governance TRX logger.
 
 **Acceptance:** the real-runner script imports the native fixture under
 all four frameworks with this exact requirement ID.
@@ -42,8 +42,8 @@ does not appear in TRX.
 
 ### FEAT-Payments-03 - Convenience metadata feature
 
-Supported xUnit v2/v3 and NUnit convenience attributes MUST preserve the
-native Feature and first Requirement traits.
+Supported xUnit v2/v3 and NUnit convenience attributes MUST expose the
+owning feature and first requirement together as a native Requirement trait.
 
 **Acceptance:** the three actual adapters emit this requirement ID for
 their convenience fixture result.

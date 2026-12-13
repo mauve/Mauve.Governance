@@ -9,7 +9,7 @@ namespace Mauve.Governance.Testing.Analyzers.Tests;
 
 public sealed class TestMetadataAnalyzerTests
 {
-    private const string Frameworks = """
+    internal const string Frameworks = """
         namespace Microsoft.VisualStudio.TestTools.UnitTesting {
             public class TestMethodAttribute : System.Attribute {}
             [System.AttributeUsage(System.AttributeTargets.Method, AllowMultiple = true)]
@@ -102,7 +102,7 @@ public sealed class TestMetadataAnalyzerTests
                 void Valid() {}
             }
             """;
-        Assert.Empty(await Analyze(source));
+        Assert.Equal(TestMetadataAnalyzer.PreferCombinedMetadataId, Assert.Single(await Analyze(source)).Id);
     }
 
     [Trait("Feature", "FEAT-03")]
@@ -122,7 +122,7 @@ public sealed class TestMetadataAnalyzerTests
                 void Valid() {}
             }
             """;
-        Assert.Empty(await Analyze(source));
+        Assert.Equal(TestMetadataAnalyzer.PreferCombinedMetadataId, Assert.Single(await Analyze(source)).Id);
     }
 
     [Trait("Feature", "FEAT-03")]
@@ -147,7 +147,7 @@ public sealed class TestMetadataAnalyzerTests
     [Fact]
     public async Task Multiple_features_and_explicit_requirement_owners_are_accepted()
     {
-        Assert.Empty(await Analyze("""
+        Assert.Equal(TestMetadataAnalyzer.PreferCombinedMetadataId, Assert.Single(await Analyze("""
             using Xunit;
             class T {
                 [Fact]
@@ -157,7 +157,7 @@ public sealed class TestMetadataAnalyzerTests
                 [Mauve.Governance.Testing.XunitV2.Requirement("FEAT-B", "REQ-2")]
                 void Valid() {}
             }
-            """));
+            """)).Id);
     }
 
     [Trait("Feature", "FEAT-03")]
@@ -188,7 +188,6 @@ public sealed class TestMetadataAnalyzerTests
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"Requirement\", \"FEAT-A--001\")]", TestMetadataAnalyzer.InvalidRequirementId)]
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"Requirement\", \"FEAT-A-_001\")]", TestMetadataAnalyzer.InvalidRequirementId)]
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"Feature\", \"FEAT-A\")]", TestMetadataAnalyzer.ConflictingMetadataId)]
-    [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Mauve.Governance.Testing.XunitV2.Requirement(\"FEAT-B\", \"REQ-1\")]", TestMetadataAnalyzer.InvalidRequirementId)]
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"Requirement\", \"FEAT-A-001\")][Trait(\"Requirement\", \"FEAT-A-001\")]", TestMetadataAnalyzer.ConflictingMetadataId)]
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"ValidationTarget\", \"bad target\")]", TestMetadataAnalyzer.InvalidValidationTargetId)]
     [InlineData("[Fact][Trait(\"Feature\", \"FEAT-A\")][Trait(\"ValidationTarget\", \"portable\")][Trait(\"ValidationTarget\", \"portable\")]", TestMetadataAnalyzer.ConflictingMetadataId)]
@@ -223,7 +222,7 @@ public sealed class TestMetadataAnalyzerTests
     [Fact]
     public async Task TwoArgumentNativeDerivedAttributesAreAccepted()
     {
-        Assert.Empty(await Analyze("""
+        Assert.Equal(TestMetadataAnalyzer.PreferCombinedMetadataId, Assert.Single(await Analyze("""
             using Xunit;
             class T {
                 [Fact]
@@ -231,7 +230,7 @@ public sealed class TestMetadataAnalyzerTests
                 [CustomTrait("Requirement", "FEAT-Alpha-1")]
                 void Valid() {}
             }
-            """));
+            """)).Id);
     }
 
     [Trait("Feature", "FEAT-03")]

@@ -1,13 +1,17 @@
-using Markdig;
 using Markdig.Syntax;
 using System.Text;
 using System.Text.RegularExpressions;
+#if NETSTANDARD2_0
+using ReadOnlyStringSet = System.Collections.Generic.ISet<string>;
+#else
+using ReadOnlyStringSet = System.Collections.Generic.IReadOnlySet<string>;
+#endif
 
 namespace Mauve.Governance.Requirements;
 
 public sealed record TargetApplicability(
-    IReadOnlyDictionary<string, IReadOnlySet<string>> Features,
-    IReadOnlyDictionary<string, IReadOnlySet<string>> Requirements)
+    IReadOnlyDictionary<string, ReadOnlyStringSet> Features,
+    IReadOnlyDictionary<string, ReadOnlyStringSet> Requirements)
 {
     public IReadOnlyDictionary<string, string> RequirementFeatures { get; init; } =
         new Dictionary<string, string>(StringComparer.Ordinal);
@@ -17,6 +21,13 @@ public static class RequirementDocuments
 {
     private const int MaxDocumentBytes = 1024 * 1024;
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+    private static readonly Regex TargetListPattern = new(
+        @"\A`[A-Za-z0-9][A-Za-z0-9._-]*`(?:\s*,\s*`[A-Za-z0-9][A-Za-z0-9._-]*`)*\z",
+#if NETSTANDARD2_0
+        RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+#else
+        RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+#endif
     private static readonly string[] ActiveSections =
     [
         "Status", "Capability", "Context", "Requirements",
@@ -28,7 +39,7 @@ public static class RequirementDocuments
     public static void Validate(string root, bool strictPlanned = false)
         => ValidateCore(root, strictPlanned, new Counts());
 
-    public static IReadOnlySet<string> GetActiveRequirementIds(string root)
+    public static ReadOnlyStringSet GetActiveRequirementIds(string root)
         => ValidateCore(root, strictPlanned: false, new Counts());
 
     public static IReadOnlyDictionary<string, RequirementDefinition> GetRequirementInventory(string root)
@@ -60,9 +71,9 @@ public static class RequirementDocuments
         var counts = new Counts { CollectTitles = true };
         ValidateCore(root, strictPlanned: false, counts);
         var features = new Dictionary<string, string?>(counts.PlannedTitles, StringComparer.Ordinal);
-        foreach (var (id, title) in counts.ActiveTitles)
+        foreach (var entry in counts.ActiveTitles)
         {
-            features[id] = title;
+            features[entry.Key] = entry.Value;
         }
         return new(features, counts.RequirementTitles);
     }
@@ -70,7 +81,7 @@ public static class RequirementDocuments
     public static TargetApplicability GetTargetApplicability(
         string root, IEnumerable<string> targetIds, bool strictPlanned = false)
     {
-        ArgumentNullException.ThrowIfNull(targetIds);
+        if (targetIds is null) throw new ArgumentNullException(nameof(targetIds));
         var targets = new HashSet<string>(targetIds, StringComparer.Ordinal);
         if (targets.Count == 0 || targets.Any(static id => !ValidationTargets.IsValidId(id)))
         {
@@ -85,13 +96,12 @@ public static class RequirementDocuments
         ["Instruments", "Emission points", "Tags", "Privacy", "Dashboards", "Tests"];
 
     private sealed record DeclarationOrigin(string Path, int Line);
-    private sealed record MetricValue(string Label, string Value, int Line);
 
     private sealed class Counts
     {
         public readonly Dictionary<string, DeclarationOrigin> Declared = new(StringComparer.Ordinal);
-        public readonly Dictionary<string, IReadOnlySet<string>> FeatureTargets = new(StringComparer.Ordinal);
-        public readonly Dictionary<string, IReadOnlySet<string>> RequirementTargets = new(StringComparer.Ordinal);
+        public readonly Dictionary<string, ReadOnlyStringSet> FeatureTargets = new(StringComparer.Ordinal);
+        public readonly Dictionary<string, ReadOnlyStringSet> RequirementTargets = new(StringComparer.Ordinal);
         public readonly Dictionary<string, string> RequirementFeatures = new(StringComparer.Ordinal);
         public readonly Dictionary<string, RequirementDefinition> RequirementDefinitions =
             new(StringComparer.Ordinal);
@@ -108,9 +118,9 @@ public static class RequirementDocuments
         public int PlannedRequirements;
     }
 
-    private static IReadOnlySet<string> ValidateCore(string root, bool strictPlanned, Counts counts)
+    private static ReadOnlyStringSet ValidateCore(string root, bool strictPlanned, Counts counts)
     {
-        ArgumentNullException.ThrowIfNull(root);
+        if (root is null) throw new ArgumentNullException(nameof(root));
         if (!Directory.Exists(root) || IsLink(root))
         {
             throw new InvalidDataException("Repository root must be an existing, non-linked directory.");
@@ -156,7 +166,7 @@ public static class RequirementDocuments
 
     internal static string ReadBounded(Stream stream)
     {
-        if (stream.Length > MaxDocumentBytes)
+        if (stream.CanSeek && stream.Length - stream.Position > MaxDocumentBytes)
         {
             throw new InvalidDataException("Feature document exceeds the 1 MiB limit.");
         }
@@ -165,7 +175,11 @@ public static class RequirementDocuments
         var count = 0;
         while (count < bytes.Length)
         {
+#if NETSTANDARD2_0
+            var read = stream.Read(bytes, count, bytes.Length - count);
+#else
             var read = stream.Read(bytes.AsSpan(count));
+#endif
             if (read == 0)
             {
                 break;
@@ -182,7 +196,7 @@ public static class RequirementDocuments
         var offset = count >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
         try
         {
-            return Utf8.GetString(bytes.AsSpan(offset, count - offset));
+            return Utf8.GetString(bytes, offset, count - offset);
         }
         catch (DecoderFallbackException exception)
         {
@@ -193,7 +207,7 @@ public static class RequirementDocuments
     private static void CheckFiles(string directory, bool planned, bool strictPlanned, Counts counts,
         HashSet<string> claimed, HashSet<string> active)
     {
-        foreach (var path in Directory.EnumerateFiles(directory, "FEAT-*.md").Order(StringComparer.Ordinal))
+        foreach (var path in Directory.EnumerateFiles(directory, "FEAT-*.md").OrderBy(static path => path, StringComparer.Ordinal))
         {
             if (IsLink(path))
             {
@@ -201,29 +215,18 @@ public static class RequirementDocuments
             }
 
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            var source = ReadBounded(stream);
-            var first = source.Split('\n', 2)[0].TrimEnd('\r');
-            if (!first.StartsWith("# FEAT-", StringComparison.Ordinal))
-            {
-                throw new InvalidDataException("Feature document must begin with an owning FEAT heading.");
-            }
-
-            var feature = first[2..].Split([':', ' '], 2)[0];
-            if (feature.Length <= 5 || !ValidSuffix(feature.AsSpan(5)) ||
-                !Path.GetFileName(path).StartsWith(feature + "-", StringComparison.Ordinal))
+            var document = RequirementDocument.Parse(stream);
+            var parsed = document.Parsed;
+            var source = parsed.Source;
+            var feature = parsed.FeatureId;
+            if (!Path.GetFileName(path).StartsWith(feature + "-", StringComparison.Ordinal))
             {
                 throw new InvalidDataException("Feature heading must match its document filename.");
             }
 
-            var blocks = Markdown.Parse(source).ToArray();
-            if (blocks.Length == 0 || blocks[0] is not HeadingBlock { Level: 1 } firstHeading ||
-                firstHeading.Span.Start != 0)
-            {
-                throw new InvalidDataException("Feature document must begin with an owning FEAT heading.");
-            }
-
+            var blocks = parsed.Blocks;
             var sections = blocks.OfType<HeadingBlock>().Where(static heading => heading.Level == 2)
-                .Select(heading => HeadingText(source, heading)).ToArray();
+                .Select(heading => RequirementDocumentSyntax.HeadingText(source, heading)).ToArray();
             var structural = !planned || strictPlanned;
             if (structural && !HasValidSections(sections))
             {
@@ -241,10 +244,10 @@ public static class RequirementDocuments
                 counts.ActiveDocuments++;
             }
             var featureRequirements = planned ? counts.PlannedFeatures : counts.ActiveFeatures;
-            featureRequirements.TryAdd(feature, 0);
+            if (!featureRequirements.ContainsKey(feature)) featureRequirements.Add(feature, 0);
             if (counts.CollectTitles)
             {
-                var featureTitle = first[(2 + feature.Length)..].Trim().TrimStart(':').Trim();
+                var featureTitle = document.Title;
                 if (featureTitle.Length != 0)
                 {
                     var titles = planned ? counts.PlannedTitles : counts.ActiveTitles;
@@ -259,7 +262,7 @@ public static class RequirementDocuments
                 }
             }
 
-            CheckDeclarations(source, blocks, structural, counts.Declared, path);
+            CheckDeclarations(source, blocks, document.Metrics, structural, counts.Declared, path);
             var targetDeclarations = counts.Targets is null ? null : ReadTargets(source, blocks, counts.Targets);
             var targets = targetDeclarations?.Feature;
             if (!planned && targets is not null)
@@ -274,33 +277,25 @@ public static class RequirementDocuments
 
             if (planned && !blocks.OfType<ParagraphBlock>()
                 .Any(paragraph => ParagraphLines(source, paragraph)
-                    .Any(static line => line.Contains("**PLANNED**", StringComparison.Ordinal))))
+                    .Any(static line => line.IndexOf("**PLANNED**", StringComparison.Ordinal) >= 0)))
             {
                 throw new InvalidDataException("A planned feature must explicitly declare PLANNED status.");
             }
 
             var requirements = 0;
-            for (var index = 0; index < blocks.Length; index++)
+            for (var requirementIndex = 0; requirementIndex < parsed.Requirements.Count; requirementIndex++)
             {
-                if (blocks[index] is not HeadingBlock { Level: 3 } heading ||
-                    !HeadingText(source, heading).StartsWith("FEAT-", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                var title = HeadingText(source, heading);
-                var id = title.Split(' ', 2)[0];
-                if (id.Length <= feature.Length + 1 ||
-                    !id.StartsWith(feature + "-", StringComparison.Ordinal) ||
-                    !ValidSuffix(id.AsSpan(feature.Length + 1)) ||
-                    !claimed.Add(id))
+                var declaration = parsed.Requirements[requirementIndex];
+                var index = declaration.BlockIndex;
+                var id = declaration.Id;
+                var requirementTitle = declaration.Title;
+                if (!claimed.Add(id))
                 {
                     throw new InvalidDataException("Duplicate, malformed or cross-feature requirement ID.");
                 }
 
                 if (counts.CollectTitles)
                 {
-                    var requirementTitle = title[id.Length..].Trim().TrimStart('-').Trim();
                     if (requirementTitle.Length != 0)
                     {
                         counts.RequirementTitles.Add(id, requirementTitle);
@@ -319,7 +314,8 @@ public static class RequirementDocuments
                     if (targets is not null)
                     {
                         counts.RequirementTargets.Add(id,
-                            targetDeclarations!.Requirements.GetValueOrDefault(index) ?? targets);
+                            targetDeclarations!.Requirements.TryGetValue(index, out var requirementTargets)
+                                ? requirementTargets : targets);
                         counts.RequirementFeatures.Add(id, feature);
                     }
                 }
@@ -330,26 +326,8 @@ public static class RequirementDocuments
                     continue;
                 }
 
-                var security = false;
-                var acceptance = false;
-                for (var next = index + 1; next < blocks.Length; next++)
-                {
-                    if (blocks[next] is HeadingBlock { Level: 2 or 3 })
-                    {
-                        break;
-                    }
-
-                    if (blocks[next] is ParagraphBlock paragraph)
-                    {
-                        foreach (var line in ParagraphLines(source, paragraph))
-                        {
-                            security |= line.StartsWith("**Security:**", StringComparison.Ordinal);
-                            acceptance |= line.StartsWith("**Acceptance:**", StringComparison.Ordinal);
-                        }
-                    }
-                }
-
-                if (!security || !acceptance)
+                var requirement = document.Requirements[requirementIndex];
+                if (requirement.SecurityStatements.Count == 0 || requirement.AcceptanceStatements.Count == 0)
                 {
                     throw new InvalidDataException(planned
                         ? "Strict planned requirement needs Security and Acceptance lines."
@@ -373,7 +351,7 @@ public static class RequirementDocuments
                 pair.Key, pair.Value)).ToArray());
 
     private sealed record TargetDeclarations(
-        IReadOnlySet<string> Feature, IReadOnlyDictionary<int, IReadOnlySet<string>> Requirements);
+        ReadOnlyStringSet Feature, IReadOnlyDictionary<int, ReadOnlyStringSet> Requirements);
 
     private static TargetDeclarations ReadTargets(string source, Block[] blocks, HashSet<string> catalog)
     {
@@ -387,13 +365,13 @@ public static class RequirementDocuments
             var block = blocks[index];
             if (block is HeadingBlock { Level: 2 } heading)
             {
-                section = HeadingText(source, heading);
+                section = RequirementDocumentSyntax.HeadingText(source, heading);
                 requirementIndex = -1;
             }
             else if (block is HeadingBlock { Level: 3 } requirement)
             {
                 requirementIndex = section == "Requirements" &&
-                    HeadingText(source, requirement).StartsWith("FEAT-", StringComparison.Ordinal) ? index : -1;
+                    RequirementDocumentSyntax.HeadingText(source, requirement).StartsWith("FEAT-", StringComparison.Ordinal) ? index : -1;
             }
             else if (block is ParagraphBlock paragraph)
             {
@@ -403,16 +381,20 @@ public static class RequirementDocuments
                     {
                         continue;
                     }
-                    var value = line[prefix.Length..].Trim();
+                    var value = line.Substring(prefix.Length).Trim();
                     if (section == "Status" && requirementIndex < 0 && featureValue is null)
                     {
                         featureValue = value;
                     }
                     else if (section != "Requirements" || requirementIndex < 0 ||
-                        !requirementValues.TryAdd(requirementIndex, value))
+                        requirementValues.ContainsKey(requirementIndex))
                     {
                         throw new InvalidDataException(
                             "Validation targets must occur at most once in Status or under each requirement.");
+                    }
+                    else
+                    {
+                        requirementValues.Add(requirementIndex, value);
                     }
                 }
             }
@@ -423,14 +405,13 @@ public static class RequirementDocuments
         return new(featureTargets, requirements);
     }
 
-    private static IReadOnlySet<string> ParseTargets(string? value, IReadOnlySet<string> allowed, string scope)
+    private static ReadOnlyStringSet ParseTargets(string? value, ReadOnlyStringSet allowed, string scope)
     {
         if (value is null)
         {
             return new HashSet<string>(allowed, StringComparer.Ordinal);
         }
-        if (!Regex.IsMatch(value, @"\A`[A-Za-z0-9][A-Za-z0-9._-]*`(?:\s*,\s*`[A-Za-z0-9][A-Za-z0-9._-]*`)*\z",
-                RegexOptions.CultureInvariant | RegexOptions.NonBacktracking))
+        if (!TargetListPattern.IsMatch(value))
         {
             throw new InvalidDataException("Validation targets must be comma-separated backticked IDs.");
         }
@@ -445,7 +426,7 @@ public static class RequirementDocuments
 
     // Instruments and Diagnostics are declared in backticks under bold labels; declarations must be
     // unique across all feature documents. Active documents must always state their instruments.
-    private static void CheckDeclarations(string source, Block[] blocks, bool structural,
+    private static void CheckDeclarations(string source, Block[] blocks, IReadOnlyList<RequirementDocumentMetric> metrics, bool structural,
         Dictionary<string, DeclarationOrigin> declared, string path)
     {
         var section = string.Empty;
@@ -453,7 +434,7 @@ public static class RequirementDocuments
         {
             if (block is HeadingBlock { Level: 2 } heading)
             {
-                section = HeadingText(source, heading);
+                section = RequirementDocumentSyntax.HeadingText(source, heading);
                 continue;
             }
 
@@ -467,13 +448,12 @@ public static class RequirementDocuments
                 if (line.StartsWith("**Diagnostics:**", StringComparison.Ordinal))
                 {
                     var lineNumber = LineNumber(source, paragraph.Span.Start);
-                    Declare(line["**Diagnostics:**".Length..], "diagnostic", declared,
+                    Declare(line.Substring("**Diagnostics:**".Length), "diagnostic", declared,
                         new DeclarationOrigin(path, lineNumber));
                 }
             }
         }
 
-        var metrics = ReadMetricValues(source, blocks);
         foreach (var diagnostic in metrics.Where(value => value.Label == "Diagnostics"))
         {
             Declare(diagnostic.Value, "diagnostic", declared,
@@ -487,7 +467,7 @@ public static class RequirementDocuments
             return;
         if (IsNone(instrument.Value))
         {
-            if (structural && instrument.Value.Trim()[4..].Trim(' ', '-', '\u2013', '\u2014', ':', '.').Length == 0)
+            if (structural && instrument.Value.Trim().Substring(4).Trim(' ', '-', '\u2013', '\u2014', ':', '.').Length == 0)
                 throw new InvalidDataException("An **Instruments:** none declaration needs a reason.");
             return;
         }
@@ -513,11 +493,11 @@ public static class RequirementDocuments
 
     }
 
-    private static List<MetricValue> ReadMetricValues(string source, Block[] blocks)
+    internal static List<RequirementDocumentMetric> ReadMetricValues(string source, Block[] blocks)
     {
         var headingIndex = Array.FindIndex(blocks,
             block => block is HeadingBlock { Level: 2 } heading &&
-                HeadingText(source, heading) == "Metrics Impact");
+                RequirementDocumentSyntax.HeadingText(source, heading) == "Metrics Impact");
         if (headingIndex < 0)
             return [];
         var heading = (HeadingBlock)blocks[headingIndex];
@@ -528,8 +508,9 @@ public static class RequirementDocuments
         var end = nextHeading?.Span.Start ?? source.Length;
         var sectionBlocks = blocks.Skip(headingIndex + 1)
             .TakeWhile(block => block is not HeadingBlock { Level: 2 }).ToArray();
-        var text = source[start..end].ToCharArray();
-        foreach (var block in sectionBlocks.SelectMany(Descendants).OfType<CodeBlock>())
+        var text = source.Substring(start, end - start).ToCharArray();
+        foreach (var block in sectionBlocks.SelectMany(Descendants)
+                     .Where(static block => block is CodeBlock or HtmlBlock))
         {
             var codeStart = Math.Max(block.Span.Start, start);
             var codeEnd = Math.Min(block.Span.End + 1, end);
@@ -541,7 +522,7 @@ public static class RequirementDocuments
         }
         var lines = new string(text).Split('\n');
         var firstLine = LineNumber(source, start);
-        var values = new List<MetricValue>();
+        var values = new List<RequirementDocumentMetric>();
         for (var index = 0; index < lines.Length; index++)
         {
             var line = lines[index].TrimEnd('\r');
@@ -549,14 +530,14 @@ public static class RequirementDocuments
             if (label is null)
                 continue;
             var prefix = $"**{label}:**";
-            var content = new StringBuilder(line[prefix.Length..]);
+            var content = new StringBuilder(line.Substring(prefix.Length));
             var valueLine = firstLine + index;
             for (var next = index + 1; next < lines.Length && MetricLabel(lines[next].TrimEnd('\r')) is null; next++)
             {
                 content.Append('\n').Append(lines[next].TrimEnd('\r'));
                 index = next;
             }
-            values.Add(new MetricValue(label, content.ToString().Trim(), valueLine));
+            values.Add(new RequirementDocumentMetric(label, content.ToString().Trim(), valueLine));
         }
         return values;
     }
@@ -583,7 +564,7 @@ public static class RequirementDocuments
         return null;
     }
 
-    private static List<string> InstrumentNames(MetricValue value)
+    private static List<string> InstrumentNames(RequirementDocumentMetric value)
     {
         var names = new List<string>();
         var lines = value.Value.Split('\n');
@@ -599,10 +580,10 @@ public static class RequirementDocuments
             {
                 if (indent != 0)
                     continue;
-                line = line[2..];
+                line = line.Substring(2);
             }
 
-            if (!line.StartsWith('`') && !line.StartsWith(", `", StringComparison.Ordinal))
+            if (!line.StartsWith("`", StringComparison.Ordinal) && !line.StartsWith(", `", StringComparison.Ordinal))
             {
                 if (indent == 0 && line.Contains('`'))
                     throw new InvalidDataException("Instrument declarations must use backticked names or a top-level list of backticked names.");
@@ -618,7 +599,7 @@ public static class RequirementDocuments
                     "Instrument declarations must use backticked names separated by commas or a top-level list of backticked names.");
             }
             names.Add(inline.Groups["first"].Value.Trim());
-            names.AddRange(inline.Groups["next"].Captures.Select(capture => capture.Value.Trim()));
+            names.AddRange(inline.Groups["next"].Captures.Cast<Capture>().Select(capture => capture.Value.Trim()));
         }
         return names.Where(name => name.Length != 0).ToList();
     }
@@ -635,20 +616,21 @@ public static class RequirementDocuments
 
         foreach (var name in names)
         {
-            if (!declared.TryAdd(kind + ":" + name, origin))
+            var key = kind + ":" + name;
+            if (declared.TryGetValue(key, out var previous))
             {
-                var previous = declared[kind + ":" + name];
                 throw new InvalidDataException(
                     $"Duplicate {kind} declaration '{name}' at {origin.Path}:{origin.Line}; " +
                     $"first declared at {previous.Path}:{previous.Line}.");
             }
+            declared.Add(key, origin);
         }
     }
 
     private static int LineNumber(string source, int offset)
     {
         var count = 1;
-        foreach (var character in source.AsSpan(0, Math.Clamp(offset, 0, source.Length)))
+        foreach (var character in source.AsSpan(0, Math.Max(0, Math.Min(offset, source.Length))))
             if (character == '\n')
                 count++;
         return count;
@@ -678,7 +660,7 @@ public static class RequirementDocuments
                 continue;
             }
 
-            var name = value[start..index].Trim();
+            var name = value.Substring(start, index - start).Trim();
             if (name.Length > 0)
             {
                 spans.Add(name);
@@ -715,20 +697,7 @@ public static class RequirementDocuments
         });
     }
 
-    private static string HeadingText(string source, HeadingBlock heading)
-    {
-        var start = heading.Span.Start;
-        var end = source.IndexOf('\n', start);
-        var text = source[start..(end < 0 ? source.Length : end)].TrimEnd('\r');
-        if (text.StartsWith(new string('#', heading.Level) + " ", StringComparison.Ordinal))
-        {
-            return text[(heading.Level + 1)..].Trim();
-        }
-
-        return text.Trim();
-    }
-
-    private static IEnumerable<string> ParagraphLines(string source, ParagraphBlock paragraph)
+    internal static IEnumerable<string> ParagraphLines(string source, ParagraphBlock paragraph)
     {
         var text = source.AsSpan(paragraph.Span.Start, paragraph.Span.Length);
         foreach (var line in text.ToString().Split('\n'))
@@ -740,27 +709,6 @@ public static class RequirementDocuments
     private static bool IsLink(string path) =>
         (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
 
-    private static bool ValidSuffix(ReadOnlySpan<char> suffix)
-    {
-        if (suffix.Length is < 1 or > 128 ||
-            !Alphanumeric(suffix[0]) || !Alphanumeric(suffix[^1]))
-        {
-            return false;
-        }
-
-        foreach (var character in suffix)
-        {
-            if (!Alphanumeric(character) && character is not ('-' or '_' or '.'))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static bool Alphanumeric(char value) =>
-        value is >= '0' and <= '9' or >= 'A' and <= 'Z' or >= 'a' and <= 'z';
 }
 
 public sealed record RequirementSummary(

@@ -6,6 +6,30 @@ namespace Mauve.Governance.Traceability.Tests;
 public sealed class TraceabilityGeneratorTests
 {
     [Fact]
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-002")]
+    public void Combined_requirements_declare_features_and_titles_do_not_change_identity()
+    {
+        var report = Generate(("combined.cs", """
+            using Xunit;
+            using Mauve.Governance.Testing.XunitV2;
+            class Tests {
+                [Fact]
+                [Trait("Requirement", "FEAT-A/FEAT-A-001 Title with / punctuation")]
+                [Requirement("FEAT-B", "FEAT-B-001 Another title")]
+                public void Works() {}
+            }
+            """));
+
+        Assert.True(report.IsValid, report.ToJson());
+        var test = Assert.Single(report.Tests);
+        Assert.Equal(["FEAT-A", "FEAT-B"], test.Features);
+        Assert.Collection(test.RequirementLinks,
+            link => Assert.Equal(new TraceabilityRequirementLink("FEAT-A", "FEAT-A-001"), link),
+            link => Assert.Equal(new TraceabilityRequirementLink("FEAT-B", "FEAT-B-001"), link));
+    }
+
+    [Fact]
     [Trait("Feature", "FEAT-10")]
     [Trait("Requirement", "FEAT-10-004")]
     public void Parameter_data_without_enumerable_rows_is_not_an_ordinary_method()

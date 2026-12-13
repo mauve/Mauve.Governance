@@ -12,9 +12,25 @@
     <PackageTags>governance;testing;analyzer;roslyn</PackageTags>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Shared/RequirementMetadata.cs" Link="RequirementMetadata.cs" />
+    <Compile Include="../Shared/MetadataAttributes.cs" Link="MetadataAttributes.cs" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+    <PackageReference Include="Markdig" PrivateAssets="all" GeneratePathProperty="true" />
+    <ProjectReference Include="../Mauve.Governance.Requirements/Mauve.Governance.Requirements.csproj" PrivateAssets="all" />
+    <ProjectReference Include="../Mauve.Governance.Testing.CodeFixes/Mauve.Governance.Testing.CodeFixes.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+    <None Include="buildTransitive/Mauve.Governance.Testing.Analyzers.targets" Pack="true" PackagePath="buildTransitive/Mauve.Governance.Testing.Analyzers.targets" />
+    <None Include="../Mauve.Governance.Testing.CodeFixes/bin/$(Configuration)/netstandard2.0/Mauve.Governance.Testing.CodeFixes.dll" Pack="true" PackagePath="analyzers/dotnet/cs/netstandard2.0" Visible="false" />
+    <None Include="../Mauve.Governance.Requirements/bin/$(Configuration)/netstandard2.0/Mauve.Governance.Requirements.dll" Pack="true" PackagePath="analyzers/dotnet/cs/netstandard2.0" Visible="false" />
+    <None Include="$(PkgMarkdig)/lib/netstandard2.0/Markdig.dll" Pack="true" PackagePath="analyzers/dotnet/cs/netstandard2.0" Visible="false" />
   </ItemGroup>
+  <Target Name="IncludeAnalyzerDependency" AfterTargets="GetTargetPathWithTargetPlatformMoniker">
+    <ItemGroup>
+      <TargetPathWithTargetPlatformMoniker Include="$(PkgMarkdig)/lib/netstandard2.0/Markdig.dll" />
+      <TargetPathWithTargetPlatformMoniker Include="$(MSBuildThisFileDirectory)../Mauve.Governance.Requirements/bin/$(Configuration)/netstandard2.0/Mauve.Governance.Requirements.dll"
+                                           Condition="'$(IncludeAnalyzerRequirementsDependency)' != 'false'" />
+    </ItemGroup>
+  </Target>
 </Project>

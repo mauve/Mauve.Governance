@@ -9,6 +9,69 @@ public sealed class TrxEvidenceTests
     [Fact]
     [Trait("Feature", "FEAT-01")]
     [Trait("Requirement", "FEAT-01-001")]
+    public void Combined_runner_requirement_declares_feature_without_inventing_metadata()
+    {
+        using var fixtures = new Fixtures();
+        var content = Trx("combined", ("a", "FEAT-01", "Passed", "FEAT-01-001"))
+            .Replace("<Property Name=\"Feature\" Value=\"FEAT-01\"/>", "", StringComparison.Ordinal)
+            .Replace("Value=\"FEAT-01-001\"", "Value=\"FEAT-01/FEAT-01-001 Descriptive title\"",
+                StringComparison.Ordinal);
+        var report = Import(TrxEvidence.EmptyIdentified, fixtures.Write("combined.trx", content));
+        Assert.Equal("FEAT-01", Assert.Single(report.Features).Id);
+        Assert.Equal("FEAT-01-001", Assert.Single(report.Requirements).Id);
+        var test = Assert.Single(Assert.Single(report.Runs).Tests);
+        Assert.Equal("FEAT-01", test.Feature);
+        Assert.Equal("FEAT-01-001", Assert.Single(test.Requirements));
+    }
+
+    [Theory]
+    [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-001")]
+    [InlineData("/", false, false)]
+    [InlineData("|", false, false)]
+    [InlineData("/", true, false)]
+    [InlineData("|", true, false)]
+    [InlineData("/", false, true)]
+    [InlineData("|", false, true)]
+    [InlineData("/", true, true)]
+    [InlineData("|", true, true)]
+    public void Combined_runner_requirement_enforces_feature_length(string separator, bool separateFeature, bool unobserved)
+    {
+        using var fixtures = new Fixtures();
+        foreach (var suffixLength in new[] { 128, 129 })
+        {
+            var owner = "FEAT-" + new string('A', suffixLength);
+            var content = Trx("combined-length",
+                    ("a", "FEAT-01", "Passed", "FEAT-01-001"),
+                    ("b", "FEAT-02", "Passed", "FEAT-02-001"))
+                .Replace("Value=\"FEAT-01-001\"", $"Value=\"{owner}{separator}REQ-1\"",
+                    StringComparison.Ordinal);
+            if (!separateFeature)
+            {
+                content = content.Replace("<Property Name=\"Feature\" Value=\"FEAT-01\"/>", "",
+                    StringComparison.Ordinal);
+            }
+            if (unobserved)
+            {
+                content = content.Replace("<UnitTestResult testId=\"a\" testName=\"a\" outcome=\"Passed\"/>", "",
+                    StringComparison.Ordinal);
+            }
+            var path = fixtures.Write("combined-length.trx", content);
+            if (suffixLength == 128)
+            {
+                var report = Import(TrxEvidence.EmptyIdentified, path);
+                Assert.Equal(!unobserved, report.Features.Any(feature => feature.Id == owner));
+            }
+            else
+            {
+                Assert.Throws<InvalidDataException>(() => Import(TrxEvidence.EmptyIdentified, path));
+            }
+        }
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-001")]
     public void Merge_is_additive_order_independent_and_deduplicates_identical_trx()
     {
         using var fixtures = new Fixtures();

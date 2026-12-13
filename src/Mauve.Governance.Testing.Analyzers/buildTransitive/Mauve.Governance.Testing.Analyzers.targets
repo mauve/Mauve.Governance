@@ -1,0 +1,25 @@
+<Project>
+  <PropertyGroup>
+    <MauveGovernanceRepositoryRoot Condition="'$(MauveGovernanceRepositoryRoot)' == ''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', '.mauve-governance/manifest.json'))</MauveGovernanceRepositoryRoot>
+    <MauveGovernanceRequirementInventoryAvailable Condition="'$(MauveGovernanceRepositoryRoot)' != '' and Exists('$(MauveGovernanceRepositoryRoot)/docs/Requirements')">true</MauveGovernanceRequirementInventoryAvailable>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MauveGovernanceRequirementInventoryAvailable)' == 'true'">
+    <AdditionalFiles Include="$(MauveGovernanceRepositoryRoot)/docs/Requirements/FEAT-*.md;$(MauveGovernanceRepositoryRoot)/docs/Requirements/Planned/FEAT-*.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <CompilerVisibleProperty Include="MauveGovernanceRequirementInventoryAvailable" />
+  </ItemGroup>
+  <Target Name="MauveGovernanceTrackRequirementInputs" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_MauveGovernanceRequirementInputs>$(IntermediateOutputPath)MauveGovernance.RequirementInputs.txt</_MauveGovernanceRequirementInputs>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteLinesToFile File="$(_MauveGovernanceRequirementInputs)"
+                      Lines="InventoryAvailable=$(MauveGovernanceRequirementInventoryAvailable);@(AdditionalFiles->'%(FullPath)')"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <CustomAdditionalCompileInputs Include="$(_MauveGovernanceRequirementInputs)" />
+      <FileWrites Include="$(_MauveGovernanceRequirementInputs)" />
+    </ItemGroup>
+  </Target>
+</Project>
