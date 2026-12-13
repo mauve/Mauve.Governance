@@ -191,6 +191,38 @@ public sealed class CombinedMetadataTests
 
     [Trait("Feature", "FEAT-03")]
     [Trait("Requirement", "FEAT-03-001")]
+    [Theory]
+    [InlineData(121, false, true)]
+    [InlineData(122, false, false)]
+    [InlineData(121, true, true)]
+    [InlineData(122, true, false)]
+    public async Task Fix_is_offered_only_when_requirement_id_fits_combined_format(
+        int suffixLength, bool wrapper, bool expectFix)
+    {
+        var id = "FEAT-A-" + new string('A', suffixLength);
+        var feature = wrapper ? "[Feature(\"FEAT-A\")]" : "[Trait(\"Feature\", \"FEAT-A\")]";
+        var requirement = wrapper ? $"[Requirement(\"{id}\")]" : $"[Trait(\"Requirement\", \"{id}\")]";
+        using var fixture = Create($$"""
+            using Xunit;
+            using Mauve.Governance.Testing.XunitV2;
+            class Tests {
+                [Fact] {{feature}} {{requirement}} void Test() {}
+            }
+            """);
+        var diagnostic = Assert.Single(await Analyze(fixture.Document, fixture.Files));
+        var actions = new List<CodeAction>();
+        await new CombineMetadataCodeFixProvider().RegisterCodeFixesAsync(
+            new CodeFixContext(fixture.Document, diagnostic, (action, _) => actions.Add(action), CancellationToken.None));
+        Assert.Equal(expectFix, actions.Count == 1);
+        if (expectFix)
+        {
+            var updated = await Fix(fixture.Document, diagnostic);
+            Assert.Empty(await Analyze(updated, fixture.Files));
+        }
+    }
+
+    [Trait("Feature", "FEAT-03")]
+    [Trait("Requirement", "FEAT-03-001")]
     [Fact]
     public async Task Fix_all_updates_each_method_without_touching_already_combined_links()
     {

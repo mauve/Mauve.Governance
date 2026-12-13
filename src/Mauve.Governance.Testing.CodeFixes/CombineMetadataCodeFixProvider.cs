@@ -199,6 +199,10 @@ public sealed class CombineMetadataCodeFixProvider : CodeFixProvider
             var title = space < 0 ? "" : item.Value.Substring(space + 1);
             if (features.Any(feature => feature.Feature == owner))
             {
+                if (id.Length > 128)
+                {
+                    return false;
+                }
                 changes.Add(new Change(item.Syntax, owner, id, title, item.Wrapper));
             }
         }
