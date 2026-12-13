@@ -60,13 +60,26 @@ cat > "$consumer/CHANGELOG.md" <<'EOF'
 
 ### Fixed
 
-- Current notes.
+- Current notes. `A & B < C > D "quotes" 'apostrophe' % = ;`
 
 ## [0.19.0] - 2026-12-11
 
 ### Added
 
 - Previous notes.
+EOF
+cat > "$consumer/custom.nuspec" <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
+  <metadata>
+    <id>Consumer.ReleaseNotes.Smoke</id>
+    <version>0.19.1</version>
+    <authors>Smoke test</authors>
+    <description>Release notes consumer test.</description>
+    <releaseNotes><![CDATA[$MauveGovernanceNuspecReleaseNotes$]]></releaseNotes>
+    <tags>$tags$</tags>
+  </metadata>
+</package>
 EOF
 cat > "$consumer/alternate.md" <<'EOF'
 ## [0.19.1] - 2026-12-12
@@ -101,6 +114,45 @@ if notes disabled | grep -q '<releaseNotes'; then
 fi
 pack explicit -p:PackageReleaseNotes=ExplicitNotes
 notes explicit | grep -q 'ExplicitNotes'
+
+pack custom "-p:NuspecFile=$consumer/custom.nuspec" "-p:NuspecProperties=tags=CustomTag"
+python3 - "$work/custom/Consumer.ReleaseNotes.Smoke.0.19.1.nupkg" <<'PY'
+import sys
+import zipfile
+import xml.etree.ElementTree as ET
+
+nupkg = sys.argv[1]
+expected = 'A & B < C > D "quotes" \'apostrophe\' % = ;'
+with zipfile.ZipFile(nupkg) as archive:
+    nuspec_name = next(name for name in archive.namelist() if name.endswith(".nuspec"))
+    root = ET.fromstring(archive.read(nuspec_name))
+
+metadata = root.find(".//{*}metadata")
+release_notes = metadata.find("{*}releaseNotes")
+tags = metadata.find("{*}tags")
+if release_notes is None or release_notes.text is None or expected not in release_notes.text:
+    raise SystemExit("Custom nuspec release notes did not preserve punctuation.")
+if tags is None or tags.text != "CustomTag":
+    raise SystemExit("Custom nuspec NuspecProperties key was not preserved.")
+PY
+
+pack custom-explicit "-p:NuspecFile=$consumer/custom.nuspec" '-p:PackageReleaseNotes=A & B < C > D "quotes" '\''apostrophe'\'' % = %3B' "-p:NuspecProperties=tags=CustomTag"
+python3 - "$work/custom-explicit/Consumer.ReleaseNotes.Smoke.0.19.1.nupkg" <<'PY'
+import sys
+import zipfile
+import xml.etree.ElementTree as ET
+
+nupkg = sys.argv[1]
+expected = 'A & B < C > D quotes \'apostrophe\' % = ;'
+with zipfile.ZipFile(nupkg) as archive:
+    nuspec_name = next(name for name in archive.namelist() if name.endswith(".nuspec"))
+    root = ET.fromstring(archive.read(nuspec_name))
+
+metadata = root.find(".//{*}metadata")
+release_notes = metadata.find("{*}releaseNotes")
+if release_notes is None or release_notes.text is None or release_notes.text != expected:
+    raise SystemExit("Custom nuspec explicit release notes did not preserve punctuation.")
+PY
 
 printf '## [0.19.1] - 2026-12-12\n' > "$consumer/empty.md"
 for scenario in missing empty; do

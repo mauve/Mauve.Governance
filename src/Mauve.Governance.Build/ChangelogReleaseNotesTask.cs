@@ -16,11 +16,19 @@ public sealed class ChangelogReleaseNotesTask : Microsoft.Build.Utilities.Task
     [Output]
     public string ReleaseNotes { get; set; } = string.Empty;
 
+    [Output]
+    public string NuspecReleaseNotes { get; set; } = string.Empty;
+
     public override bool Execute()
     {
         try
         {
-            ReleaseNotes = ChangelogReleaseNotes.ExtractReleaseNotes(ChangelogFile, PackageVersion, ReleaseCount);
+            if (string.IsNullOrWhiteSpace(ReleaseNotes))
+            {
+                ReleaseNotes = ChangelogReleaseNotes.ExtractReleaseNotes(ChangelogFile, PackageVersion, ReleaseCount);
+            }
+
+            NuspecReleaseNotes = ReleaseNotes;
             return true;
         }
         catch (Exception exception)

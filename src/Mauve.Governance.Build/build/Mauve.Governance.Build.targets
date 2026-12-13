@@ -9,6 +9,30 @@
                                PackageVersion="$(PackageVersion)"
                                ReleaseCount="$(MauveGovernanceReleaseNotesCount)">
       <Output TaskParameter="ReleaseNotes" PropertyName="PackageReleaseNotes" />
+      <Output TaskParameter="NuspecReleaseNotes" PropertyName="MauveGovernanceNuspecReleaseNotes" />
     </ChangelogReleaseNotesTask>
+  </Target>
+
+  <Target Name="SetMauveGovernanceNuspecReleaseNotes"
+          BeforeTargets="_GetOutputItemsFromPack;GenerateNuspec;GeneratePackageOnBuild"
+          DependsOnTargets="SetPackageReleaseNotes"
+          Condition="'$(MauveGovernanceReleaseNotesEnabled)' == 'true' and '$(NuspecFile)' != '' and '$(PackageReleaseNotes)' != '' and '$(MauveGovernanceNuspecReleaseNotes)' == ''">
+    <ChangelogReleaseNotesTask ChangelogFile="$(MauveGovernanceChangelogPath)"
+                               PackageVersion="$(PackageVersion)"
+                               ReleaseCount="$(MauveGovernanceReleaseNotesCount)"
+                               ReleaseNotes="$(PackageReleaseNotes)">
+      <Output TaskParameter="NuspecReleaseNotes" PropertyName="MauveGovernanceNuspecReleaseNotes" />
+    </ChangelogReleaseNotesTask>
+  </Target>
+
+  <Target Name="AddMauveGovernanceNuspecProperties"
+          BeforeTargets="_GetOutputItemsFromPack;GenerateNuspec;GeneratePackageOnBuild"
+          DependsOnTargets="SetMauveGovernanceNuspecReleaseNotes"
+          Condition="'$(MauveGovernanceReleaseNotesEnabled)' == 'true' and '$(NuspecFile)' != '' and '$(MauveGovernanceNuspecReleaseNotes)' != ''">
+    <PropertyGroup>
+      <MauveGovernanceEscapedNuspecReleaseNotes>$([MSBuild]::Escape($(MauveGovernanceNuspecReleaseNotes)))</MauveGovernanceEscapedNuspecReleaseNotes>
+      <NuspecProperties Condition="'$(NuspecProperties)' == ''">MauveGovernanceNuspecReleaseNotes=$(MauveGovernanceEscapedNuspecReleaseNotes)</NuspecProperties>
+      <NuspecProperties Condition="'$(NuspecProperties)' != ''">MauveGovernanceNuspecReleaseNotes=$(MauveGovernanceEscapedNuspecReleaseNotes);$(NuspecProperties)</NuspecProperties>
+    </PropertyGroup>
   </Target>
 </Project>

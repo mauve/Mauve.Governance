@@ -8,6 +8,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Support escaped `MauveGovernanceNuspecReleaseNotes` substitution properties
+  for custom nuspec packaging without changing existing nuspec properties.
+
 - Add a test-metadata migration analyzer and code fix, combined requirement
   links, and diagnostics for unknown requirements and invalid inventories.
 - Share feature-document parsing between requirement validation and test
