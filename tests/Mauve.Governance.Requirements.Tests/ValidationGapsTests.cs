@@ -91,8 +91,17 @@ public sealed class ValidationGapsTests
             ("FEAT-1-002", "azure") };
         const string first = "| FEAT-1-001 | portable automated | `Test` | Team | portable | | Pending |";
         const string second = "| FEAT-1-002 | portable automated | `Test` | Team | | | Pending |";
+        File.WriteAllText(path, header + "\n" + first + "\n");
+        var multipleMissing = Assert.Throws<InvalidDataException>(() =>
+            ValidationGaps.Validate(fixture.Root, applicability, sourceLinks));
+        Assert.Contains("FEAT-1-001 (azure)", multipleMissing.Message);
+        Assert.Contains("FEAT-1-002 (azure)", multipleMissing.Message);
+        Assert.Contains("FEAT-1-002 (portable)", multipleMissing.Message);
         File.WriteAllText(path, header + "\n" + first + "\n" + second + "\n");
-        Assert.Throws<InvalidDataException>(() => ValidationGaps.Validate(fixture.Root, applicability, sourceLinks));
+        var missing = Assert.Throws<InvalidDataException>(() =>
+            ValidationGaps.Validate(fixture.Root, applicability, sourceLinks));
+        Assert.Contains("FEAT-1-001", missing.Message);
+        Assert.Contains("azure", missing.Message);
         File.WriteAllText(path, header + "\n" + first + "\n" + second +
             "\n| FEAT-1-001 | manual | `procedures/check.md` | Team | azure | | Pending |\n");
         var rows = ValidationGaps.Validate(fixture.Root, applicability, sourceLinks);

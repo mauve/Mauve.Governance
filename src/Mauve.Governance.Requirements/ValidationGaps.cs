@@ -158,18 +158,38 @@ public static class ValidationGaps
             throw new InvalidDataException("Validation gaps ledger must contain exactly one correctly formatted table.");
         }
 
-        foreach (var id in active)
+        if (!allowMissing)
         {
-            var rows = entries.Where(entry => entry.RequirementId == id).ToArray();
-            if (!allowMissing && (rows.Length == 0 || rows.All(entry => entry.Method == ValidationMethod.Missing)))
+            var missingCombinations = new List<(string RequirementId, string Target)>();
+            foreach (var id in active.OrderBy(static id => id, StringComparer.Ordinal))
             {
-                throw new InvalidDataException($"Requirement {id} has no declared validation method or valid waiver.");
+                var rows = entries.Where(entry => entry.RequirementId == id).ToArray();
+                if (applicability is null)
+                {
+                    if (rows.Length == 0 || rows.All(entry => entry.Method == ValidationMethod.Missing))
+                    {
+                        throw new InvalidDataException($"Requirement {id} has no declared validation method or valid waiver.");
+                    }
+                    continue;
+                }
+
+                foreach (var target in applicability.Requirements[id]
+                    .OrderBy(static target => target, StringComparer.Ordinal))
+                {
+                    if (!rows.Any(entry => entry.Method != ValidationMethod.Missing &&
+                        entry.ValidationTargets.Contains(target, StringComparer.Ordinal)))
+                    {
+                        missingCombinations.Add((id, target));
+                    }
+                }
             }
-            if (!allowMissing && applicability is not null && applicability.Requirements[id].Any(target =>
-                !rows.Any(entry => entry.Method != ValidationMethod.Missing &&
-                    entry.ValidationTargets.Contains(target, StringComparer.Ordinal))))
+
+            if (missingCombinations.Count > 0)
             {
-                throw new InvalidDataException($"Requirement {id} has no declared validation method or valid waiver for an applicable target.");
+                var combinations = string.Join(", ", missingCombinations
+                    .Select(static combination => $"{combination.RequirementId} ({combination.Target})"));
+                throw new InvalidDataException(
+                    $"Missing declared validation method or valid waiver for applicable requirement/target combination(s): {combinations}.");
             }
         }
 
