@@ -438,6 +438,8 @@ public sealed class CustomizationTests
         var plan = RepositoryReconciliation.Plan(state, "core");
 
         Assert.Contains(repo.File("AGENTS.md"), plan.DriftedPaths);
+        var validationError = Assert.Throws<InvalidDataException>(() => RepositoryValidator.Run(repo.Root));
+        Assert.Equal(1, validationError.Message.Split("AGENTS.md", StringSplitOptions.None).Length - 1);
         var before = repo.Snapshot();
         var originalOut = Console.Out;
         using var output = new StringWriter();
