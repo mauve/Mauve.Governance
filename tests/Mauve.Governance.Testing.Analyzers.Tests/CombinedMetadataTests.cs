@@ -309,13 +309,18 @@ public sealed class CombinedMetadataTests
                 [Fact] [Trait("Feature", "FEAT-A")]
                 [OptionalTrait("Requirement")]
                 void OptionalArgument() {}
+                [Fact] [/* feature list comment */ Trait("Feature", "FEAT-A")]
+                [Trait("Requirement", "FEAT-A-001")]
+                void FeatureListComment() {}
+                [Fact, Trait("Feature", "FEAT-A"), /* separator comment */ Trait("Requirement", "FEAT-A-001")]
+                void SeparatorComment() {}
                 [Fact] [Trait("Feature", "FEAT-A")]
                 [Trait("Requirement", "FEAT-A-001")]
                 void Safe() {}
             }
             """, (ActivePath, Active));
         var diagnostics = await Analyze(fixture.Document, fixture.Files);
-        Assert.Equal(4, diagnostics.Length);
+        Assert.Equal(6, diagnostics.Length);
         var provider = new CombineMetadataCodeFixProvider();
         foreach (var diagnostic in diagnostics.Where(diagnostic => !diagnostic.GetMessage().Contains("'Safe'", StringComparison.Ordinal)))
         {
@@ -335,9 +340,11 @@ public sealed class CombinedMetadataTests
         var text = (await updated.GetTextAsync()).ToString();
         Assert.Contains("/* native comment */", text);
         Assert.Contains("/* wrapper comment */", text);
+        Assert.Contains("/* feature list comment */", text);
+        Assert.Contains("/* separator comment */", text);
         Assert.Contains("[OptionalTrait(\"Requirement\")]", text);
         Assert.Contains("FEAT-A/FEAT-A-001 First title", text);
-        Assert.Equal(3, (await Analyze(updated, fixture.Files)).Length);
+        Assert.Equal(5, (await Analyze(updated, fixture.Files)).Length);
     }
 
     private static Fixture Create(string source, params (string Path, string Content)[] files)

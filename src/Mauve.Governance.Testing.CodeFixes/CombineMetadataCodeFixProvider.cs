@@ -138,9 +138,10 @@ public sealed class CombineMetadataCodeFixProvider : CodeFixProvider
             }
             if (key == "Feature")
             {
-                if (syntax.ArgumentList.DescendantTrivia().Any(trivia =>
-                        trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) ||
-                        trivia.IsKind(SyntaxKind.MultiLineCommentTrivia)))
+                if (syntax.Parent is AttributeListSyntax list &&
+                    list.DescendantTrivia().Any(trivia => list.Span.Contains(trivia.Span) &&
+                        (trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) ||
+                         trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))))
                 {
                     return false;
                 }
