@@ -36,6 +36,8 @@ jobs:
       - run: bash tests/verify-source-reporting.sh
       - run: bash tests/verify-requirements-aot.sh
       - run: bash tests/collect-validation-evidence.sh artifacts/validation
+        env:
+          GOVERNANCE_TEST_NATIVE_AOT: '1'
       - run: bash tests/verify-requirement-evidence.sh
       - run: |
           echo 'The observed-run-fixtures artifact contains synthetic real-run fixtures. The outcome fixtures intentionally fail and produce Mixed evidence; they are not framework test failures or a release pass verdict. No protected provenance is claimed.' >> "$GITHUB_STEP_SUMMARY"

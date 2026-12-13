@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Xml.Linq;
 using Mauve.Governance.TestResults;
+using Mauve.Governance.Tool;
+using Mauve.Governance.Traceability;
 
 namespace Mauve.Governance.TestResults.Tests;
 
@@ -12,7 +14,7 @@ public sealed class MtpEvidenceTests
     private static readonly string Configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;
     private static readonly string Fixture = Path.Combine(Root, "tests", "Mauve.Governance.MtpFixture");
 
-    [Fact]
+    [Xunit.Fact]
     [Trait("Requirement", "FEAT-01/FEAT-01-001")]
     public async Task Managed_mtp_trx_is_imported_with_runner_metadata()
     {
@@ -37,7 +39,7 @@ public sealed class MtpEvidenceTests
         Assert.False(File.Exists(output));
     }
 
-    [NativeAotFact]
+    [Fact]
     [Trait("Requirement", "FEAT-01/FEAT-01-001")]
     public async Task Native_aot_mtp_trx_merges_with_managed_evidence()
     {
@@ -63,6 +65,30 @@ public sealed class MtpEvidenceTests
         Assert.Equal(2, report.Runs.Length);
         foreach (var run in report.Runs) AssertRun(run);
         Assert.Equal(4, Assert.Single(report.Features).Passed);
+    }
+
+    [Xunit.Fact]
+    [Trait("Requirement", "FEAT-01/FEAT-01-001")]
+    public void Skipped_native_aot_test_remains_a_traceability_gap()
+    {
+        var sourcePath = System.IO.Path.Combine(Fixture, "../Mauve.Governance.TestResults.Tests/MtpEvidenceTests.cs");
+        var source = TraceabilityGenerator.Generate(
+            [new TraceabilitySource(sourcePath, File.ReadAllText(sourcePath))], ["Xunit"]);
+        var managed = Assert.Single(source.Tests, test => test.Id.Contains(nameof(Managed_mtp_trx_is_imported_with_runner_metadata), StringComparison.Ordinal));
+        var native = Assert.Single(source.Tests, test => test.Id.Contains(nameof(Native_aot_mtp_trx_merges_with_managed_evidence), StringComparison.Ordinal));
+
+        static MatchedTestObservation Observation(TraceabilityTest test, string outcome) =>
+            new(new TestObservation(test.Id, test.Id, "FEAT-01", ["FEAT-01-001"], outcome)
+            {
+                RunnerFullyQualifiedName = test.Id[..test.Id.IndexOf('(')],
+                ValidationTargets = []
+            }, "run");
+
+        var result = TestCompletenessEvaluator.Evaluate([managed, native], "FEAT-01-001", "portable",
+            [Observation(managed, "Passed"), Observation(native, "Skipped")]);
+
+        Assert.Equal("Partial", result.Completeness);
+        Assert.Contains(result.MissingTests, id => id.StartsWith(native.Id, StringComparison.Ordinal));
     }
 
     private static async Task<string> RunManaged(string directory)
@@ -112,6 +138,9 @@ public sealed class MtpEvidenceTests
         };
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
         start.Environment["TESTINGPLATFORM_TELEMETRY_OPTOUT"] = "1";
+        // Reused MSBuild nodes can keep redirected output pipes open after publish exits.
+        if (executable == "dotnet" && arguments.Length > 0 && arguments[0] == "publish")
+            start.Environment["MSBUILDDISABLENODEREUSE"] = "1";
         using var process = Process.Start(start) ?? throw new InvalidOperationException($"Could not start {executable}.");
         var stdout = process.StandardOutput.ReadToEndAsync();
         var stderr = process.StandardError.ReadToEndAsync();
@@ -136,14 +165,15 @@ public sealed class MtpEvidenceTests
 
         public void Dispose() => Directory.Delete(Path, recursive: true);
     }
-}
 
-public sealed class NativeAotFactAttribute : FactAttribute
-{
-    public NativeAotFactAttribute()
+    // Keep the Fact name visible to the syntax-only traceability scanner.
+    private sealed class FactAttribute : Xunit.FactAttribute
     {
-        if (Environment.GetEnvironmentVariable("GOVERNANCE_TEST_NATIVE_AOT") != "1" ||
-            RuntimeInformation.RuntimeIdentifier != "linux-x64")
-            Skip = "Set GOVERNANCE_TEST_NATIVE_AOT=1 on linux-x64 with the NativeAOT toolchain.";
+        public FactAttribute()
+        {
+            if (Environment.GetEnvironmentVariable("GOVERNANCE_TEST_NATIVE_AOT") != "1" ||
+                RuntimeInformation.RuntimeIdentifier != "linux-x64")
+                Skip = "Set GOVERNANCE_TEST_NATIVE_AOT=1 on linux-x64 with the NativeAOT toolchain.";
+        }
     }
 }
