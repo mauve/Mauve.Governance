@@ -16,13 +16,13 @@ internal sealed record RepositoryChangePlan(string ManifestFile, string Manifest
         if (check)
         {
             Console.WriteLine($"{ManagedChanges.Count + RetiredFiles.Count} managed files and {scaffolds.Count} editable scaffolds would change; manifest change: {ManifestChanged}.");
+            var root = Path.GetDirectoryName(Path.GetDirectoryName(ManifestFile))!;
             var affectedPaths = ManagedChanges.Select(change => change.Path)
                 .Concat(RetiredFiles)
                 .Concat(scaffolds.Select(change => change.Path))
-                .Concat(DriftedPaths)
                 .Append(ManifestChanged ? ManifestFile : null)
                 .Where(path => path is not null)
-                .Select(path => Path.GetRelativePath(Path.GetDirectoryName(Path.GetDirectoryName(ManifestFile))!, path!))
+                .Select(path => Path.GetRelativePath(root, path!))
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal)
                 .Select(path => path.Replace('\\', '/'));
@@ -30,6 +30,13 @@ internal sealed record RepositoryChangePlan(string ManifestFile, string Manifest
             Console.WriteLine(affected.Length == 0
                 ? "Affected paths: none."
                 : $"Affected paths: {affected}.");
+            var drifted = string.Join(", ", DriftedPaths
+                .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
+                .Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal));
+            Console.WriteLine(drifted.Length == 0
+                ? "Drifted managed paths: none."
+                : $"Drifted managed paths: {drifted}.");
             return HasChanges || scaffolds.Count != 0 ? 1 : 0;
         }
         RepositoryTransaction.Apply(this, scaffolds);

@@ -439,7 +439,18 @@ public sealed class CustomizationTests
 
         Assert.Contains(repo.File("AGENTS.md"), plan.DriftedPaths);
         var before = repo.Snapshot();
-        Assert.Equal(1, RepositoryUpdater.Run(repo.Root, new(Check: true)));
+        var originalOut = Console.Out;
+        using var output = new StringWriter();
+        try
+        {
+            Console.SetOut(output);
+            Assert.Equal(1, RepositoryUpdater.Run(repo.Root, new(Check: true)));
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+        Assert.Contains("Drifted managed paths: AGENTS.md.", output.ToString());
         Assert.Equal(before, repo.Snapshot());
     }
 
