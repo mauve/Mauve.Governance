@@ -74,5 +74,11 @@ to preview the removal; a modified or unmanaged tool manifest blocks it.
   commands in the repository Governance workflow rather than running an
   unfiltered solution-wide test command.
 
+Run the MTP evidence integration tests with
+`dotnet test tests/Mauve.Governance.TestResults.Tests --filter FullyQualifiedName~MtpEvidenceTests`.
+The managed test runs by default. To also publish and run the NativeAOT fixture,
+set `GOVERNANCE_TEST_NATIVE_AOT=1` on Linux x64 with the NativeAOT toolchain
+installed. Otherwise that test is reported as skipped.
+
 Contributor instructions describe project workflow. They do not prove that a
 test, hosted workflow, or protected environment actually ran.

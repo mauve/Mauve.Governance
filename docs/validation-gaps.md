@@ -13,6 +13,7 @@ methods, not proof that a protected or hosted check passed.
 | Requirement | Validation method | Evidence or procedure | Owner | Validation targets | Prerequisites | Gap or waiver details |
 | --- | --- | --- | --- | --- | --- | --- |
 | FEAT-01-001 | portable automated | `Mauve.Governance.TestResults.Tests` | Governance maintainers |  | .NET test runner | Link the release run report. |
+| FEAT-01-001 | environment-gated automated | `tests/Mauve.Governance.TestResults.Tests/MtpEvidenceTests.cs` | Governance maintainers | `portable` | Linux x64, NativeAOT toolchain, `GOVERNANCE_TEST_NATIVE_AOT=1` | NativeAOT verification is skipped unless enabled; hosted release evidence remains separate. |
 | FEAT-01-002 | portable automated | `Mauve.Governance.TestResults.Tests` | Governance maintainers |  | .NET test runner | Link the release run report. |
 | FEAT-01-003 | portable automated | `tests/verify-trx-metadata.sh` | Governance maintainers |  | Four pinned runners | Link the release run report. |
 | FEAT-02-001 | portable automated | `RepositorySetupTests`, `tests/verify-release-updater.sh` | Governance maintainers |  | .NET test runner | Hosted release/PR evidence unavailable. |

@@ -121,8 +121,9 @@ selects no tests is not a pass.
 
 ## Record actual test outcomes
 
-These commands require a VSTest-enabled test project. Install the matching
-runner packages in addition to the Governance adapter:
+These commands support a VSTest-enabled test project or an identity-bearing
+MTP TRX report. Install the matching runner packages in addition to the
+Governance adapter:
 
 - MSTest: `MSTest`.
 - xUnit v2: `Microsoft.NET.Test.Sdk` and `xunit.runner.visualstudio`.
@@ -175,6 +176,15 @@ governance evidence test import TestResults/portable/another-run.trx \
 The report retains the observations from each run. Skipped and not-executed
 tests are counted but do not become passes. A source index cannot replace
 missing TRX metadata or prove that a test ran.
+
+MTP/MSTest.Sdk projects may emit TRX with `--report-trx` from `dotnet test` or
+from a published NativeAOT test executable. These TRX files retain MSTest
+properties and runner identity in the standard test definition. Import them
+with the same command; the importer does not infer missing properties from test
+names or source declarations. For MSTest.Sdk MTP reports, the current importer
+retains the reported class name as runner identity, not the separate method name.
+Consequently, method-level source completeness can remain unmatched even when
+feature and requirement outcomes were imported.
 
 ## Review declarations and outcomes separately
 

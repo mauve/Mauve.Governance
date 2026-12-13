@@ -241,6 +241,34 @@ public sealed class TrxEvidenceTests
 
     }
 
+    [Fact]
+    [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-003")]
+    public void Mtp_trx_without_governance_logger_name_preserves_identity_and_metadata()
+    {
+        using var fixtures = new Fixtures();
+        var content = Trx("mtp-run", ("a", "FEAT-01", "Passed", "FEAT-01-001"))
+            .Replace("<TestRun id=\"mtp-run\" name=\"Mauve Governance test run\">",
+                "<TestRun id=\"mtp-run\" name=\"dotnet test report-trx\">",
+                StringComparison.Ordinal)
+            .Replace("<TestMethod className=\"App.Tests.Works\"/>",
+                "<TestMethod className=\"App.Tests.Works\" name=\"Works\" " +
+                "codeBase=\"/app/App.Tests.exe\" adapterTypeName=\"executor://MSTest.Sdk/4.5.1\"/>",
+                StringComparison.Ordinal);
+        var file = fixtures.Write("mtp.trx", content);
+
+        var report = TrxEvidence.AddIdentifiedTrx(TrxEvidence.EmptyIdentified, file, "portable");
+
+        var run = Assert.Single(report.Runs);
+        Assert.Equal("mtp-run", run.RunId);
+        var test = Assert.Single(run.Tests);
+        Assert.Equal("App.Tests.Works", test.RunnerFullyQualifiedName);
+        Assert.Equal("App.Tests", test.RunnerAssemblyName);
+        Assert.Equal("executor://MSTest.Sdk/4.5.1", test.RunnerExecutorUri);
+        Assert.Equal("FEAT-01", test.Feature);
+        Assert.Equal("FEAT-01-001", Assert.Single(test.Requirements));
+    }
+
     [Theory]
     [InlineData("Failed", "Failed", 1, 1, "Failed")]
     [InlineData("Passed", "Failed", 0, 1, "Mixed")]
@@ -349,14 +377,13 @@ public sealed class TrxEvidenceTests
     [Fact]
     [Trait("Feature", "FEAT-10")]
     [Trait("Requirement", "FEAT-10-002")]
-    public void Identified_import_rejects_missing_ambiguous_or_non_governance_identities()
+    public void Identified_import_rejects_missing_ambiguous_or_oversized_identities()
     {
         using var fixtures = new Fixtures();
         var baseTrx = Trx("identified", ("a", "FEAT-01", "Passed", "FEAT-01-001"));
         var governance = baseTrx;
         foreach (var content in new[]
         {
-            governance.Replace(" name=\"Mauve Governance test run\"", "", StringComparison.Ordinal),
             governance.Replace("<TestMethod className=\"App.Tests.Works\"/>", "", StringComparison.Ordinal),
             governance.Replace("className=\"App.Tests.Works\"", "className=\"\"", StringComparison.Ordinal),
             governance.Replace("<TestMethod className=\"App.Tests.Works\"/>",

@@ -21,6 +21,7 @@
     <Project Path="src/Mauve.Governance.Tool/Mauve.Governance.Tool.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Mauve.Governance.MtpFixture/Mauve.Governance.MtpFixture.csproj" />
     <Project Path="tests/Mauve.Governance.LoggerOutcomes.Tests/Mauve.Governance.LoggerOutcomes.Tests.csproj" />
     <Project Path="tests/Mauve.Governance.Testing.Analyzers.Tests/Mauve.Governance.Testing.Analyzers.Tests.csproj" />
     <Project Path="tests/Mauve.Governance.Testing.MSTest.Tests/Mauve.Governance.Testing.MSTest.Tests.csproj" />

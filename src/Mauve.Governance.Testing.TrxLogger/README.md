@@ -24,4 +24,9 @@ then `dotnet vstest tests/MyTests/bin/Debug/net10.0/MyTests.dll
 not load VSTest loggers. Run `bash tests/verify-trx-metadata.sh` from this
 repository to verify real TRX emission and strict import for all four adapters.
 
+MTP/MSTest.Sdk reports do not load this VSTest logger. Use `--report-trx` and
+import the resulting TRX when the report contains runner identity and
+`Feature`/`Requirement` properties. Missing or contradictory metadata still
+fails import.
+
 Runner logger API: [VSTest test reporting](https://github.com/microsoft/vstest-docs/blob/main/docs/report.md).
