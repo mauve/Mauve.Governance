@@ -21,6 +21,7 @@
     <MauveGovernanceReleaseNotesCount Condition="'$(MauveGovernanceReleaseNotesCount)' == ''">-1</MauveGovernanceReleaseNotesCount>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);MGTEST006</WarningsNotAsErrors>
     <Deterministic>true</Deterministic>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>

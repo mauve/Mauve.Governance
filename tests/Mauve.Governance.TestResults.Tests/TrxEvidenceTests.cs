@@ -9,6 +9,24 @@ public sealed class TrxEvidenceTests
     [Fact]
     [Trait("Feature", "FEAT-01")]
     [Trait("Requirement", "FEAT-01-001")]
+    public void Combined_runner_requirement_declares_feature_without_inventing_metadata()
+    {
+        using var fixtures = new Fixtures();
+        var content = Trx("combined", ("a", "FEAT-01", "Passed", "FEAT-01-001"))
+            .Replace("<Property Name=\"Feature\" Value=\"FEAT-01\"/>", "", StringComparison.Ordinal)
+            .Replace("Value=\"FEAT-01-001\"", "Value=\"FEAT-01/FEAT-01-001 Descriptive title\"",
+                StringComparison.Ordinal);
+        var report = Import(TrxEvidence.EmptyIdentified, fixtures.Write("combined.trx", content));
+        Assert.Equal("FEAT-01", Assert.Single(report.Features).Id);
+        Assert.Equal("FEAT-01-001", Assert.Single(report.Requirements).Id);
+        var test = Assert.Single(Assert.Single(report.Runs).Tests);
+        Assert.Equal("FEAT-01", test.Feature);
+        Assert.Equal("FEAT-01-001", Assert.Single(test.Requirements));
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-01")]
+    [Trait("Requirement", "FEAT-01-001")]
     public void Merge_is_additive_order_independent_and_deduplicates_identical_trx()
     {
         using var fixtures = new Fixtures();

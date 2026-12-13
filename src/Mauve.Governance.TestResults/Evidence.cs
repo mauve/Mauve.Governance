@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Xml;
+using Mauve.Governance.Metadata;
 
 namespace Mauve.Governance.TestResults;
 
@@ -488,16 +489,24 @@ public static class TrxEvidence
 
         var features = properties.Where(static item => item.Name == "Feature")
             .Select(static item => item.Value).ToArray();
-        if (features.Length == 0 || features.Any(static feature => !IsFeature(feature)) ||
+        if (features.Any(static feature => !IsFeature(feature)) ||
             features.Distinct(StringComparer.Ordinal).Count() != features.Length)
         {
             throw new InvalidDataException("TRX test needs one or more distinct valid Feature properties.");
         }
 
-        var featureIds = features.Select(static feature => feature!).Order(StringComparer.Ordinal).ToArray();
         var requirements = properties.Where(static item => item.Name == "Requirement")
             .Select(static item => item.Value)
             .ToArray();
+        var featureIds = features.Select(static feature => feature!)
+            .Concat(requirements.Where(static value => value is not null)
+                .Select(static value => RequirementMetadata.TryParse(value!, out var owner, out _) ? owner : null)
+                .Where(static owner => owner is not null).Select(static owner => owner!))
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        if (featureIds.Length == 0)
+        {
+            throw new InvalidDataException("TRX test needs a valid Feature or combined Requirement property.");
+        }
         var links = new List<EvidenceRequirementLink>();
         foreach (var value in requirements)
         {
@@ -506,15 +515,11 @@ public static class TrxEvidence
                 throw new InvalidDataException("TRX test has an invalid Requirement property.");
             }
 
-            var separator = value.IndexOf('|');
             string feature;
             string requirement;
-            if (separator >= 0)
+            if (RequirementMetadata.HasOwner(value))
             {
-                feature = value[..separator];
-                requirement = value[(separator + 1)..];
-                if (value.IndexOf('|', separator + 1) >= 0 ||
-                    !featureIds.Contains(feature, StringComparer.Ordinal) ||
+                if (!RequirementMetadata.TryParse(value, out feature, out requirement) ||
                     !IsIdentifier(requirement))
                 {
                     throw new InvalidDataException($"TRX test has invalid Requirement link '{value}'.");

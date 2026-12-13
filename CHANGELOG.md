@@ -6,6 +6,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Add a test-metadata migration analyzer and code fix, combined requirement
+  links, and diagnostics for unknown requirements and invalid inventories.
+
 ### Fixed
 
 - Attest the top-level release assets without recursively including test

@@ -5,6 +5,7 @@ using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Mauve.Governance.Metadata;
 
 namespace Mauve.Governance.Traceability;
 
@@ -556,7 +557,10 @@ public static class TraceabilityGenerator
             else targets.Add(value);
         }
 
-        if (features.Count == 0)
+        var implicitFeatures = requirements
+            .Select(value => RequirementMetadata.TryParse(value, out var owner, out _) ? owner : null)
+            .Where(owner => owner is not null).Select(owner => owner!).ToArray();
+        if (features.Count == 0 && implicitFeatures.Length == 0)
         {
             diagnostics.Add(new("TRACE002", path, line, $"Test '{id}' has no method-level Feature."));
         }
@@ -565,8 +569,8 @@ public static class TraceabilityGenerator
             diagnostics.Add(new("TRACE003", path, line, $"Test '{id}' has duplicate Feature annotations."));
         }
 
-        var distinctFeatures = features.Distinct(Order).Order(Order).ToArray();
-        foreach (var featureId in distinctFeatures)
+        var distinctFeatures = features.Concat(implicitFeatures).Distinct(Order).Order(Order).ToArray();
+        foreach (var featureId in features.Distinct(Order))
         {
             if (!ValidId(featureId, "FEAT-"))
             {
@@ -578,18 +582,14 @@ public static class TraceabilityGenerator
         var links = new List<TraceabilityRequirementLink>();
         foreach (var rawRequirement in requirements)
         {
-            var separator = rawRequirement.IndexOf('|');
             string requirement;
             string requirementFeature;
-            if (separator >= 0)
+            if (RequirementMetadata.HasOwner(rawRequirement))
             {
-                requirementFeature = rawRequirement[..separator];
-                requirement = rawRequirement[(separator + 1)..];
-                if (rawRequirement.IndexOf('|', separator + 1) >= 0 ||
-                    !distinctFeatures.Contains(requirementFeature, Order))
+                if (!RequirementMetadata.TryParse(rawRequirement, out requirementFeature, out requirement))
                 {
                     diagnostics.Add(new("TRACE005", path, line,
-                        $"Requirement '{requirement}' names undeclared or malformed feature '{requirementFeature}' on '{id}'."));
+                        $"Requirement link '{rawRequirement}' is malformed on '{id}'."));
                     continue;
                 }
             }

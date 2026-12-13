@@ -50,7 +50,7 @@
       "requireRepositoryCommit": true,
       "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
       "licenseExpression": "MIT",
-      "requiredFiles": ["analyzers/dotnet/cs/netstandard2.0/*.dll"],
+      "requiredFiles": ["analyzers/dotnet/cs/netstandard2.0/Mauve.Governance.Testing.Analyzers.dll", "analyzers/dotnet/cs/netstandard2.0/Mauve.Governance.Testing.CodeFixes.dll", "analyzers/dotnet/cs/netstandard2.0/Markdig.dll", "buildTransitive/Mauve.Governance.Testing.Analyzers.targets"],
       "forbiddenFiles": ["lib/**", "ref/**"]
     },
     {

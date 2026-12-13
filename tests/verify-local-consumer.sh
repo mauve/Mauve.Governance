@@ -271,8 +271,7 @@ namespace LocalConsumer;
 public sealed class ConsumerTests
 {
     [TestMethod]
-    [TestProperty(Metadata.Feature, "FEAT-Consumer")]
-    [TestProperty(Metadata.Requirement, "FEAT-Consumer-001")]
+    [TestProperty(Metadata.Requirement, "FEAT-Consumer/FEAT-Consumer-001 Packaged metadata")]
     public void PackagedTestMetadataIsEmitted() =>
         Assert.IsNotNull(typeof(ConsumerTests).GetMethod(nameof(PackagedTestMetadataIsEmitted)));
 }
@@ -344,6 +343,40 @@ for profile in core core-requirements; do
             --packages "$NUGET_PACKAGES" --verbosity quiet
         dotnet test "$project" --no-restore --logger governance-trx \
             --results-directory "$consumer/TestResults" --verbosity quiet
+        cat > "$consumer/src/UnknownRequirement.cs" <<'EOF'
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+[TestClass]
+public sealed class UnknownRequirement
+{
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-Consumer/FEAT-Consumer-999")]
+    public void MissingRequirement() { }
+}
+EOF
+        if unknown_output=$(dotnet build "$project" --no-restore --verbosity quiet 2>&1); then
+            echo "Expected unknown requirement metadata to fail the consumer build." >&2
+            exit 1
+        fi
+        if ! grep -q 'error MGTEST007:' <<<"$unknown_output"; then
+            printf '%s\n' "$unknown_output" >&2
+            echo "Expected the unknown-requirement diagnostic." >&2
+            exit 1
+        fi
+        rm "$consumer/src/UnknownRequirement.cs"
+        dotnet build "$project" --no-restore --verbosity quiet
+        cp -p "$consumer/docs/Requirements/FEAT-Consumer-Smoke.md" "$work/feature-backup.md"
+        rm "$consumer/docs/Requirements/FEAT-Consumer-Smoke.md"
+        if missing_output=$(dotnet build "$project" --no-restore --verbosity quiet 2>&1); then
+            echo "Expected removed requirement documents to invalidate an incremental build." >&2
+            exit 1
+        fi
+        if ! grep -q 'error MGTEST007:' <<<"$missing_output"; then
+            printf '%s\n' "$missing_output" >&2
+            echo "Expected an unknown-requirement diagnostic after removing the feature document." >&2
+            exit 1
+        fi
+        cp -p "$work/feature-backup.md" "$consumer/docs/Requirements/FEAT-Consumer-Smoke.md"
+        dotnet build "$project" --no-restore --verbosity quiet
     )
 
     mapfile -t trx_files < <(find "$consumer/TestResults" -maxdepth 1 \

@@ -32,14 +32,27 @@ sources and exceptional consumers.
 
 Native and supported convenience annotations MUST identify one or more
 distinct owning features and zero or more distinct requirement links per test
-method. A link MUST identify its feature either in a
-`feature-id|requirement-id` value or through the unique declared feature
-prefix used by legacy metadata. Its owner MUST be one of the method's
-declared features. Missing, invalid, duplicate, undeclared-owner and
-cross-feature metadata MUST be diagnosed when the analyzer is enabled.
+method. A combined `feature-id/requirement-id` or
+`feature-id|requirement-id` link MUST declare its feature owner. A link MAY
+include a descriptive title after its requirement ID. The title MUST NOT
+change feature or requirement identity. A separate legacy requirement MUST
+match exactly one declared feature prefix. Missing, invalid, duplicate and
+ambiguous metadata MUST be diagnosed when the analyzer is enabled.
 
-**Acceptance:** analyzer fixtures cover all four frameworks, repeated feature
-metadata, both requirement forms, parameterized tests, and negative cases.
+The analyzer MUST report a migration diagnostic for safely pairable separate
+feature and requirement metadata. Its code fix MUST preserve feature-only
+ownership and emit one combined link for each requirement. The fixer MUST use
+available feature-document titles without inventing missing titles.
+
+When feature documents are supplied to the analyzer, it MUST diagnose
+requirement IDs absent from active and planned feature documents. The analyzer
+MUST report an invalid inventory rather than treating it as empty. A planned
+declaration MUST NOT count as active or passing evidence. When no feature
+inventory is available, the analyzer MUST NOT claim an ID is unknown.
+
+**Acceptance:** analyzer and code-fix fixtures cover all four frameworks,
+multiple features and requirements, legacy and combined forms, active and
+planned documents, unknown IDs, invalid inventories, and Fix All.
 
 **Security:** source metadata MUST NOT be interpreted as successful
 execution, and suppression of a failing diagnostic is not a repair.
@@ -81,8 +94,10 @@ runner or claim that an unobserved scenario passed.
 MSTest, xUnit v2/v3 and NUnit test runs MUST produce TRX containing
 runner-provided Feature and Requirement metadata for native annotations
 and convenience attributes where supported. Requirement metadata MUST
-preserve the explicit feature/requirement pair as one runner value; feature
-metadata MAY repeat for a test covering more than one feature. The MSTest,
+preserve the explicit feature/requirement pair as one runner value. Evidence
+import MUST derive its feature and requirement IDs from that runner value
+without consulting source. Separate feature metadata MAY repeat for a test
+covering more than one feature. The MSTest,
 NUnit and xUnit v3
 adapter packages and the Governance TRX logger MUST provide `net10.0` and
 `net11.0` assets; the xUnit v2 adapter remains `netstandard2.0`. Missing
@@ -96,8 +111,9 @@ The packaged local-consumer check runs on both target frameworks.
 `verify-trx-outcomes.sh` checks actual MSTest parameterized pass/fail,
 skipped outcomes and distinct reruns without making the normal suite fail.
 
-**Security:** the logger reads runner `TestCase.Traits` only, does not load
-source to enrich results, and imports fail closed when Feature is absent.
+**Security:** the logger reads runner `TestCase.Traits` only and does not load
+source to enrich results. Imports fail when neither Feature nor a valid
+combined Requirement supplies an owner.
 
 ## Metrics Impact
 
@@ -105,6 +121,8 @@ source to enrich results, and imports fail closed when Feature is absent.
 
 No runtime instruments are added; the generator reports declared test
 and feature counts only.
+
+**Diagnostics:** `MGTEST006`, `MGTEST007`, `MGTEST008`
 
 ## Verification
 
