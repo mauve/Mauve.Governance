@@ -20,6 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Identify every missing requirement and validation-target combination in
+  target-aware validation diagnostics.
 - Exclude statements outside requirement headings and commented-out HTML
   metrics from parsed feature-document evidence.
 - Reject overlong feature and requirement identifiers consistently in
