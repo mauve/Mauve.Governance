@@ -427,6 +427,85 @@ public sealed class CustomizationTests
 
     [Fact]
     [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-001")]
+    public void Exact_managed_drift_is_identified_without_write()
+    {
+        using var repo = new CustomizationRepository();
+        repo.Init();
+        var state = RepositoryState.OpenEnrolled(repo.Root);
+        File.AppendAllText(repo.File("AGENTS.md"), "\nrepository-specific edit\n");
+
+        var plan = RepositoryReconciliation.Plan(state, "core");
+
+        Assert.Contains(repo.File("AGENTS.md"), plan.DriftedPaths);
+        var validationError = Assert.Throws<InvalidDataException>(() => RepositoryValidator.Run(repo.Root));
+        Assert.Equal(1, validationError.Message.Split("AGENTS.md", StringSplitOptions.None).Length - 1);
+        var before = repo.Snapshot();
+        var originalOut = Console.Out;
+        using var output = new StringWriter();
+        try
+        {
+            Console.SetOut(output);
+            Assert.Equal(1, RepositoryUpdater.Run(repo.Root, new(Check: true)));
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+        Assert.Contains("Drifted managed paths: AGENTS.md.", output.ToString());
+        Assert.Equal(before, repo.Snapshot());
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
+    [Trait("Requirement", "FEAT-02-001")]
+    public void Historical_editorconfig_drift_is_identified_and_preserved_as_scaffold()
+    {
+        using var repo = new CustomizationRepository();
+        var previous = BundleCatalog.History.Single(bundle => bundle.Version == "0.13.0");
+        var manifestPath = repo.File(OwnershipManifestStore.ManifestPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(manifestPath)!);
+        File.WriteAllText(manifestPath, OwnershipManifestStore.Serialize(new(previous.SchemaVersion,
+            previous.Version,
+            previous.Hashes.Select(pair => new OwnedFile(pair.Key, pair.Value)).ToArray(),
+            "core-requirements", previous.ToolVersion)));
+        var editorConfig = repo.File(".editorconfig");
+        var localEditorConfig = """
+            root = true
+
+            [*]
+            charset = utf-8
+
+            [*.cs]
+            dotnet_diagnostic.MGTEST001.severity = error
+            # Repository-specific setting
+            indent_size = 2
+            """;
+        File.WriteAllText(editorConfig, localEditorConfig);
+
+        var beforeCheck = repo.Snapshot();
+        var originalOut = Console.Out;
+        using var output = new StringWriter();
+        try
+        {
+            Console.SetOut(output);
+            Assert.Equal(1, RepositoryUpdater.Run(repo.Root, new(Check: true)));
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+        Assert.Contains("Drifted managed paths: .editorconfig.", output.ToString());
+        Assert.Equal(beforeCheck, repo.Snapshot());
+
+        Assert.Equal(0, RepositoryUpdater.Run(repo.Root, new()));
+        Assert.Equal(localEditorConfig, File.ReadAllText(editorConfig));
+        var manifest = OwnershipManifestStore.Load(manifestPath);
+        Assert.DoesNotContain(manifest.Files, file => file.Path == ".editorconfig");
+    }
+
+    [Fact]
+    [Trait("Feature", "FEAT-02")]
     [Trait("Requirement", "FEAT-02-004")]
     public void Planning_races_and_write_failures_preserve_previous_contents()
     {

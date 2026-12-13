@@ -20,6 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Identify drifted managed paths in read-only update checks and preserve
+  consumer `.editorconfig` edits when migrating historical ownership.
 - Include every validation matrix cell status in the console summary.
 - Identify every missing requirement and validation-target combination in
   target-aware validation diagnostics.
