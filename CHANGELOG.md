@@ -10,6 +10,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Add a test-metadata migration analyzer and code fix, combined requirement
   links, and diagnostics for unknown requirements and invalid inventories.
+- Share feature-document parsing between requirement validation and test
+  metadata analysis.
 
 ### Fixed
 

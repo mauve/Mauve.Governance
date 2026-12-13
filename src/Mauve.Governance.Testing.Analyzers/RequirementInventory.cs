@@ -4,10 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
-using Markdig;
 using Markdig.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Mauve.Governance.Metadata;
+using Mauve.Governance.Requirements;
 
 namespace Mauve.Governance.Testing.Analyzers;
 
@@ -55,19 +54,18 @@ internal sealed class RequirementInventory
             totalBytes += bytes;
             var lines = text.Lines;
             var heading = lines.Count == 0 ? "" : lines[0].ToString();
-            if (!heading.StartsWith("# FEAT-", StringComparison.Ordinal))
+            if (!RequirementDocument.TryGetFeatureId(heading, out var feature))
             {
                 return new RequirementInventory(available, requirements, $"invalid feature heading in '{file.Path}'");
             }
-            var feature = heading.Substring(2).Split(new[] { ':', ' ' }, 2)[0];
-            if (!RequirementMetadata.IsIdentifier(feature, "FEAT-") ||
+            if (!RequirementDocument.IsValidIdentifier(feature, "FEAT-", int.MaxValue) ||
                 !Path.GetFileName(file.Path).StartsWith(feature + "-", StringComparison.Ordinal))
             {
                 return new RequirementInventory(available, requirements, $"invalid feature identity in '{file.Path}'");
             }
 
-            var blocks = Markdown.Parse(source);
-            if (blocks.Count == 0 || blocks[0] is not HeadingBlock { Level: 1 } first || first.Span.Start != 0)
+            var blocks = RequirementDocument.Parse(source);
+            if (!RequirementDocument.HasLeadingFeatureHeading(blocks))
             {
                 return new RequirementInventory(available, requirements, $"invalid feature heading in '{file.Path}'");
             }
@@ -75,15 +73,13 @@ internal sealed class RequirementInventory
             {
                 var sourceLine = text.Lines.GetLineFromPosition(block.Span.Start);
                 var line = sourceLine.ToString().Substring(block.Span.Start - sourceLine.Start);
-                if (!line.StartsWith("### ", StringComparison.Ordinal)) continue;
-                var declaration = line.Substring(4).Trim();
-                if (!declaration.StartsWith("FEAT-", StringComparison.Ordinal)) continue;
-                var id = declaration.Split(' ')[0];
-                if (!RequirementMetadata.IsIdentifier(id, feature + "-") || requirements.ContainsKey(id))
+                if (!RequirementDocument.TryGetRequirement(RequirementDocument.HeadingLineText(line, 3),
+                        out var id, out var title)) continue;
+                if (!RequirementDocument.IsValidIdentifier(id, feature + "-", int.MaxValue) || requirements.ContainsKey(id))
                 {
                     return new RequirementInventory(available, requirements, $"invalid or duplicate requirement '{id}' in '{file.Path}'");
                 }
-                requirements.Add(id, declaration.Substring(id.Length).Trim().TrimStart('-').Trim());
+                requirements.Add(id, title);
             }
         }
 

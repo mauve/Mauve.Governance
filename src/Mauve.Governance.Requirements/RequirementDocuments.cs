@@ -1,4 +1,3 @@
-using Markdig;
 using Markdig.Syntax;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -203,27 +202,25 @@ public static class RequirementDocuments
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             var source = ReadBounded(stream);
             var first = source.Split('\n', 2)[0].TrimEnd('\r');
-            if (!first.StartsWith("# FEAT-", StringComparison.Ordinal))
+            if (!RequirementDocument.TryGetFeatureId(first, out var feature))
             {
                 throw new InvalidDataException("Feature document must begin with an owning FEAT heading.");
             }
 
-            var feature = first[2..].Split([':', ' '], 2)[0];
-            if (feature.Length <= 5 || !ValidSuffix(feature.AsSpan(5)) ||
+            if (!RequirementDocument.IsValidIdentifier(feature, "FEAT-", 128) ||
                 !Path.GetFileName(path).StartsWith(feature + "-", StringComparison.Ordinal))
             {
                 throw new InvalidDataException("Feature heading must match its document filename.");
             }
 
-            var blocks = Markdown.Parse(source).ToArray();
-            if (blocks.Length == 0 || blocks[0] is not HeadingBlock { Level: 1 } firstHeading ||
-                firstHeading.Span.Start != 0)
+            var blocks = RequirementDocument.Parse(source);
+            if (!RequirementDocument.HasLeadingFeatureHeading(blocks))
             {
                 throw new InvalidDataException("Feature document must begin with an owning FEAT heading.");
             }
 
             var sections = blocks.OfType<HeadingBlock>().Where(static heading => heading.Level == 2)
-                .Select(heading => HeadingText(source, heading)).ToArray();
+                .Select(heading => RequirementDocument.HeadingText(source, heading)).ToArray();
             var structural = !planned || strictPlanned;
             if (structural && !HasValidSections(sections))
             {
@@ -283,16 +280,13 @@ public static class RequirementDocuments
             for (var index = 0; index < blocks.Length; index++)
             {
                 if (blocks[index] is not HeadingBlock { Level: 3 } heading ||
-                    !HeadingText(source, heading).StartsWith("FEAT-", StringComparison.Ordinal))
+                    !RequirementDocument.TryGetRequirement(
+                        RequirementDocument.HeadingText(source, heading), out var id, out var requirementTitle))
                 {
                     continue;
                 }
 
-                var title = HeadingText(source, heading);
-                var id = title.Split(' ', 2)[0];
-                if (id.Length <= feature.Length + 1 ||
-                    !id.StartsWith(feature + "-", StringComparison.Ordinal) ||
-                    !ValidSuffix(id.AsSpan(feature.Length + 1)) ||
+                if (!RequirementDocument.IsValidIdentifier(id, feature + "-", 128) ||
                     !claimed.Add(id))
                 {
                     throw new InvalidDataException("Duplicate, malformed or cross-feature requirement ID.");
@@ -300,7 +294,6 @@ public static class RequirementDocuments
 
                 if (counts.CollectTitles)
                 {
-                    var requirementTitle = title[id.Length..].Trim().TrimStart('-').Trim();
                     if (requirementTitle.Length != 0)
                     {
                         counts.RequirementTitles.Add(id, requirementTitle);
@@ -387,13 +380,13 @@ public static class RequirementDocuments
             var block = blocks[index];
             if (block is HeadingBlock { Level: 2 } heading)
             {
-                section = HeadingText(source, heading);
+                section = RequirementDocument.HeadingText(source, heading);
                 requirementIndex = -1;
             }
             else if (block is HeadingBlock { Level: 3 } requirement)
             {
                 requirementIndex = section == "Requirements" &&
-                    HeadingText(source, requirement).StartsWith("FEAT-", StringComparison.Ordinal) ? index : -1;
+                    RequirementDocument.HeadingText(source, requirement).StartsWith("FEAT-", StringComparison.Ordinal) ? index : -1;
             }
             else if (block is ParagraphBlock paragraph)
             {
@@ -453,7 +446,7 @@ public static class RequirementDocuments
         {
             if (block is HeadingBlock { Level: 2 } heading)
             {
-                section = HeadingText(source, heading);
+                section = RequirementDocument.HeadingText(source, heading);
                 continue;
             }
 
@@ -517,7 +510,7 @@ public static class RequirementDocuments
     {
         var headingIndex = Array.FindIndex(blocks,
             block => block is HeadingBlock { Level: 2 } heading &&
-                HeadingText(source, heading) == "Metrics Impact");
+                RequirementDocument.HeadingText(source, heading) == "Metrics Impact");
         if (headingIndex < 0)
             return [];
         var heading = (HeadingBlock)blocks[headingIndex];
@@ -715,19 +708,6 @@ public static class RequirementDocuments
         });
     }
 
-    private static string HeadingText(string source, HeadingBlock heading)
-    {
-        var start = heading.Span.Start;
-        var end = source.IndexOf('\n', start);
-        var text = source[start..(end < 0 ? source.Length : end)].TrimEnd('\r');
-        if (text.StartsWith(new string('#', heading.Level) + " ", StringComparison.Ordinal))
-        {
-            return text[(heading.Level + 1)..].Trim();
-        }
-
-        return text.Trim();
-    }
-
     private static IEnumerable<string> ParagraphLines(string source, ParagraphBlock paragraph)
     {
         var text = source.AsSpan(paragraph.Span.Start, paragraph.Span.Length);
@@ -740,27 +720,6 @@ public static class RequirementDocuments
     private static bool IsLink(string path) =>
         (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
 
-    private static bool ValidSuffix(ReadOnlySpan<char> suffix)
-    {
-        if (suffix.Length is < 1 or > 128 ||
-            !Alphanumeric(suffix[0]) || !Alphanumeric(suffix[^1]))
-        {
-            return false;
-        }
-
-        foreach (var character in suffix)
-        {
-            if (!Alphanumeric(character) && character is not ('-' or '_' or '.'))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static bool Alphanumeric(char value) =>
-        value is >= '0' and <= '9' or >= 'A' and <= 'Z' or >= 'a' and <= 'z';
 }
 
 public sealed record RequirementSummary(
