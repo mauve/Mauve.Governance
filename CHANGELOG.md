@@ -20,6 +20,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Include every validation matrix cell status in the console summary.
 - Exclude statements outside requirement headings and commented-out HTML
   metrics from parsed feature-document evidence.
 - Reject overlong feature and requirement identifiers consistently in

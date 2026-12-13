@@ -107,10 +107,7 @@ internal sealed partial class ValidationMatrixCommand(CSharpParseOptions parseOp
             requirementInventory.Count == 0 ? null : requirementInventory, featureSummaries);
         ValidationMatrix.Save(report, output);
         Console.WriteLine($"Generated {report.Cells.Length} target-scoped requirement cells " +
-            $"(passed={report.Cells.Count(cell => cell.Status == "Passed")}, " +
-            $"incomplete={report.Cells.Count(cell => cell.Status == "Incomplete")}, " +
-            $"failed={report.Cells.Count(cell => cell.Status is "Failed" or "Mixed")}, " +
-            $"unobserved={report.Cells.Count(cell => cell.Status == "NotObserved")}).");
+            $"(statuses: {ValidationMatrix.SummarizeStatusCounts(report.Cells)}).");
         if (Verify)
         {
             var problems = ValidationMatrix.VerificationProblems(report, targetIds);
