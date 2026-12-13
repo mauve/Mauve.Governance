@@ -269,6 +269,12 @@ public sealed class RequirementDocumentsTests
             ```
             """, StringComparison.Ordinal));
         Assert.Throws<InvalidDataException>(() => RequirementDocuments.Validate(fixture.Root));
+        fixture.WriteActive(Active.Replace("**Instruments:** none - fixture", """
+            <!--
+            **Instruments:** none - commented out
+            -->
+            """, StringComparison.Ordinal));
+        Assert.Throws<InvalidDataException>(() => RequirementDocuments.Validate(fixture.Root));
         fixture.WriteActive(Active.Replace("**Instruments:** none - fixture",
             "**Instruments:** `mb.jobs`\n**Emission points:** a\n**Tags:** b\n**Privacy:** c\n**Dashboards:** d\n**Tests:** e",
             StringComparison.Ordinal));

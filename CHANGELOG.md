@@ -17,6 +17,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Exclude statements outside requirement headings and commented-out HTML
+  metrics from parsed feature-document evidence.
 - Reject overlong feature and requirement identifiers consistently in
   analyzer inventories and document validation.
 - Attest the top-level release assets without recursively including test

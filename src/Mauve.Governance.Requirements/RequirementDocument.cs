@@ -53,7 +53,7 @@ public sealed class RequirementDocument
     /// <summary>Requirement declarations in document order.</summary>
     public IReadOnlyList<RequirementDocumentRequirement> Requirements { get; }
 
-    /// <summary>Labeled values from the first Metrics Impact section, excluding fenced code.</summary>
+    /// <summary>Labeled values from the first Metrics Impact section, excluding code and HTML blocks.</summary>
     public IReadOnlyList<RequirementDocumentMetric> Metrics { get; }
 
     /// <summary>
@@ -104,7 +104,7 @@ public sealed class RequirementDocument
         var lines = new List<string>();
         for (var next = index + 1; next < parsed.Blocks.Length; next++)
         {
-            if (parsed.Blocks[next] is HeadingBlock { Level: 2 or 3 })
+            if (parsed.Blocks[next] is HeadingBlock { Level: <= 3 })
             {
                 break;
             }
@@ -130,15 +130,15 @@ public sealed record RequirementDocumentSection(string Heading, string Content, 
 /// <param name="Line">The one-based source line of the heading.</param>
 public sealed record RequirementDocumentRequirement(string Id, string Title, string Content, int Line)
 {
-    /// <summary>Security statement lines outside code blocks, including the label.</summary>
+    /// <summary>Security statement lines outside code and HTML blocks, including the label.</summary>
     public IReadOnlyList<string> SecurityStatements { get; init; } = Array.Empty<string>();
 
-    /// <summary>Acceptance statement lines outside code blocks, including the label.</summary>
+    /// <summary>Acceptance statement lines outside code and HTML blocks, including the label.</summary>
     public IReadOnlyList<string> AcceptanceStatements { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>A labeled Metrics Impact value, including multiline Markdown.</summary>
 /// <param name="Label">The metric field label without Markdown markers.</param>
-/// <param name="Value">The field value, excluding fenced code.</param>
+/// <param name="Value">The field value, excluding code and HTML blocks.</param>
 /// <param name="Line">The one-based source line of the label.</param>
 public sealed record RequirementDocumentMetric(string Label, string Value, int Line);

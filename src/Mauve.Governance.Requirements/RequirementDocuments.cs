@@ -509,7 +509,8 @@ public static class RequirementDocuments
         var sectionBlocks = blocks.Skip(headingIndex + 1)
             .TakeWhile(block => block is not HeadingBlock { Level: 2 }).ToArray();
         var text = source.Substring(start, end - start).ToCharArray();
-        foreach (var block in sectionBlocks.SelectMany(Descendants).OfType<CodeBlock>())
+        foreach (var block in sectionBlocks.SelectMany(Descendants)
+                     .Where(static block => block is CodeBlock or HtmlBlock))
         {
             var codeStart = Math.Max(block.Span.Start, start);
             var codeEnd = Math.Min(block.Span.End + 1, end);

@@ -71,6 +71,53 @@ public sealed class RequirementDocumentTests
 
     [Fact]
     [Trait("Requirement", "FEAT-02/FEAT-02-002")]
+    public void Requirement_statements_stop_at_level_one_heading()
+    {
+        const string source = """
+            # FEAT-1: Example
+            ## Requirements
+            ### FEAT-1-001 - Sample
+            #### Detail
+            **Security:** In requirement
+            **Acceptance:** In requirement
+            # Appendix
+            **Security:** Outside requirement
+            **Acceptance:** Outside requirement
+            """;
+        using var stream = Bytes(source);
+        var requirement = Assert.Single(RequirementDocument.Parse(stream).Requirements);
+        Assert.Equal("**Security:** In requirement", Assert.Single(requirement.SecurityStatements));
+        Assert.Equal("**Acceptance:** In requirement", Assert.Single(requirement.AcceptanceStatements));
+        Assert.DoesNotContain("Appendix", requirement.Content, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Requirement", "FEAT-02/FEAT-02-002")]
+    public void Metrics_ignore_html_blocks_without_losing_live_values_or_line_numbers()
+    {
+        const string source = """
+            # FEAT-1: Example
+            ## Metrics Impact
+            <!--
+            **Instruments:** `commented`
+            -->
+            **Instruments:** `active`
+            <!--
+            **Tags:** hidden
+            -->
+            **Privacy:** public
+            """;
+        using var stream = Bytes(source);
+        var metrics = RequirementDocument.Parse(stream).Metrics;
+        Assert.Equal(new[] { "Instruments", "Privacy" }, metrics.Select(metric => metric.Label));
+        Assert.Equal("`active`", metrics[0].Value);
+        Assert.Equal(6, metrics[0].Line);
+        Assert.Equal("public", metrics[1].Value);
+        Assert.Equal(10, metrics[1].Line);
+    }
+
+    [Fact]
+    [Trait("Requirement", "FEAT-02/FEAT-02-002")]
     public void Ignores_headings_in_fences_and_html_and_reads_setext_sections()
     {
         const string source = """
