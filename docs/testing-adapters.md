@@ -121,8 +121,9 @@ selects no tests is not a pass.
 
 ## Record actual test outcomes
 
-These commands support a VSTest-enabled test project or an identity-bearing
-MTP TRX report. Install the matching runner packages in addition to the
+These commands support a VSTest-enabled test project or runner-generated TRX
+with test details and governance metadata from MTP. Install the matching
+runner packages in addition to the
 Governance adapter:
 
 - MSTest: `MSTest`.

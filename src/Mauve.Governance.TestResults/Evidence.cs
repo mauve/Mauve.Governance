@@ -88,7 +88,10 @@ public static class TrxEvidence
     private const int MaximumRuns = 1_000;
     private const int MaximumReportBytes = 64 * 1024 * 1024;
 
-    /// <summary>An empty target-scoped schema-3 report for identity-bearing TRX imports.</summary>
+    /// <summary>
+    /// An empty target-scoped schema-3 report for imports of runner-generated TRX
+    /// with test details and governance metadata.
+    /// </summary>
     public static EvidenceReport EmptyIdentified { get; } = Build([]);
 
     public static EvidenceReport LoadReport(string path)
@@ -143,7 +146,9 @@ public static class TrxEvidence
         }
     }
 
-    /// <summary>Import an identity-bearing runner TRX into a schema-3 report.</summary>
+    /// <summary>
+    /// Import runner-generated TRX with test details and governance metadata into a schema-3 report.
+    /// </summary>
     public static EvidenceReport AddIdentifiedTrx(EvidenceReport existing, string path, string validationTarget)
     {
         if (validationTarget is null || !ValidIdSuffix(validationTarget.AsSpan()))
@@ -159,7 +164,8 @@ public static class TrxEvidence
         if (existing.SchemaVersion != 3)
         {
             throw new InvalidDataException(
-                "Evidence report must use schema-3 evidence; reimport identity-bearing TRX files.");
+                "Evidence report must use schema-3 evidence; reimport " +
+                "runner-generated TRX with test details and governance metadata.");
         }
         using var stream = OpenBounded(path, MaximumTrxBytes);
         var hash = Convert.ToHexString(SHA256.HashData(stream));

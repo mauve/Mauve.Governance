@@ -59,7 +59,9 @@ internal sealed partial class ImportTestEvidenceCommand
         var report = input is null ? TrxEvidence.EmptyIdentified : TrxEvidence.LoadReport(input);
         if (report.SchemaVersion != 3 || report.Runs.Any(run => !targetIds.Contains(run.ValidationTarget!)))
         {
-            throw new InvalidDataException("Target-aware import requires schema-3 evidence; reimport identity-bearing TRX files.");
+            throw new InvalidDataException(
+                "Target-aware import requires schema-3 evidence; reimport " +
+                "runner-generated TRX with test details and governance metadata.");
         }
         foreach (var file in files)
         {
