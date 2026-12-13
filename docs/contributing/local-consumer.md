@@ -240,7 +240,7 @@ column empty for all targets applicable to the requirement, or list its
 configured target IDs. Updates preserve the editable ledger, so this
 migration must be reviewed and made by the consumer before validation.
 Schema-1 and schema-2 test evidence must be reimported from the original
-governance-logger TRX with the correct `--validation-target` to create
+identity-bearing runner TRX with the correct `--validation-target` to create
 identity-bearing schema-3 evidence for the completeness matrix.
 
 An ungoverned repository has no update workflow or ownership manifest.

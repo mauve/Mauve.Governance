@@ -106,6 +106,7 @@ jobs:
         env:
           TOOL_VERSION: ${{ steps.package-versions.outputs.tool_version }}
           TEMPLATES_VERSION: ${{ steps.package-versions.outputs.templates_version }}
+          GOVERNANCE_TEST_NATIVE_AOT: '1'
         run: |
           set -euo pipefail
           dotnet restore Mauve.Governance.slnx --locked-mode \

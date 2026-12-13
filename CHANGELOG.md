@@ -11,6 +11,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Support escaped `MauveGovernanceNuspecReleaseNotes` substitution properties
   for custom nuspec packaging without changing existing nuspec properties.
 
+- Support identity-bearing MTP and NativeAOT TRX evidence imports without
+  requiring the VSTest-only governance logger.
+- Add managed and opt-in NativeAOT MTP TRX integration tests.
 - Add a test-metadata migration analyzer and code fix, combined requirement
   links, and diagnostics for unknown requirements and invalid inventories.
 - Share feature-document parsing between requirement validation and test

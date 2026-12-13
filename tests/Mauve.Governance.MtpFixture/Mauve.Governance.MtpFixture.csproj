@@ -1,0 +1,13 @@
+<Project Sdk="MSTest.Sdk/4.5.1">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
+    <PublishAot>true</PublishAot>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Remove="MSTest.TestFramework" />
+    <Compile Include="../Mauve.Governance.Testing.MSTest.Tests/MetadataTests.cs" Link="MetadataTests.cs" />
+    <ProjectReference Include="../../src/Mauve.Governance.Testing.MSTest/Mauve.Governance.Testing.MSTest.csproj" />
+  </ItemGroup>
+</Project>

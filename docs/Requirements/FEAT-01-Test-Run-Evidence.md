@@ -2,10 +2,13 @@
 
 ## Status
 
-**PARTIAL**. The TRX reader, merge library, `evidence test import` command and
-metadata-bearing VSTest logger are implemented locally. Real MSTest,
-xUnit v2/v3 and NUnit runs verify parameterized pass/fail, skips and reruns.
-Protected hosted execution and artifact provenance remain planned.
+**PARTIAL**. The TRX reader, merge library, `evidence test import` command,
+metadata-bearing VSTest logger and identity-bearing MTP/NativeAOT TRX import are
+implemented locally. Real MSTest, xUnit v2/v3 and NUnit runs verify
+parameterized pass/fail, skips and reruns. MTP integration tests exercise
+managed runs; NativeAOT verification requires a Linux x64 toolchain and
+explicit opt-in. MTP class-only identities cannot match method-level source
+completeness. Protected hosted execution and artifact provenance remain planned.
 
 ## Capability
 
@@ -25,11 +28,12 @@ from source files or display names. See the canonical
 
 ### FEAT-01-001 - Bounded and truthful TRX evidence
 
-The reader MUST accept only schema-3 evidence imported from a governance-logger
-TRX; schema-1 and schema-2 reports MUST be rejected and reimported. It MUST
-reject malformed, unbounded and external-entity XML, and tests with missing,
-duplicate or cross-feature metadata. It MUST retain individual run identities,
-test outcomes and digests; duplicate byte-identical imports MUST be idempotent.
+The reader MUST accept only schema-3 evidence imported from an identity-bearing
+governance or MTP TRX; schema-1 and schema-2 reports MUST be rejected and
+reimported. It MUST reject malformed, unbounded and external-entity XML, and
+tests with missing, duplicate or cross-feature metadata. It MUST retain
+individual run identities, test outcomes and digests; duplicate byte-identical
+imports MUST be idempotent.
 
 **Acceptance:** parser fixtures reject invalid metadata/XML and the CLI
 reports a coded error without writing a success-shaped report.
@@ -94,7 +98,9 @@ not telemetry; no user-controlled test output becomes a metric dimension.
 ## Verification
 
 `Mauve.Governance.TestResults.Tests` exercises XML security, metadata
-validation and merge transitions. `tests/verify-trx-metadata.sh` imports
+validation and merge transitions. Its MTP integration tests exercise managed
+TRX import and, with `GOVERNANCE_TEST_NATIVE_AOT=1` on Linux x64, NativeAOT
+publication and import. `tests/verify-trx-metadata.sh` imports
 11 real runner results, and `tests/verify-trx-outcomes.sh` verifies local
 failure, skip and rerun evidence for all four frameworks. Protected hosted
 provenance remains unverified.
