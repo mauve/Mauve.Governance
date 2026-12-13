@@ -186,8 +186,8 @@ public sealed class RequirementDocumentTests
     }
 
     [Theory]
-    [InlineData(1024 * 1024, true)]
-    [InlineData(1024 * 1024 + 1, false)]
+    [InlineData(1048576, true)]
+    [InlineData(1048577, false)]
     [Trait("Requirement", "FEAT-02/FEAT-02-002")]
     public void Bounds_nonseekable_input_by_bytes(int length, bool valid)
     {
