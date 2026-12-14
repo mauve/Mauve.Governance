@@ -1,6 +1,6 @@
 {
   "SchemaVersion": 3,
-  "BundleVersion": "0.32.0",
+  "BundleVersion": "0.33.0",
   "Files": [
     {
       "Path": ".github/agents/governance-evidence.agent.md",
@@ -73,6 +73,6 @@
     }
   ],
   "Profile": "core",
-  "ToolVersion": "0.21.0",
+  "ToolVersion": "0.22.0",
   "ToolSource": "checkout"
 }
