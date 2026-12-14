@@ -6,6 +6,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Include release-notes build assets in multi-targeted outer NuGet pack builds.
+
 ## [0.22.0] - 2026-12-14
 
 ### Added

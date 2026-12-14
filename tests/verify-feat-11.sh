@@ -128,6 +128,44 @@ fi
 pack explicit -p:PackageReleaseNotes=ExplicitNotes
 notes explicit | grep -q 'ExplicitNotes'
 
+multi_consumer="$work/multi-consumer"
+mkdir -p "$multi_consumer"
+printf '<Project />\n' > "$multi_consumer/Directory.Build.props"
+printf '<Project />\n' > "$multi_consumer/Directory.Build.targets"
+cp "$root/global.json" "$multi_consumer/global.json"
+cp "$consumer/CHANGELOG.md" "$multi_consumer/CHANGELOG.md"
+cat > "$multi_consumer/Consumer.MultiTargeted.csproj" <<'EOF'
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <IsPackable>true</IsPackable>
+    <PackageId>Consumer.MultiTargeted.ReleaseNotes.Smoke</PackageId>
+    <Version>0.19.1</Version>
+    <Authors>Smoke test</Authors>
+    <Description>Multi-targeted release notes consumer test.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Mauve.Governance.Build" Version="0.19.0" />
+  </ItemGroup>
+</Project>
+EOF
+dotnet restore "$multi_consumer/Consumer.MultiTargeted.csproj" \
+    --source "$pack_dir" --source https://api.nuget.org/v3/index.json --verbosity quiet
+dotnet pack "$multi_consumer/Consumer.MultiTargeted.csproj" --no-restore -c Release \
+    -o "$work/multi-targeted" --verbosity quiet
+python3 - "$work/multi-targeted/Consumer.MultiTargeted.ReleaseNotes.Smoke.0.19.1.nupkg" <<'PY'
+import sys
+import zipfile
+import xml.etree.ElementTree as ET
+
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    nuspec_name = next(name for name in archive.namelist() if name.endswith(".nuspec"))
+    root = ET.fromstring(archive.read(nuspec_name))
+notes = root.find(".//{*}releaseNotes")
+if notes is None or "Current notes" not in (notes.text or ""):
+    raise SystemExit("Multi-targeted package did not include changelog release notes.")
+PY
+
 dotnet msbuild "$consumer/Consumer.csproj" -t:_GetOutputItemsFromPack \
     "-p:NuspecFile=$consumer/custom.nuspec" \
     '-p:NuspecProperties=tags=CustomTag' -getProperty:NuspecProperties --verbosity quiet > "$work/early-properties.txt"
