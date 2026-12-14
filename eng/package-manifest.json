@@ -145,9 +145,11 @@
       "repositoryUrl": "https://github.com/mauve/Mauve.Governance",
       "licenseExpression": "MIT",
       "requiredFiles": [
-        "lib/net11.0/Mauve.Governance.Build.dll",
+        "build/net11.0/Mauve.Governance.Build.dll",
         "build/Mauve.Governance.Build.props",
-        "build/Mauve.Governance.Build.targets"
+        "build/Mauve.Governance.Build.targets",
+        "buildMultiTargeting/Mauve.Governance.Build.props",
+        "buildMultiTargeting/Mauve.Governance.Build.targets"
       ]
     },
     {
