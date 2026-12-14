@@ -12,6 +12,7 @@ Mauve.Governance. Repository-development instructions are collected under
 
 ## Test evidence
 
+- [Follow the testing and validation workflow](testing-and-validation.md)
 - [Add test metadata and collect TRX results](testing-adapters.md)
 - [Generate source-only test traceability](traceability.md)
 - [Configure validation targets and build an evidence matrix](validation-targets.md)

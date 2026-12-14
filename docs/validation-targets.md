@@ -57,8 +57,11 @@ or a language-version override, pass the same `--define` or
 
 ## Add manual or procedure evidence
 
-Manual checks and supported non-C# procedures can be recorded as versioned
-JSON observations. For example:
+Manual checks and supported non-C# procedures use different versioned JSON
+formats. These examples correspond to the two ledger rows in the
+[workflow guide](testing-and-validation.md#1-choose-targets-and-methods).
+Replace all example values with the actual run information. For a manual
+check, save the following as `artifacts/manual.json`:
 
 ```json
 {
@@ -77,8 +80,12 @@ JSON observations. For example:
 }
 ```
 
-The observation must match an applicable manual procedure in the editable
-`docs/validation-gaps.md` ledger.
+All fields shown are required. `procedureVersion` identifies the procedure
+version followed, `operator` identifies the person who performed it,
+`timestamp` includes a UTC `Z` or numeric offset, and `artifact` identifies
+the supporting record. The requirement, target and procedure must match an
+applicable manual row in `docs/validation-gaps.md`. Pass this report with
+`--manual`.
 
 Automated procedure observations use a separate format. They do not have
 `procedureVersion` or `operator` fields; `procedure` identifies the procedure
@@ -101,7 +108,12 @@ matrix command's repeatable `--procedure` option, not `--manual`:
 }
 ```
 
-`producer` is optional. Outcomes may be `Passed`, `Failed`, `Skipped`,
+Save this report as `artifacts/procedure.json`. All shown fields except
+`producer` are required; `procedure` is a normalized repository-relative
+path matching the automated ledger row. Both schemas require nonempty IDs
+and provenance, timestamps with `Z` or a numeric offset, and actual artifact
+identities. Unknown or duplicate JSON fields are rejected. Outcomes in either
+schema may be `Passed`, `Failed`, `Skipped`,
 `NotExecuted`, `Unavailable`, or `Other`. Pass the JSON report path with
 `--procedure` when building the matrix. A declared procedure is not itself a
 run observation.
@@ -115,6 +127,7 @@ ledger, source declarations, and supplied automated or manual observations:
 governance evidence matrix . \
   --automated artifacts/portable.json \
   --manual artifacts/manual.json \
+  --procedure artifacts/procedure.json \
   --output artifacts/matrix.json
 ```
 
@@ -126,9 +139,14 @@ feature-target result is `Passed` or validly `Waived`:
 governance evidence matrix . \
   --automated artifacts/portable.json \
   --manual artifacts/manual.json \
+  --procedure artifacts/procedure.json \
   --output artifacts/matrix.json \
   --verify
 ```
+
+Omit any input option for which you have no report; repeat an option to
+include multiple reports. Missing inputs remain visible as gaps rather than
+being treated as passes.
 
 A waiver accepts a gap for one requirement and target; it is not a passing
 test. It must have an approver, owner, reason, and expiry. A failure,

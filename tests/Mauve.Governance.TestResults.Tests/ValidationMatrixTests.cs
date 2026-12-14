@@ -620,6 +620,41 @@ public sealed class ValidationMatrixTests
     }
 
     [Fact]
+    [Trait("Requirement", "FEAT-10/FEAT-10-003")]
+    [Trait("Requirement", "FEAT-10/FEAT-10-004")]
+    public void Documented_observation_examples_match_declared_methods()
+    {
+        using var fixture = new Fixture();
+        var path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../docs/validation-targets.md"));
+        var examples = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(path),
+            @"```json\s*\r?\n([\s\S]*?)\r?\n```");
+        Assert.Equal(2, examples.Count);
+        var manual = fixture.Write("documented-manual.json", examples[0].Groups[1].Value);
+        var procedure = fixture.Write("documented-procedure.json", examples[1].Groups[1].Value);
+        var targets = new HashSet<string>(["portable"], StringComparer.Ordinal);
+        var applicability = new TargetApplicability(
+            new Dictionary<string, IReadOnlySet<string>> { ["FEAT-Example"] = targets },
+            new Dictionary<string, IReadOnlySet<string>> { ["FEAT-Example-001"] = targets })
+        {
+            RequirementFeatures = new Dictionary<string, string> { ["FEAT-Example-001"] = "FEAT-Example" }
+        };
+        var gaps = new[]
+        {
+            new ValidationGap("FEAT-Example-001", ValidationMethod.Manual,
+                "`procedures/check.md`", "Team", "", "") { ValidationTargets = ["portable"] },
+            new ValidationGap("FEAT-Example-001", ValidationMethod.PortableAutomated,
+                "`tests/check.sh`", "Team", "", "") { ValidationTargets = ["portable"] }
+        };
+        var source = new TraceabilityReport(2, "source only", [], [], []);
+
+        var matrix = ValidationMatrix.Build(applicability, targets, gaps, [], [manual], source, [procedure]);
+        var cell = Assert.Single(matrix.Cells);
+        Assert.Equal("Passed", cell.Status);
+        Assert.Equal(["manual", "procedure"], cell.Observations.Select(item => item.Kind));
+        Assert.Empty(ValidationMatrix.VerificationProblems(matrix, targets));
+    }
+
+    [Fact]
     [Trait("Feature", "FEAT-10")]
     [Trait("Requirement", "FEAT-10-003")]
     [Trait("Requirement", "FEAT-10-004")]
