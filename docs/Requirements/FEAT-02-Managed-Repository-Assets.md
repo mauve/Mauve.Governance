@@ -40,6 +40,10 @@ supported profile and bundle version; a known older manifest MAY migrate
 without taking ownership of pre-existing unlisted paths.
 Validation diagnostics for managed-file or manifest drift MUST identify
 every relative path that requires reconciliation.
+Check mode MUST identify drifted manifest-owned paths and MUST preserve all
+consumer text without applying reconciliation writes. Applying an update MUST
+be explicit authorization to replace exact-managed drift or migrate an
+historical exact-managed path to a consumer-owned scaffold.
 Distributed assets MUST originate from one `src/Mauve.Governance.Templates/templates/`
 source tree embedded by Templates and consumed by the Tool. Independent
 package versions and generated catalog contracts are owned by FEAT-08.

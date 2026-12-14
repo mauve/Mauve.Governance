@@ -18,8 +18,10 @@ internal static class RepositoryValidator
         {
             var changedPaths = plan.ManagedChanges.Select(change => change.Path)
                 .Concat(plan.RetiredFiles)
+                .Concat(plan.DriftedPaths)
                 .Concat(plan.ManifestChanged ? [plan.ManifestFile] : [])
                 .Select(path => Path.GetRelativePath(state.Root, path).Replace('\\', '/'))
+                .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal);
             throw new InvalidDataException(
                 "Managed Governance files differ from the ownership manifest or bundle: " +

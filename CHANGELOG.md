@@ -10,9 +10,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Support escaped `MauveGovernanceNuspecReleaseNotes` substitution properties
   for custom nuspec packaging without changing existing nuspec properties.
-
-- Support identity-bearing MTP and NativeAOT TRX evidence imports without
-  requiring the VSTest-only governance logger.
+- Support runner-generated TRX with test details and governance metadata from
+  MTP and NativeAOT without requiring the VSTest-only governance logger.
 - Add managed and opt-in NativeAOT MTP TRX integration tests.
 - Add a test-metadata migration analyzer and code fix, combined requirement
   links, and diagnostics for unknown requirements and invalid inventories.
@@ -25,6 +24,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Honor whitespace-only explicit release notes for custom nuspec packaging
   without reading the changelog.
+- Identify drifted managed paths in read-only update checks and preserve
+  consumer `.editorconfig` edits when migrating historical ownership.
 - Include every validation matrix cell status in the console summary.
 - Identify every missing requirement and validation-target combination in
   target-aware validation diagnostics.
@@ -37,6 +38,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Clarify TRX import terminology in documentation and diagnostics.
 - Make the Requirements library available to .NET Standard 2.0 consumers and
   use it directly in the test metadata analyzer and code fix.
 
@@ -133,10 +135,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   distributed by the Governance template set.
 - Use the source-built Governance Tool for repository-local validation instead
   of the packaged CLI pinned for consumers.
-- Require schema-3 identity-bearing TRX imports, propagate run issues into
-  validation-matrix verdicts without counting them as test observations, and
-  classify cleanup failures only after a same-ID result exists. Reject
-  issue-only runs that cannot be attributed to a feature or requirement.
+- Require schema-3 imports of runner-generated TRX with test details and
+  governance metadata, propagate run issues into validation-matrix verdicts
+  without counting them as test observations, and classify cleanup failures
+  only after a same-ID result exists. Reject issue-only runs that cannot be
+  attributed to a feature or requirement.
 - Report repository validation by feature, target usage and declared
   validation-gap method, with explicit evidence-scope labels.
 - Name changed relative paths when repository validation finds managed-file
