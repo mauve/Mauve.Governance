@@ -1,6 +1,6 @@
 <Project TreatAsLocalProperty="NuspecProperties">
   <UsingTask TaskName="Mauve.Governance.Build.ChangelogReleaseNotesTask"
-             AssemblyFile="$(MSBuildThisFileDirectory)..\lib\net11.0\Mauve.Governance.Build.dll" />
+             AssemblyFile="$(MSBuildThisFileDirectory)net11.0\Mauve.Governance.Build.dll" />
 
   <Target Name="SetPackageReleaseNotes"
           BeforeTargets="GenerateNuspec;GeneratePackageOnBuild"

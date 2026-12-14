@@ -31,6 +31,8 @@ The extraction logic SHOULD be packaged as a reusable MSBuild build asset that i
 **Acceptance:** the project packages custom task assembly and targets so consumer repositories can enable automatic release-note generation with a build asset import and explicit properties.
 Multi-targeted projects must also receive the build assets in the outer packing
 build, so `GenerateNuspec` sees the changelog-derived metadata.
+The task assembly is a build asset rather than a framework-specific library
+asset, so consumer target frameworks do not block package restore.
 
 **Security:** the build package MUST NOT execute arbitrary repository code during install or restore, and it MUST declare its build-time behavior and file paths explicitly so that consumers understand what is being injected into their build.
 

@@ -8,6 +8,8 @@
     <Description>Reusable MSBuild asset that derives PackageReleaseNotes from the current changelog section.</Description>
     <PackageTags>governance;msbuild;release-notes;changelog</PackageTags>
     <IsPackable>true</IsPackable>
+    <BuildOutputTargetFolder>build</BuildOutputTargetFolder>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
   </PropertyGroup>
 
   <ItemGroup>
