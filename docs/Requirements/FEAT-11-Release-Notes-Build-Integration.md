@@ -48,6 +48,14 @@ The build integration MUST fail clearly when the changelog file is missing, the 
 
 **Security:** an unresolved release-notes section MUST NOT silently produce a blank or stale `PackageReleaseNotes` value.
 
+### FEAT-11-005 - Custom nuspec release-note substitution
+
+The build integration SHOULD expose a supported escaped substitution property for custom nuspec files when `NuspecFile` is set.
+
+**Acceptance:** the custom nuspec can reference `MauveGovernanceNuspecReleaseNotes` in `NuspecProperties` inside a CDATA `releaseNotes` element and preserve multiline text, XML punctuation, and MSBuild property punctuation in the package metadata. Existing `NuspecProperties` entries MUST remain intact, and explicit `PackageReleaseNotes` values MUST take precedence over changelog extraction.
+
+**Security:** custom nuspec escaping MUST NOT alter `PackageReleaseNotes` for normal SDK-generated nuspecs. The build integration MUST NOT add generated nuspec properties when release-note generation is disabled.
+
 ## Metrics Impact
 
 **Instruments:** none - this feature changes build-time packaging metadata, not runtime telemetry.
@@ -73,7 +81,8 @@ The direct focused verification command was:
 `dotnet test tests/Mauve.Governance.TestResults.Tests/Mauve.Governance.TestResults.Tests.csproj --nologo --filter 'FullyQualifiedName~ChangelogReleaseNotesTests|FullyQualifiedName~VersionValueTests'`
 
 `tests/verify-feat-11.sh` packs an isolated consumer, verifies configuration
-overrides and checks that missing and empty changelogs fail the pack.
+overrides and custom nuspec punctuation, verifies existing nuspec properties,
+and checks that missing and empty changelogs fail the pack.
 
 ## Diagrams
 
