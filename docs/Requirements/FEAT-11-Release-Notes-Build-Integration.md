@@ -29,6 +29,8 @@ The build integration SHOULD locate the latest version section in `CHANGELOG.md`
 The extraction logic SHOULD be packaged as a reusable MSBuild build asset that installs cleanly into consumer repositories with a small package reference or import.
 
 **Acceptance:** the project packages custom task assembly and targets so consumer repositories can enable automatic release-note generation with a build asset import and explicit properties.
+Multi-targeted projects must also receive the build assets in the outer packing
+build, so `GenerateNuspec` sees the changelog-derived metadata.
 
 **Security:** the build package MUST NOT execute arbitrary repository code during install or restore, and it MUST declare its build-time behavior and file paths explicitly so that consumers understand what is being injected into their build.
 

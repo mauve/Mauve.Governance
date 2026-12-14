@@ -18,5 +18,7 @@
   <ItemGroup>
     <None Include="build/Mauve.Governance.Build.props" Pack="true" PackagePath="build/Mauve.Governance.Build.props" />
     <None Include="build/Mauve.Governance.Build.targets" Pack="true" PackagePath="build/Mauve.Governance.Build.targets" />
+    <None Include="buildMultiTargeting/Mauve.Governance.Build.props" Pack="true" PackagePath="buildMultiTargeting/Mauve.Governance.Build.props" />
+    <None Include="buildMultiTargeting/Mauve.Governance.Build.targets" Pack="true" PackagePath="buildMultiTargeting/Mauve.Governance.Build.targets" />
   </ItemGroup>
 </Project>
