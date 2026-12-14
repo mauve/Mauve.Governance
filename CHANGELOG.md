@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Support escaped `MauveGovernanceNuspecReleaseNotes` substitution properties
+  for custom nuspec packaging without changing existing nuspec properties.
 - Support runner-generated TRX with test details and governance metadata from
   MTP and NativeAOT without requiring the VSTest-only governance logger.
 - Add managed and opt-in NativeAOT MTP TRX integration tests.
@@ -20,6 +22,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Honor whitespace-only explicit release notes for custom nuspec packaging
+  without reading the changelog.
 - Identify drifted managed paths in read-only update checks and preserve
   consumer `.editorconfig` edits when migrating historical ownership.
 - Include every validation matrix cell status in the console summary.
