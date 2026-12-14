@@ -208,5 +208,7 @@ governance evidence matrix . \
 
 The command is report-only by default. Add `--verify` to fail when required
 target evidence is missing or does not meet the configured acceptance rules.
-The [validation-target guide](validation-targets.md) explains the catalog,
-ledger, manual observations, and known test-case matching limits.
+The [testing and validation workflow](testing-and-validation.md) connects
+the catalog, ledger, observations, and matrix. The
+[validation-target guide](validation-targets.md) describes the report
+formats and known test-case matching limits.

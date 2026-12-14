@@ -43,6 +43,7 @@ Start at the [user documentation index](docs/README.md). It links to:
 
 - [enrolling a repository](docs/bootstrap.md);
 - [profiles and their checks](docs/profiles.md);
+- [testing and validation workflow](docs/testing-and-validation.md);
 - [test metadata and TRX results](docs/testing-adapters.md);
 - [source-only traceability](docs/traceability.md);
 - [the command-line reference](docs/cli.md); and

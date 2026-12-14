@@ -1,5 +1,8 @@
 # Source-only test traceability
 
+For the full workflow from selecting a method to interpreting a matrix, see
+[testing and validation](testing-and-validation.md).
+
 Source traceability lists test methods that declare links to a feature,
 requirement, or validation target. Use it to review those declarations. It
 does not run tests or prove that a runner discovered them.

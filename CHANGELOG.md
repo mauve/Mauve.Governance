@@ -38,6 +38,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Explain the end-to-end testing and validation workflow, including ledger
+  methods and separate manual and automated procedure evidence.
 - Clarify TRX import terminology in documentation and diagnostics.
 - Make the Requirements library available to .NET Standard 2.0 consumers and
   use it directly in the test metadata analyzer and code fix.
