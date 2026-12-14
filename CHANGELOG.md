@@ -6,6 +6,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-14
+
 ### Added
 
 - Support escaped `MauveGovernanceNuspecReleaseNotes` substitution properties
@@ -38,6 +40,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Release the Templates bundle as `0.33.0`, including the managed analyzer
+  settings for unknown requirements and invalid inventories.
 - Explain the end-to-end testing and validation workflow, including ledger
   methods and separate manual and automated procedure evidence.
 - Clarify TRX import terminology in documentation and diagnostics.

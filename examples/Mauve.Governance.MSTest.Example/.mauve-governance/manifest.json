@@ -1,10 +1,10 @@
 {
   "SchemaVersion": 3,
-  "BundleVersion": "0.32.0",
+  "BundleVersion": "0.33.0",
   "Files": [
     {
       "Path": ".config/dotnet-tools.json",
-      "Sha256": "65C5A34D5324F156F06010EC0D5E3716183A55DD36617DAE33BCD31484CABFE8"
+      "Sha256": "CF6CF5184886DA4A3D924C24133E7A26E797170EF875F07A414A27DA644839FB"
     },
     {
       "Path": ".github/agents/governance-evidence.agent.md",
@@ -73,5 +73,5 @@
     }
   ],
   "Profile": "core",
-  "ToolVersion": "0.21.0"
+  "ToolVersion": "0.22.0"
 }

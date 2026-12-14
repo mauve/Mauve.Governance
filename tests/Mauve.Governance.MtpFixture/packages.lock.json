@@ -141,7 +141,7 @@
         "type": "Project",
         "dependencies": {
           "MSTest.TestFramework": "[4.5.1, )",
-          "Mauve.Governance.Testing": "[0.21.0, )"
+          "Mauve.Governance.Testing": "[0.22.0, )"
         }
       },
       "Microsoft.TestPlatform.ObjectModel": {
