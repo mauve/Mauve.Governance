@@ -39,8 +39,28 @@
       "Sha256": "34AE3636084F19ACBE27A6F799C1ECF6C939B0362896A7ABF7F09D1930C1B0C5"
     },
     {
+      "Path": ".github/skills/governance-change-impact/SKILL.md",
+      "Sha256": "5917338D3C9F70E0BF28FFFA3D4F24FE45ECC4D4572B27C93FC94B44CDCBBDC1"
+    },
+    {
+      "Path": ".github/skills/governance-gate-diagnosis/SKILL.md",
+      "Sha256": "418F6A528AEBA0D650CF5B009229A3473E35756EFB108A7E1F95A86A4516DBFB"
+    },
+    {
+      "Path": ".github/skills/governance-pr-lifecycle/SKILL.md",
+      "Sha256": "3C3110219DE615149293AF0E7BF5DFA7580120DEB352048EBFDA4E11F8B3513B"
+    },
+    {
+      "Path": ".github/skills/governance-release-evidence/SKILL.md",
+      "Sha256": "CEBBB31EF99BB691A4CB2AEB63CD76C69AF2C31109D9D989E00540F15F8A6C73"
+    },
+    {
       "Path": ".github/skills/governance-test-evidence/SKILL.md",
       "Sha256": "AF0CC0127E4370F0FB85C2B3AE144FACAE3F98FC801A2D2E0E105EC6FE6F863B"
+    },
+    {
+      "Path": ".github/skills/governance-validation-gaps/SKILL.md",
+      "Sha256": "9ABB41DBF1554E228F5CB24A06D428C2F7D8CB4A62FD24C454C31BE6B92CF41B"
     },
     {
       "Path": ".github/workflows/governance-policy.yml",
