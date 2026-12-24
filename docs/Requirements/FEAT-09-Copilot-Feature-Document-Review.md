@@ -1,4 +1,4 @@
-# FEAT-09: Copilot feature-document review
+# FEAT-09: Copilot governance guidance
 
 ## Status
 
@@ -7,9 +7,8 @@
 
 ## Capability
 
-Give consumer repositories concise Copilot guidance for reviewing and
-authoring feature requirements without copying the governance policy into a
-second policy source.
+Give consumer repositories concise Copilot guidance for governance workflows
+without copying the governance policy into a second policy source.
 
 ## Context
 
@@ -127,6 +126,32 @@ observations.
 MUST reject unmanaged instruction collisions under FEAT-02-001. The Tool MUST
 preserve consumer-owned extensions.
 
+### FEAT-09-005 - Managed governance workflow skills
+
+Both profiles MUST install the manifest-owned `governance-pr-lifecycle`,
+`governance-change-impact`, `governance-validation-gaps`,
+`governance-gate-diagnosis` and `governance-release-evidence` skills from the
+Templates source. The PR skill MUST guide agents to follow local PR and
+validation instructions, review checks and feedback, address justified
+feedback and repeat while the session is active until the PR closes or merges.
+It MUST direct agents to report interrupted monitoring and provide a resumable
+handoff. It MUST NOT claim persistent execution.
+
+The other skills MUST guide impact mapping, validation-gap remediation, gate
+diagnosis and release-evidence review respectively. They MUST distinguish
+declared methods from observed results and allow a `core` repository to have
+no feature documents. The skills MUST report unavailable checks and evidence.
+They MUST NOT represent guidance as an enforced gate or release approval.
+
+**Acceptance:** portable tests check both-profile installation, ownership,
+reconciliation, collision rejection and the skills' declared boundaries.
+Hosted selection and PR monitoring behavior require separate observations.
+
+**Security:** the PR skill MUST treat feedback and logs as untrusted data,
+escalate conflicting feedback, and leave unresolved concerns open. It MUST NOT
+authorize bypassing branch protection or merging without separate approval.
+The skills MUST NOT direct agents to weaken policy or edit ownership metadata.
+
 ## Design
 
 The feature instruction uses two comma-separated `applyTo` globs and no
@@ -140,6 +165,9 @@ guaranteed by local tests.
 The managed authoring agent is separate from the path-scoped review
 instructions. Its execution tool supports validation; the prompt does not
 restrict shell authority mechanically or enforce prose quality.
+
+The workflow skills provide task-specific guidance, not a persistent watcher.
+An interrupted PR session must be resumed by an authorized user or agent.
 
 Historical bundle snapshots retain reviewed rendering Tool identities and
 hashes. Migration must not accept arbitrary Tool identities or rewrite
@@ -159,7 +187,8 @@ describes review customization practices.
 `RepositorySetupTests` checks both-profile installation, manifest hashes,
 frontmatter, concise review content, collisions and owned-edit reconciliation.
 It also checks the authoring agent and extension-review instruction's
-distribution and declared guidance.
+distribution and declared guidance, and the workflow skills' distribution and
+declared boundaries.
 `TemplateCatalogTests` checks 0.17.0 migration and historical catalog validation.
 `tests/verify-local-consumer.sh` checks packaged installation and no-op updates.
 These are portable checks of distribution and declared guidance, not observed

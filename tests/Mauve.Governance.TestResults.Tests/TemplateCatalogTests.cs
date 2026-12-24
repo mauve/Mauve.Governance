@@ -116,6 +116,7 @@ public sealed class TemplateCatalogTests
     {
         using var repository = new RepositoryDirectory();
         Assert.Equal(0, RepositoryInitializer.Run(repository.Path, new(profile, RepositoryBundle.Version)));
+        RepositorySetupTests.RemoveWorkflowSkills(repository.Path);
         var previous = BundleCatalog.History.Single(bundle => bundle.Version == "0.31.2");
         var oldEditorConfig = """
             root = true
@@ -185,6 +186,7 @@ public sealed class TemplateCatalogTests
     {
         using var repository = new RepositoryDirectory();
         Assert.Equal(0, RepositoryInitializer.Run(repository.Path, new("core", RepositoryBundle.Version)));
+        RepositorySetupTests.RemoveWorkflowSkills(repository.Path);
         var fixture = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../tests/fixtures", fixtureName));
         var manifestPath = Path.Combine(repository.Path, OwnershipManifestStore.ManifestPath);
         File.Copy(fixture, manifestPath, overwrite: true);

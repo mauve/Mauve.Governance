@@ -52,6 +52,11 @@ Start at the [user documentation index](docs/README.md). It links to:
 The Tool and Templates bundle have separate versions. Check the release guide
 before installing so you use a compatible, available version pair.
 
+The installed Copilot skills also guide PR feedback iteration, change-impact
+review, validation gaps, gate diagnosis and release-evidence review. PR
+monitoring requires an active agent session; interrupted sessions need a
+resumable handoff. Skill guidance is not an enforced gate or proof of a run.
+
 ## Policies and contributor information
 
 The [Governance policy](docs/governance.md) is the authoritative policy for

@@ -7,6 +7,143 @@ namespace Mauve.Governance.TestResults.Tests;
 
 public sealed class RepositorySetupTests
 {
+    private static readonly string[] WorkflowSkills =
+    [
+        "governance-pr-lifecycle", "governance-change-impact", "governance-validation-gaps",
+        "governance-gate-diagnosis", "governance-release-evidence"
+    ];
+
+    [Theory]
+    [InlineData("core")]
+    [InlineData("core-requirements")]
+    [Trait("Requirement", "FEAT-09/FEAT-09-005")]
+    public void Workflow_skills_are_owned_installed_and_reconciled(string profile)
+    {
+        using var directory = new RepositoryDirectory();
+        Assert.Equal(0, RepositoryInitializer.Run(directory.Path, new(profile, RepositoryBundle.Version)));
+        var manifest = OwnershipManifestStore.Load(System.IO.Path.Combine(directory.Path,
+            OwnershipManifestStore.ManifestPath));
+        foreach (var skill in WorkflowSkills)
+        {
+            var relativePath = $".github/skills/{skill}/SKILL.md";
+            var path = System.IO.Path.Combine(directory.Path, relativePath);
+            var source = System.IO.Path.GetFullPath(System.IO.Path.Combine(
+                AppContext.BaseDirectory, "../../../../../src/Mauve.Governance.Templates/templates", relativePath));
+            var installed = File.ReadAllBytes(path);
+            Assert.Equal(File.ReadAllBytes(source), installed);
+            Assert.Equal(Convert.ToHexString(SHA256.HashData(installed)),
+                Assert.Single(manifest.Files, file => file.Path == relativePath).Sha256);
+            File.AppendAllText(path, "\nowned edit\n");
+        }
+
+        Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new()));
+        foreach (var skill in WorkflowSkills)
+        {
+            var relativePath = $".github/skills/{skill}/SKILL.md";
+            var source = System.IO.Path.GetFullPath(System.IO.Path.Combine(
+                AppContext.BaseDirectory, "../../../../../src/Mauve.Governance.Templates/templates", relativePath));
+            Assert.Equal(File.ReadAllBytes(source), File.ReadAllBytes(System.IO.Path.Combine(directory.Path, relativePath)));
+        }
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: true)));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
+    }
+
+    [Theory]
+    [InlineData("core")]
+    [InlineData("core-requirements")]
+    [Trait("Requirement", "FEAT-09/FEAT-09-005")]
+    public void Unmanaged_workflow_skills_block_enrollment_without_writes(string profile)
+    {
+        foreach (var skill in WorkflowSkills)
+        {
+            using var directory = new RepositoryDirectory();
+            var path = System.IO.Path.Combine(directory.Path, $".github/skills/{skill}/SKILL.md");
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, "consumer-owned");
+            Assert.Throws<InvalidDataException>(() =>
+                RepositoryInitializer.Run(directory.Path, new(profile, RepositoryBundle.Version)));
+            Assert.Equal("consumer-owned", File.ReadAllText(path));
+            Assert.Single(Directory.EnumerateFiles(directory.Path, "*", SearchOption.AllDirectories));
+        }
+    }
+
+    [Theory]
+    [InlineData("core")]
+    [InlineData("core-requirements")]
+    [Trait("Requirement", "FEAT-09/FEAT-09-005")]
+    public void Same_version_update_rejects_unmanaged_workflow_skill_and_then_migrates(string profile)
+    {
+        using var directory = new RepositoryDirectory();
+        Assert.Equal(0, RepositoryInitializer.Run(directory.Path, new(profile, RepositoryBundle.Version)));
+        RemoveWorkflowSkills(directory.Path);
+        var previous = BundleCatalog.History.Single(bundle => bundle.Version == RepositoryBundle.Version);
+        var files = previous.Hashes
+            .Where(pair => !previous.FrameworkManagedPaths.Contains(pair.Key, StringComparer.Ordinal))
+            .Select(pair => new OwnedFile(pair.Key, pair.Value,
+                previous.MergePaths.Contains(pair.Key, StringComparer.Ordinal)
+                    ? CustomizationRules.BasePath(pair.Key) : null)).ToArray();
+        var manifest = new OwnershipManifest(previous.SchemaVersion, previous.Version,
+            files, profile, previous.ToolVersion);
+        var manifestPath = System.IO.Path.Combine(directory.Path, OwnershipManifestStore.ManifestPath);
+        var before = OwnershipManifestStore.Serialize(manifest);
+        File.WriteAllText(manifestPath, before);
+        var collision = System.IO.Path.Combine(directory.Path, ".github/skills/governance-pr-lifecycle/SKILL.md");
+        File.WriteAllText(collision, "consumer-owned");
+
+        Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(directory.Path, new()));
+        Assert.Equal("consumer-owned", File.ReadAllText(collision));
+        Assert.Equal(before, File.ReadAllText(manifestPath));
+        File.Delete(collision);
+        Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
+        Assert.Equal(before, File.ReadAllText(manifestPath));
+        Assert.False(File.Exists(collision));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new()));
+        Assert.Equal(0, RepositoryValidator.Run(directory.Path));
+        Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: true)));
+    }
+
+    [Fact]
+    [Trait("Requirement", "FEAT-09/FEAT-09-005")]
+    public void Workflow_skills_declare_operational_and_evidence_boundaries()
+    {
+        using var directory = new RepositoryDirectory();
+        Assert.Equal(0, Init(directory));
+        var subjects = new Dictionary<string, string[]>
+        {
+            ["governance-pr-lifecycle"] = [
+                "PR template", "checks, reviews, review threads and ordinary comments", "untrusted data",
+                "conflicting", "leave the thread", "unresolved", "branch", "merge it without separate authorization",
+                "monitoring stopped", "last observed", "resume", "persistent"
+            ],
+            ["governance-change-impact"] = [
+                "active and planned requirements", "behavioral tests", "docs/validation-targets.md",
+                "docs/validation-gaps.md", "unavailable environments", "no feature documents"
+            ],
+            ["governance-validation-gaps"] = [
+                "applicable target", "behavioral tests", "waivers", "never invent observations",
+                "unavailable environments", "existing test-evidence skill"
+            ],
+            ["governance-gate-diagnosis"] = [
+                "actual", "untrusted data", "analyzer-remediation", "update-resolver",
+                "manifest hashes or base snapshots", "unavailable checks"
+            ],
+            ["governance-release-evidence"] = [
+                "target-scoped test reports", "provenance", "waived", "not executed evidence",
+                "not a", "protected gate", "may not have feature documents"
+            ]
+        };
+        foreach (var (skill, expected) in subjects)
+        {
+            var text = File.ReadAllText(System.IO.Path.Combine(directory.Path, $".github/skills/{skill}/SKILL.md"));
+            Assert.StartsWith($"---\nname: {skill}\ndescription:", text);
+            foreach (var subject in expected)
+            {
+                Assert.Contains(subject, text);
+            }
+        }
+    }
+
     [Fact]
     [Trait("Feature", "FEAT-02")]
     [Trait("Requirement", "FEAT-02-001")]
@@ -1045,6 +1182,7 @@ public sealed class RepositorySetupTests
         var previousHash = previousBundle.Hashes[retiredPath];
         Assert.Equal(previousHash, BundleCatalog.Hash(previousPolicy));
         Assert.Equal(0, Init(directory));
+        RemoveWorkflowSkills(directory.Path);
         File.Delete(System.IO.Path.Combine(directory.Path, ".globalconfig"));
         File.Delete(System.IO.Path.Combine(directory.Path,
             ".github/instructions/governance-policy-extensions.instructions.md"));
@@ -1249,6 +1387,14 @@ public sealed class RepositorySetupTests
     private static int Init(RepositoryDirectory directory) =>
         RepositoryInitializer.Run(directory.Path, new("core", RepositoryBundle.Version));
 
+    internal static void RemoveWorkflowSkills(string root)
+    {
+        foreach (var skill in WorkflowSkills)
+        {
+            File.Delete(System.IO.Path.Combine(root, $".github/skills/{skill}/SKILL.md"));
+        }
+    }
+
     private sealed class RepositoryDirectory : IDisposable
     {
         public string Path { get; } = System.IO.Path.Combine(
@@ -1258,6 +1404,7 @@ public sealed class RepositorySetupTests
 
         public void RemoveCustomizationAssets()
         {
+            RemoveWorkflowSkills(Path);
             foreach (var target in new[] { ".editorconfig", "style-guide.md" })
             {
                 File.Delete(System.IO.Path.Combine(Path, target));

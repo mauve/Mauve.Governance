@@ -6,6 +6,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Add Copilot skills for PR feedback iteration, change impact, validation gaps,
+  gate diagnosis and release evidence, plus framework template maintenance.
+
 ### Fixed
 
 - Include release-notes build assets in multi-targeted outer NuGet pack builds.
