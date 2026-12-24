@@ -236,6 +236,7 @@ public sealed class ReleaseUpdaterTests
             RepositoryInitializer.Run(Root, new("core", RepositoryBundle.Version));
             if (installedVersion == "0.9.0")
             {
+                RepositorySetupTests.RemoveWorkflowSkills(Root);
                 TrackedPaths = ".mauve-governance/update.sh\0";
                 foreach (var target in new[] { ".editorconfig", "style-guide.md" })
                 {
