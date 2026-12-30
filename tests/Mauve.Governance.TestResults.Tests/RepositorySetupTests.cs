@@ -78,6 +78,7 @@ public sealed class RepositorySetupTests
         Assert.Equal(0, RepositoryInitializer.Run(directory.Path, new(profile, RepositoryBundle.Version)));
         RemoveWorkflowSkills(directory.Path);
         var previous = BundleCatalog.History.Single(bundle => bundle.Version == "0.33.0");
+        var frozen = BundleCatalog.History.Single(bundle => bundle.Version == "0.34.0");
         var files = previous.Hashes
             .Where(pair => !previous.FrameworkManagedPaths.Contains(pair.Key, StringComparer.Ordinal))
             .Select(pair => new OwnedFile(pair.Key, pair.Value,
@@ -86,10 +87,7 @@ public sealed class RepositorySetupTests
             .Concat(WorkflowSkills.Select(skill =>
             {
                 var path = $".github/skills/{skill}/SKILL.md";
-                var source = System.IO.Path.GetFullPath(System.IO.Path.Combine(
-                    AppContext.BaseDirectory, "../../../../../src/Mauve.Governance.Templates/templates", path));
-                var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(source)));
-                return new OwnedFile(path, hash, null);
+                return new OwnedFile(path, frozen.Hashes[path], null);
             })).ToArray();
         var manifest = new OwnershipManifest(previous.SchemaVersion, previous.Version,
             files, profile, previous.ToolVersion);
@@ -116,29 +114,28 @@ public sealed class RepositorySetupTests
     [Trait("Requirement", "FEAT-09/FEAT-09-005")]
     public void Known_pre_release_0330_framework_and_example_manifests_can_migrate(bool frameworkCheckout)
     {
-        var root = System.IO.Path.GetFullPath(System.IO.Path.Combine(
-            AppContext.BaseDirectory, "../../../../../"));
-        var manifestPath = frameworkCheckout
-            ? System.IO.Path.Combine(root, ".mauve-governance", "manifest.json")
-            : System.IO.Path.Combine(root, "examples", "Mauve.Governance.MSTest.Example",
-                ".mauve-governance", "manifest.json");
-        var manifest = OwnershipManifestStore.Load(manifestPath);
-        var migrated = manifest with
-        {
-            BundleVersion = "0.33.0",
-            ToolVersion = "0.22.0",
-            ToolSource = frameworkCheckout ? "checkout" : null
-        };
-
-        if (!frameworkCheckout)
-        {
-            migrated = migrated with
-            {
-                Files = migrated.Files.Select(file => file.Path == ".config/dotnet-tools.json"
-                    ? file with { Sha256 = "CF6CF5184886DA4A3D924C24133E7A26E797170EF875F07A414A27DA644839FB" }
-                    : file).ToArray()
-            };
-        }
+        var frozen = BundleCatalog.History.Single(bundle => bundle.Version == "0.34.0");
+        var frameworkManagedPaths = frozen.FrameworkManagedPaths.ToHashSet(StringComparer.Ordinal);
+        var files = frozen.Hashes
+            .Where(pair => frameworkCheckout ||
+                (!frameworkManagedPaths.Contains(pair.Key, StringComparer.Ordinal) &&
+                 pair.Key != ".config/dotnet-tools.json"))
+            .Where(pair => !frameworkCheckout || pair.Key != ".config/dotnet-tools.json")
+            .Select(pair => new OwnedFile(pair.Key, pair.Value,
+                frozen.MergePaths.Contains(pair.Key, StringComparer.Ordinal)
+                    ? CustomizationRules.BasePath(pair.Key) : null))
+            .ToArray();
+        var migrated = new OwnershipManifest(
+            frozen.SchemaVersion,
+            "0.33.0",
+            frameworkCheckout
+                ? files
+                : files.Concat([new(".config/dotnet-tools.json",
+                    "CF6CF5184886DA4A3D924C24133E7A26E797170EF875F07A414A27DA644839FB",
+                    null)]).ToArray(),
+            "core",
+            "0.22.0",
+            frameworkCheckout ? "checkout" : null);
 
         RepositoryBundle.ValidateOwnership(migrated);
 
