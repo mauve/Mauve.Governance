@@ -43,6 +43,15 @@ internal static class RepositoryBundle
             {
                 throw new InvalidDataException("Governance bundle version is unknown or its ownership manifest was modified.");
             }
+            if (MatchesKnown0330PreReleaseManifest(manifest, historical, sourceTool))
+            {
+                ValidateBases(manifest, historical.MergePaths);
+                if (System.Version.Parse(manifest.BundleVersion) > System.Version.Parse(Version))
+                {
+                    throw new InvalidDataException("Downgrading a Governance bundle is not supported.");
+                }
+                return;
+            }
             var frameworkManagedPaths = historical.FrameworkManagedPaths.ToHashSet(StringComparer.Ordinal);
             var expectedHashes = historical.Hashes.Where(pair =>
                 (!sourceTool || pair.Key != ToolManifestPath) &&
@@ -93,6 +102,48 @@ internal static class RepositoryBundle
         return manifest.Files.Length == expectedTemplates.Count - (sourceTool ? 1 : 0) && !manifest.Files.Any(file =>
             sourceTool && file.Path == ToolManifestPath ||
             !expectedTemplates.ContainsKey(file.Path) || file.Sha256 != BundleCatalog.Hash(rendered[file.Path]));
+    }
+
+    private static bool MatchesKnown0330PreReleaseManifest(OwnershipManifest manifest,
+        HistoricalBundle historical, bool sourceTool)
+    {
+        if (manifest.SchemaVersion != 3 ||
+            manifest.BundleVersion != "0.33.0" ||
+            manifest.ToolVersion != "0.22.0" ||
+            manifest.Profile is not (RepositoryProfiles.Core or RepositoryProfiles.Requirements) ||
+            sourceTool != (manifest.ToolSource == "checkout"))
+        {
+            return false;
+        }
+
+        var frameworkManagedPaths = historical.FrameworkManagedPaths.ToHashSet(StringComparer.Ordinal);
+        var expected = historical.Hashes.Where(pair =>
+            (!sourceTool || pair.Key != ToolManifestPath) &&
+            (sourceTool || !frameworkManagedPaths.Contains(pair.Key)))
+            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+
+        var preReleaseSkills = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [".github/skills/governance-change-impact/SKILL.md"] =
+                "5917338D3C9F70E0BF28FFFA3D4F24FE45ECC4D4572B27C93FC94B44CDCBBDC1",
+            [".github/skills/governance-gate-diagnosis/SKILL.md"] =
+                "418F6A528AEBA0D650CF5B009229A3473E35756EFB108A7E1F95A86A4516DBFB",
+            [".github/skills/governance-pr-lifecycle/SKILL.md"] =
+                "3C3110219DE615149293AF0E7BF5DFA7580120DEB352048EBFDA4E11F8B3513B",
+            [".github/skills/governance-release-evidence/SKILL.md"] =
+                "CEBBB31EF99BB691A4CB2AEB63CD76C69AF2C31109D9D989E00540F15F8A6C73",
+            [".github/skills/governance-validation-gaps/SKILL.md"] =
+                "9ABB41DBF1554E228F5CB24A06D428C2F7D8CB4A62FD24C454C31BE6B92CF41B"
+        };
+
+        foreach (var (path, hash) in preReleaseSkills)
+        {
+            expected[path] = hash;
+        }
+
+        return manifest.Files.Length == expected.Count &&
+            manifest.Files.All(file => expected.TryGetValue(file.Path, out var hash) &&
+                file.Sha256 == hash);
     }
 
     private static void ValidateBases(OwnershipManifest manifest, IEnumerable<string> mergePaths)
