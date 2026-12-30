@@ -72,17 +72,23 @@ public sealed class RepositorySetupTests
     [InlineData("core")]
     [InlineData("core-requirements")]
     [Trait("Requirement", "FEAT-09/FEAT-09-005")]
-    public void Same_version_update_rejects_unmanaged_workflow_skill_and_then_migrates(string profile)
+    public void Pre_release_0330_workflow_skill_manifest_migrates(string profile)
     {
         using var directory = new RepositoryDirectory();
         Assert.Equal(0, RepositoryInitializer.Run(directory.Path, new(profile, RepositoryBundle.Version)));
         RemoveWorkflowSkills(directory.Path);
-        var previous = BundleCatalog.History.Single(bundle => bundle.Version == RepositoryBundle.Version);
+        var previous = BundleCatalog.History.Single(bundle => bundle.Version == "0.33.0");
+        var frozen = BundleCatalog.History.Single(bundle => bundle.Version == "0.34.0");
         var files = previous.Hashes
             .Where(pair => !previous.FrameworkManagedPaths.Contains(pair.Key, StringComparer.Ordinal))
             .Select(pair => new OwnedFile(pair.Key, pair.Value,
                 previous.MergePaths.Contains(pair.Key, StringComparer.Ordinal)
-                    ? CustomizationRules.BasePath(pair.Key) : null)).ToArray();
+                    ? CustomizationRules.BasePath(pair.Key) : null))
+            .Concat(WorkflowSkills.Select(skill =>
+            {
+                var path = $".github/skills/{skill}/SKILL.md";
+                return new OwnedFile(path, frozen.Hashes[path], null);
+            })).ToArray();
         var manifest = new OwnershipManifest(previous.SchemaVersion, previous.Version,
             files, profile, previous.ToolVersion);
         var manifestPath = System.IO.Path.Combine(directory.Path, OwnershipManifestStore.ManifestPath);
@@ -91,16 +97,55 @@ public sealed class RepositorySetupTests
         var collision = System.IO.Path.Combine(directory.Path, ".github/skills/governance-pr-lifecycle/SKILL.md");
         File.WriteAllText(collision, "consumer-owned");
 
-        Assert.Throws<InvalidDataException>(() => RepositoryUpdater.Run(directory.Path, new()));
+        Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
         Assert.Equal("consumer-owned", File.ReadAllText(collision));
         Assert.Equal(before, File.ReadAllText(manifestPath));
-        File.Delete(collision);
-        Assert.Equal(1, RepositoryUpdater.Run(directory.Path, new(Check: true)));
-        Assert.Equal(before, File.ReadAllText(manifestPath));
-        Assert.False(File.Exists(collision));
         Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new()));
+        Assert.NotEqual("consumer-owned", File.ReadAllText(collision));
+        Assert.Equal(RepositoryBundle.Version,
+            OwnershipManifestStore.Load(manifestPath).BundleVersion);
         Assert.Equal(0, RepositoryValidator.Run(directory.Path));
         Assert.Equal(0, RepositoryUpdater.Run(directory.Path, new(Check: true)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [Trait("Requirement", "FEAT-09/FEAT-09-005")]
+    public void Known_pre_release_0330_framework_and_example_manifests_can_migrate(bool frameworkCheckout)
+    {
+        var frozen = BundleCatalog.History.Single(bundle => bundle.Version == "0.34.0");
+        var frameworkManagedPaths = frozen.FrameworkManagedPaths.ToHashSet(StringComparer.Ordinal);
+        var files = frozen.Hashes
+            .Where(pair => frameworkCheckout ||
+                (!frameworkManagedPaths.Contains(pair.Key, StringComparer.Ordinal) &&
+                 pair.Key != ".config/dotnet-tools.json"))
+            .Where(pair => !frameworkCheckout || pair.Key != ".config/dotnet-tools.json")
+            .Select(pair => new OwnedFile(pair.Key, pair.Value,
+                frozen.MergePaths.Contains(pair.Key, StringComparer.Ordinal)
+                    ? CustomizationRules.BasePath(pair.Key) : null))
+            .ToArray();
+        var migrated = new OwnershipManifest(
+            frozen.SchemaVersion,
+            "0.33.0",
+            frameworkCheckout
+                ? files
+                : files.Concat([new(".config/dotnet-tools.json",
+                    "CF6CF5184886DA4A3D924C24133E7A26E797170EF875F07A414A27DA644839FB",
+                    null)]).ToArray(),
+            "core",
+            "0.22.0",
+            frameworkCheckout ? "checkout" : null);
+
+        RepositoryBundle.ValidateOwnership(migrated);
+
+        var tampered = migrated with
+        {
+            Files = migrated.Files.Select(file => file.Path.EndsWith("governance-pr-lifecycle/SKILL.md", StringComparison.Ordinal)
+                ? file with { Sha256 = new string('0', 64) }
+                : file).ToArray()
+        };
+        Assert.Throws<InvalidDataException>(() => RepositoryBundle.ValidateOwnership(tampered));
     }
 
     [Fact]

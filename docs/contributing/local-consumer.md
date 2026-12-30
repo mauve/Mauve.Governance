@@ -85,23 +85,23 @@ packages without applying source mapping, so also point `NUGET_PACKAGES` (or
 </configuration>
 ```
 
-`Directory.Build.props` defines Tool/package-set version `0.22.0` and separate
-Templates version `0.33.0`. The ownership manifest records the Templates
+`Directory.Build.props` defines Tool/package-set version `0.23.0` and separate
+Templates version `0.34.0`. The ownership manifest records the Templates
 `BundleVersion` and rendering `ToolVersion`; the local tool manifest pins the
 Tool, not the bundle. Override `GovernanceVersion` and
 `GovernanceTemplatesVersion` consistently during restore/build/pack.
-The previous published Tool/package-set version is 0.21.0, paired with
-Templates 0.32.0. To install Governance 0.22.0 and enroll with Templates 0.33.0
+The previous published Tool/package-set version is 0.22.0, paired with
+Templates 0.33.0. To install Governance 0.23.0 and enroll with Templates 0.34.0
 from a feed that has those versions, use:
 
 ```sh
 export NUGET_PACKAGES="$PWD/artifacts/local-governance-cache-$$"
 mkdir "$NUGET_PACKAGES"
-dotnet tool install Mauve.Governance.Tool --version 0.22.0 \
+dotnet tool install Mauve.Governance.Tool --version 0.23.0 \
   --tool-path "$HOME/.dotnet/tools/governance-local" \
   --configfile /path/to/NuGet.Config
 "$HOME/.dotnet/tools/governance-local/governance" repo init \
-  /path/to/your/repository --profile core --bundle-version 0.33.0
+  /path/to/your/repository --profile core --bundle-version 0.34.0
 "$HOME/.dotnet/tools/governance-local/governance" repo validate \
   /path/to/your/repository
 ```
@@ -177,10 +177,10 @@ For a local feed built from this checkout, use this package-reference pattern:
 ```xml
 <ItemGroup>
   <PackageReference Include="MSTest" Version="4.5.1" />
-  <PackageReference Include="Mauve.Governance.Testing.MSTest" Version="0.22.0" />
-  <PackageReference Include="Mauve.Governance.Testing.Analyzers" Version="0.22.0" />
-  <PackageReference Include="Mauve.Governance.Logging.Analyzers" Version="0.22.0" />
-  <PackageReference Include="Mauve.Governance.Testing.TrxLogger" Version="0.22.0" />
+  <PackageReference Include="Mauve.Governance.Testing.MSTest" Version="0.23.0" />
+  <PackageReference Include="Mauve.Governance.Testing.Analyzers" Version="0.23.0" />
+  <PackageReference Include="Mauve.Governance.Logging.Analyzers" Version="0.23.0" />
+  <PackageReference Include="Mauve.Governance.Testing.TrxLogger" Version="0.23.0" />
 </ItemGroup>
 ```
 
