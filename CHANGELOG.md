@@ -230,7 +230,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Improved doctor capability reports and consumer SDK provisioning in managed
   workflows.
 
-[Unreleased]: https://github.com/mauve/Mauve.Governance/compare/v0.22.0...main
+[Unreleased]: https://github.com/mauve/Mauve.Governance/compare/v0.23.0...main
 [0.23.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.23.0
 [0.22.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.22.0
 [0.21.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.21.0
