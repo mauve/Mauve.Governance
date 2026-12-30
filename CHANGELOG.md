@@ -6,6 +6,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-30
+
 ### Added
 
 - Add Copilot skills for PR feedback iteration, change impact, validation gaps,
@@ -14,6 +16,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Include release-notes build assets in multi-targeted outer NuGet pack builds.
+
+### Changed
+
+- Release the Templates bundle as `0.34.0`.
 
 ## [0.22.0] - 2026-12-14
 
@@ -224,7 +230,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Improved doctor capability reports and consumer SDK provisioning in managed
   workflows.
 
-[Unreleased]: https://github.com/mauve/Mauve.Governance/compare/v0.21.0...main
+[Unreleased]: https://github.com/mauve/Mauve.Governance/compare/v0.22.0...main
+[0.23.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.23.0
+[0.22.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.22.0
 [0.21.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.21.0
 [0.20.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.20.0
 [0.19.0]: https://github.com/mauve/Mauve.Governance/releases/tag/v0.19.0

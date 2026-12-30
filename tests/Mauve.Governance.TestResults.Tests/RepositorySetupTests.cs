@@ -72,12 +72,12 @@ public sealed class RepositorySetupTests
     [InlineData("core")]
     [InlineData("core-requirements")]
     [Trait("Requirement", "FEAT-09/FEAT-09-005")]
-    public void Same_version_update_rejects_unmanaged_workflow_skill_and_then_migrates(string profile)
+    public void Release_update_rejects_unmanaged_workflow_skill_and_then_migrates(string profile)
     {
         using var directory = new RepositoryDirectory();
         Assert.Equal(0, RepositoryInitializer.Run(directory.Path, new(profile, RepositoryBundle.Version)));
         RemoveWorkflowSkills(directory.Path);
-        var previous = BundleCatalog.History.Single(bundle => bundle.Version == RepositoryBundle.Version);
+        var previous = BundleCatalog.History.Single(bundle => bundle.Version == "0.33.0");
         var files = previous.Hashes
             .Where(pair => !previous.FrameworkManagedPaths.Contains(pair.Key, StringComparer.Ordinal))
             .Select(pair => new OwnedFile(pair.Key, pair.Value,
